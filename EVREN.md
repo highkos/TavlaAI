@@ -371,3 +371,24 @@ dalini da yazar.
 
 Once **on-kontrol** calistir (`python ml\preflight.py --require-gpu ...`);
 `HAZIR` cikmadan ucretli GPU'yu baslatma.
+
+## 10. 3T değer hedefi (CPU'da, GPU kiralamadan once)
+
+3T kesik rollout **CPU isidir**; ucretli GPU'yu baslatmadan once yerelde
+uret. Boylece GPU saati yalnizca egitime gider.
+
+```
+python ml\rollout_refine.py variance --model ml\runs\capacity_rd\large\seed0\model.onnx ^
+    --positions ml\artifacts\reference_corpus_v2.json --trials 252 --truncate-plies 3
+
+python ml\rollout_refine.py targets --model ml\runs\capacity_rd\large\seed0\model.onnx ^
+    --positions ml\artifacts\reference_corpus_v2.json --trials 1296 --truncate-plies 3 ^
+    --workers 6 --out ml\artifacts\rollout_3t_targets.json
+```
+
+Maliyet: dizi basina 3 yarim hamle x ~16 afterstate. `--workers` fiziksel
+cekirdek sayisini gecmesin (6 cekirdek -> 6). Cikti deterministiktir: ayni
+`--seed` ayni hedefleri verir, `--workers` degistirmek sonucu degistirmez.
+
+**Uyari.** `--trials 1296` + `--truncate-plies 3` tum korpusta saatler alir;
+once `--limit 50` ile duman testi yap.

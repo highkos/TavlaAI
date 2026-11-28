@@ -7442,6 +7442,75 @@ hâlde Adım B kapalı kalır ve `DEFAULT_MODEL` değişmez.
 (`ml/stage_100k.py` ile aynı desen: `ml/runs/` gitignore'da olduğu için
 sürücüler orada, karar betiği burada). Girdi
 `ml/artifacts/model_benchmarks.json` (append-only; her model için **son** kayıt
-geçerli), çıktı `ml/artifacts/stage_sl_v2_report.md`. Ölçüm yoksa betik
+geçerli), çıktı `ml/artifacts/` altında stage_sl_v2_report.md (ölçüm
+ geldiğinde üretilir). Ölçüm yoksa betik
 rapor **yazmaz** ve 1 döner (yanıltıcı artefakt önlenir); temel model
 kaydı yoksa 2 döner. 8 test: `ml/tests/test_stage_sl_v2.py`.
+
+## F8-05 — 3T kesik rollout (B2) ve paralel görevlerin envanteri
+
+**Bağlam.** Etiketleme arka planda sürerken `Paralel_isler.md` CPU-hafif yedi
+görev verdi. Envanter çıktısı: yedisinden **beşi zaten kodda**. Yeni yazılan tek
+modül `ml/rollout_refine.py` (3T değer hedefi, B2).
+
+**Envanter (yeniden yazmak yerine doğrulandı).**
+
+| görev | durum | kanıt |
+| --- | --- | --- |
+| 1 — A1 şans düzeltmesi | var | `ml/luck_adjust.py` (900 satır), `ml/tests/test_luck_adjust.py` (506), 3 pilot artefaktı |
+| 2 — A2 plan sınıflandırıcı + panel | var | `ml/benchmarks.py` `PLANS` / `classify_plan` / `build_sets`, `ml/artifacts/model_benchmarks.json` (18 kayıt) |
+| 3 — A3 model envanteri | var | `ml/benchmarks.py` → `ml/artifacts/model_inventory.json` (65 KB) + `.md` |
+| 4 — B2 3T rollout | **yoktu** | bu başlık |
+| 5 — D2 küp ağı | var | `ml/cube_net.py` `label` / `train` / `measure` / `export`, `ml/tests/test_cube_net.py` |
+| 6 — doküman | bu başlık + `PHASES.md` §54 + `ARCHITECTURE.md` §61 + `EVREN.md` §10 |
+| 7 — tam test | aşağıda |
+
+**Neden ayrı bir train_cube.py yazılmadı.** Görev 5 ayrı bir train_cube.py
+istiyordu; `ml/cube_net.py` zaten `label` / `train` / `measure` / `export` alt
+komutlarını ve `CubeDataset` / `train_cube` / `export_cube_net` / `decide` /
+`measure_cube_net` fonksiyonlarını taşıyor, üstelik `ml/tests/test_cube_net.py`
+ile korunuyor. İkinci bir sürücü aynı mantığı kopyalar ve iki kaynak yaratırdı;
+inisiyatif kullanılıp **genişletme** seçildi, yeni dosya açılmadı.
+
+**Neden gnubg rollout değil.** `ml/gnubg_rollout.py` ölçtü: bu derleme
+(1.08.003-mingw) `rollout` komutunu çalıştırıp `Rollout done.` basıyor ama
+equity **yazmıyor**; Python API'sinde rollout yok. Maliyet: 36 deneme ≈ 30 s,
+1.296 deneme ≈ 18 dk, 400 rollout ≈ 120 saat tek çekirdek. 3T kendi motorumuzla
+kuruldu.
+
+**Tasarım.** `dice_sequences` → `play_sequence` → `rollout_value` /
+`refine_candidates`. Hamle seçimi ağın değer kafasının argmax'ı; yaprakta önce
+kesin terminal değeri (`er_paths.terminal_equity`) denenir, oyun bitmemişse ağın
+değer kafası kullanılır. `truncate_plies=3` (3T), `trials=1296` (M5'in tam
+rollout yol sayısı), `seed=20261128`.
+
+**Varyans indirgeme — ölçüm, iddia değil.** Üç mekanizma kuruldu, ikisi tuttu
+(`efficiency = 1/(varyans·n)`, başlangıç pozisyonu, sahte skorer):
+
+| plies | trials | düz | tabakalı | +antitetik |
+| --- | --- | --- | --- | --- |
+| 1 | 210 | 423,98 | 450,08 (**1,06×**) | 225,04 (0,53×) |
+| 2 | 63 | 1,00× | 0,98× | 0,42× |
+| 3 | 63 | 1,00× | **1,19×** | 0,61× |
+
+**Antitetik çift reddedildi** ve varsayılan `False` yapıldı: yaprak değeri
+verildiğinde tek rastgelelik zar dizisidir ve `7 − d` **başka bir hamle** seçer;
+getiri zarda antisimetrik olmadığı için çiftler birbirini götürmez, dizi sayısı
+ise ikiye katlanır. Tabakalama 3T'de 1,19× kazanç verdiği için açık kaldı.
+Üçüncü mekanizma **CRN**: aynı pozisyondaki tüm adaylar aynı dizileri görür
+(`refine_candidates`), böylece hamle seçimi farklara bakar ve karar gürültüsü
+silinir.
+
+**Determinizm.** Diziler yalnızca `(trials, length, seed, stratify, antithetic)`
+fonksiyonu; `workers` değişince sonuç bit-bazında aynı (test edildi).
+
+**Yol boyunca bulunan gerçek hata.** `dice_sequences` antitetik dalında
+`sequences.extend(<generator over sequences>)` yazılmıştı: `extend` listeyi
+büyütürken üreteç aynı listeyi dolaştığı için **sonsuz döngü**. Testler bunu
+yakaladı (ilk koşu 4 dakikada bitmedi). Düzeltme: tamamlayıcılar önce ayrı
+listeye üretilir, sonra `extend` edilir.
+
+**Doğrulama.** 25 test (`ml/tests/test_rollout_refine.py`, 6,2 s; ağ ve gnubg
+yok — sahte skorer + gerçek `reference_gen` hamle üreteci). Gerçek model
+dumanı: `capacity_rd/large/seed0/model.onnx`, başlangıç pozisyonu, 21 dizi ×
+1 ply → değer 0,20889, stderr 0,02348, 0,25 s.
