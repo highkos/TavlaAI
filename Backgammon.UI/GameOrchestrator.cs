@@ -339,6 +339,49 @@ namespace Backgammon.UI
             Refresh();
         }
 
+        /// <summary>
+        /// Cevrimici modda oyuncunun bitirdigi hamleyi <b>iyimser</b> (optimistic) olarak
+        /// yerel duruma yazar; sirayi <b>devretmez</b>.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// <b>Neden gerekli:</b> Cevrimici modda sunucu yetkilidir ve hamle once sunucuya
+        /// gonderilir. Ancak <see cref="MoveInputController"/> kismi hamle onizlemesini
+        /// temizlediginde tahta <b>gercek</b> durumdan yeniden cizilir; hamle henuz yerel
+        /// duruma yazilmadigi icin tas bir an eski hanesine sicrar ve sunucu yaniti
+        /// geldiginde yeniden hedefe gider. Bu yontem sicramayi onler.
+        /// </para>
+        /// <para>
+        /// <b>Neden <see cref="BackgammonEngine.EndTurn"/> yok?</b> Sira kapanirsa motor
+        /// yerel RNG ile rakibe zar atar ve o zar bir an panelde gorunur. Sunucu yaniti
+        /// (<see cref="LoadState"/>) zaten yetkili durumu yazacagi icin sirayi burada
+        /// kapatmak gereksizdir.
+        /// </para>
+        /// </remarks>
+        public void ApplyMoveOptimistic(in MoveSequence move)
+        {
+            ThrowIfDisposed();
+
+            int whiteBefore = CountCheckers(_state, 1);
+            int blackBefore = CountCheckers(_state, -1);
+            BackgammonState probe = _state.Clone();
+            BackgammonEngine.ApplyMove(probe, move);
+            if (CountCheckers(probe, 1) != whiteBefore || CountCheckers(probe, -1) != blackBefore)
+            {
+                System.Diagnostics.Debug.Assert(false, "ApplyMoveOptimistic: tas sayisi korunmadi; hamle reddedildi.");
+                return;
+            }
+
+            BackgammonEngine.ApplyMove(_state, move);
+
+            if (_state.phase == GamePhase.Moving)
+            {
+                LegalMoveGenerator.GenerateAllLegalMoves(_state, _legalMoves);
+            }
+
+            Refresh();
+        }
+
         /// <summary>Bir oyuncunun tahtadaki + toplanmis tas sayisi.</summary>
         private static int CountCheckers(BackgammonState s, int player)
         {

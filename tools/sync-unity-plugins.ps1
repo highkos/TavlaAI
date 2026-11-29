@@ -16,8 +16,11 @@
         onnxruntime_providers_shared.dll -> Assets/Plugins/x86_64/
 
     Ayrica model ve bearoff veritabani StreamingAssets'e kopyalanir:
-        ml/runs/stage_d/onnx/model_v5.onnx -> Assets/StreamingAssets/models/model.onnx
-        ml/artifacts/bearoff1_v1.bin       -> Assets/StreamingAssets/bearoff/bearoff1_v1.bin
+        ml/runs/stage_d_l2/onnx/model_v15.onnx -> Assets/StreamingAssets/models/model.onnx
+        ml/artifacts/bearoff1_v1.bin           -> Assets/StreamingAssets/bearoff/bearoff1_v1.bin
+
+    Model secimi: `stage_d_l2/best.json` (VAL-ER 0,0619, medium 221-256-256-128).
+    `large` (221-512-512-512) olculerek reddedildi (bkz. ml/artifacts/stage_g_capacity.md).
 
 .PARAMETER UnityProject
     Unity projesinin koku. Varsayilan: F:\Projects\Unity\Tavla3D
@@ -80,7 +83,7 @@ $plan = @(
     @{ Src = Join-Path $nuget "microsoft.ml.onnxruntime.managed\$OnnxRuntimeVersion\lib\netstandard2.0\Microsoft.ML.OnnxRuntime.dll"; Dst = Join-Path $managedDir "Microsoft.ML.OnnxRuntime.dll" }
     @{ Src = Join-Path $nuget "microsoft.ml.onnxruntime\$OnnxRuntimeVersion\runtimes\win-x64\native\onnxruntime.dll"; Dst = Join-Path $nativeDir "onnxruntime.dll" }
     @{ Src = Join-Path $nuget "microsoft.ml.onnxruntime\$OnnxRuntimeVersion\runtimes\win-x64\native\onnxruntime_providers_shared.dll"; Dst = Join-Path $nativeDir "onnxruntime_providers_shared.dll" }
-    @{ Src = Join-Path $repo "ml\runs\stage_d\onnx\model_v5.onnx"; Dst = Join-Path $modelsDir "model.onnx" }
+    @{ Src = Join-Path $repo "ml\runs\stage_d_l2\onnx\model_v15.onnx"; Dst = Join-Path $modelsDir "model.onnx" }
     @{ Src = Join-Path $repo "ml\artifacts\bearoff1_v1.bin"; Dst = Join-Path $bearoffDir "bearoff1_v1.bin" }
 )
 
