@@ -150,6 +150,33 @@ def test_396_render_markdown_contains_verdict_and_branch():
     assert "search1" in text
 
 
+def test_396b_worse_branch_does_not_claim_worse_than_baseline():
+    """F8-06: ``daha-kotu`` "tabandan kotu" demek **degildir**.
+
+    ``equivalence_verdict`` bu etiketi ``ci_high < -margin`` iken verir. 100k
+    xlarge kosusu tabana gore +0,0736 ppg **daha iyi** oldugu halde bu dala
+    dustu; eski dal metni ("xlarge daha kotu") yaniltiydi.
+    """
+    branch = stage_100k.BRANCHES["daha-kotu"]
+    assert "xlarge daha kotu" not in branch
+    assert "marjindan kotu" in branch
+    assert "tabana gore daha iyi olabilir" in branch
+    assert set(stage_100k.BRANCH_NOTES) == set(stage_100k.BRANCHES)
+
+
+def test_396c_render_markdown_explains_verdict_semantics():
+    """Rapor, etiketin ne demek **olmadigini** da yazar (F8-06)."""
+    report = stage_100k.build_report(
+        _ppg(-0.1709, -0.2091, -0.1323, games=4400, pairs=2200, path="search1"),
+        _ppg(-0.2445, -0.3055, -0.1835, games=2000),
+        _row(1, 0.8294),
+    )
+    assert report["verdict"] == "daha-kotu"
+    text = stage_100k.render_markdown(report)
+    assert "Etiketin anlami:" in text
+    assert "tabana gore kotu" in text
+
+
 # ----------------------------------------------------------------------
 # Veri dogrulama
 # ----------------------------------------------------------------------

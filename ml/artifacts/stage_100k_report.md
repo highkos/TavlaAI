@@ -19,7 +19,9 @@ Model: `ml\runs\capacity100k_rd_sweep\xlarge\seed1\model.onnx`
 
 `equivalence_verdict` -> **daha-kotu**
 
-Karar agaci dali: medium'da kal, veri buyutmeyi durdur (xlarge daha kotu)
+Karar agaci dali: medium'da kal, veri buyutmeyi durdur (fark -m marjindan kotu; tabana gore daha iyi olabilir)
+
+Etiketin anlami: fark -m marjindan kotu; bu **tabana gore kotu** demek degildir.
 
 ## Tohum secimi (ER'ye bakmadan)
 

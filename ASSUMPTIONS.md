@@ -7514,3 +7514,92 @@ listeye üretilir, sonra `extend` edilir.
 yok — sahte skorer + gerçek `reference_gen` hamle üreteci). Gerçek model
 dumanı: `capacity_rd/large/seed0/model.onnx`, başlangıç pozisyonu, 21 dizi ×
 1 ply → değer 0,20889, stderr 0,02348, 0,25 s.
+
+
+---
+
+## F8-06 — 3T rollout'un egitim hedefine ve cikarima baglanmasi
+
+**Tarih:** 2026-05-16. **Durum:** uygulandi. **Ilgili:** F8-05 (3T modulu),
+F7-104 (hamle kalitesi kube transfer olmuyor), F7-117 (100K xlarge).
+
+### Sorun
+
+F8-05 `ml/rollout_refine.py` icinde 3T kesik rollout'u yazdi ve olctu
+(antitetik 0,53x/0,42x/0,61x verim; tabakali 1,06x/0,98x/1,19x) ama modul
+**hicbir yere baglanmamisti**: ne egitim hedefi olarak, ne cikarim yolunda.
+Olculen bir modul baglanmazsa dunya sampiyonu hedefi icin sifir katki yapar.
+
+### Karar 1 — cikarim yolu (`ml/er_paths.py`)
+
+`PLAY_PATHS` **degismedi** (`policy`, `value`, `search1`). 3T yeni bir
+**genisletilmis** yol olarak eklendi:
+
+- `PLAY_PATHS_EXTENDED = PLAY_PATHS + ("search3t",)`
+- `PATH_LABELS["search3t"] = "3T kesik rollout (deger kafasi yapragi)"`
+- `search3t_values(scorer, case, config, *, leaf_value)` — aday basina 3T degeri
+- `choose_search3t(...)` — argmax
+- `measure_paths(..., rollout_config=None)` — `search3t` istendiginde
+  `RolloutConfig` zorunlu; bilinmeyen yol adi **`ValueError`** atar (eskiden
+  sessizce yok sayilirdi)
+- rapora `rollout` blogu (trials/plies/seed/stratify/antithetic/workers)
+- CLI: `--paths`, `--rollout-trials`, `--rollout-plies`, `--rollout-seed`,
+  `--rollout-workers`
+
+**Neden varsayilan degil?** 3T, `search1`'den ~40x pahali (1296 dizi x 3 ply).
+Varsayilana koymak her olcumu sessizce 40 kat yavaslatirdi. Varsayilan
+`search1` kalir; 3T acikca istenir.
+
+**Bulunan gerçek hata.** `build_markdown` tablolari `PLAY_PATHS` uzerinde
+dolasiyordu; `search3t` olculse bile **raporda gorunmuyordu**. Duzeltme:
+`_report_paths(report)` yardimcisi (olculen yollarin kanonik sirasi) ve uc
+dongu de onu kullaniyor. Regresyon testi:
+`test_f806_markdown_renders_search3t`.
+
+### Karar 2 — egitim hedefi (`ml/gnubg_distill.py`)
+
+3T degeri **ikinci bir deger hedefi** olarak hatta eklendi:
+
+| Katman | Alan |
+|---|---|
+| `PolicyPosition` | `candidate_3t: list[float] | None` (+ `to_dict()["has3t"]`) |
+| `PolicyDataset` | `cand_3t: np.ndarray | None`, `has_cand_3t()`, `target_column(source)` |
+| npz | `cand_3t` anahtari (eski dosyalar geriye uyumlu: yoksa `None`) |
+| `concat_policy_datasets` | **tum** dilimlerde varsa tasinir, yoksa dusurulur |
+| `subset` / `stats` | tasinir / `hasCand3t` + `cand3tMissing` raporlanir |
+| `train_policy_head` | `target_source="gnubg"|"3t"` (varsayilan `gnubg`) |
+| `select_policy_temperature` | ayni `target_source` (T dogru hedefte secilir) |
+| `label-policy` CLI | `--rollout-3t-model`, `--rollout-trials`, `--rollout-plies`, `--rollout-seed`, `--rollout-workers` |
+| `train-policy` CLI | `--target-source {gnubg,3t}` |
+
+**Politika top-1 etiketi degismez.** En iyi hamle hala gnubg'nin `hint`
+argmax'idir; 3T yalnizca **deger** sinyalini (liste bazli KL hedefi) besler.
+Bu bilincli: F7-104 hamle kalitesinin kube/degere transfer olmadigini
+gosterdi, yani politika etiketini oynatmak yerine deger hedefini
+keskinlestirmek gerekir.
+
+**Sessiz dusme yok.** `target_source="3t"` istenirken `cand_3t` yoksa
+`ValueError`. Aksi halde "3T ile egittim" sanilan bir kosu sessizce gnubg
+hedefiyle egitilirdi — F8-04'teki `distMissing` hatasinin ayni sinifi.
+
+**3T etiketi alinamazsa** pozisyon **atılmaz**: `candidate_3t=None` kalir,
+`skipped` listesine nedeni yazilir ve `build_policy_dataset` sutunu dusurur
+(tum pozisyonlar icin gecerli olmali). Aday sayisi uyusmazligi da ayni sekilde
+raporlanir.
+
+### Dogrulama
+
+- `ml/tests/test_er_paths_3t.py` — **12 test** (cikarim yolu)
+- `ml/tests/test_gnubg_distill_3t.py` — **27 test** (egitim hedefi hatti)
+- `ml/tests/test_stage_100k.py` — **24 test** (2 yeni: karar etiketi semantigi)
+- Ilgili paketler yesil: `test_gnubg_distill.py` (170), `test_rollout_refine.py`
+  (25), `test_er_paths_compare.py`, `test_stage_100k.py`
+- Toplam Python paketi **1739 test** (onceki 1698).
+
+### Kalan is (bilinçli olarak yapilmadi)
+
+- **C# tarafi.** `Backgammon.Core/Search/SearchSettings.cs` icinde 1T/2T/3T
+  hazir ayari yok (`ProductionDepthPly = 1`). Python olcum yolu referanstir;
+  C# cikarimina 3T eklemek Unity tarafinda gecikme butcesi karari gerektirir.
+- **Kup agi ile birlesik TD dongusu.** F7-117 kup agini ekledi (karar uyumu
+  %93) ama 3T ile ayni dongude degil.

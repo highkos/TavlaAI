@@ -44,11 +44,18 @@ from tools import reference_gen as refgen  # noqa: E402
 #: Raporlanan oynanis yollari.
 PLAY_PATHS = ("policy", "value", "search1")
 
+#: F8-06: **3T** rollout yolu. Varsayilan kumeye **girmez** -- 3T bir aday
+#: basina ``trials`` dizi oynadigi icin 1-ply'dan ~3 buyukluk pahalidir ve
+#: mevcut ``search1`` olcumleriyle karsilastirilabilirligi bozardi. Istenirse
+#: ``measure_paths(..., paths=PLAY_PATHS_EXTENDED)`` ile acilir.
+PLAY_PATHS_EXTENDED = PLAY_PATHS + ("search3t",)
+
 #: Yol etiketleri (rapora yazilir).
 PATH_LABELS = {
     "policy": "politika kafasi argmax (0-ply)",
     "value": "deger kafasi argmax (0-ply)",
     "search1": "1-ply expectiminimax (deger kafasi)",
+    "search3t": "3T kesik rollout (deger kafasi yapragi)",
 }
 
 #: 21 zar atisi (cift zarlar tek kez).
@@ -246,6 +253,63 @@ def choose_search1(
     values, terminal_count = search1_values(scorer, case)
     return max(range(len(values)), key=lambda i: values[i]), terminal_count
 
+
+def search3t_values(
+    scorer: gnubg_er.OnnxScorer,
+    case: dict[str, Any],
+    config: Any = None,
+    *,
+    leaf_value: Any = None,
+) -> tuple[list[float], int]:
+    """Her aday afterstate icin **3T** kesik rollout degeri.
+
+    ``V3T(a)`` = adaydan itibaren ``truncate_plies`` yarim hamle oynanmis
+    (hamle secimi deger kafasi argmax'i) ortalama getiri; yaprakta kesin
+    terminal degeri, oyun bitmemisse deger kafasi. Degerler **kok
+    oyuncusunun** bakisindandir (``rollout_refine.refine_candidates``
+    rakip bakisini cevirir).
+
+    ``config`` bir ``rollout_refine.RolloutConfig``'dir; ``None`` ise modulun
+    varsayilani (1296 dizi, 3 yarim hamle) kullanilir. Tum adaylar **ayni zar
+    dizilerini** gorur (CRN), yani fark yalnizca hamle seciminden gelir.
+
+    ``rollout_refine`` bu modulu import ettigi icin ice aktarma **tembeldir**
+    (dongusel import).
+    """
+    import rollout_refine  # noqa: PLC0415
+
+    results = rollout_refine.refine_candidates(
+        scorer, case, config, leaf_value=leaf_value
+    )
+    turn = int(case["turn"])
+    values = [float(r.value) for r in results]
+    terminal_count = 0
+    for index, after in enumerate(case["afterStates"]):
+        exact = terminal_equity(
+            after["board"],
+            int(after.get("whiteOff", 0) or 0),
+            int(after.get("blackOff", 0) or 0),
+            turn,
+        )
+        if exact is not None:
+            values[index] = exact
+            terminal_count += 1
+    return values, terminal_count
+
+
+def choose_search3t(
+    scorer: gnubg_er.OnnxScorer,
+    case: dict[str, Any],
+    config: Any = None,
+    *,
+    leaf_value: Any = None,
+) -> tuple[int, int]:
+    """3T rollout argmax'i; (indeks, terminal_aday_sayisi)."""
+    values, terminal_count = search3t_values(
+        scorer, case, config, leaf_value=leaf_value
+    )
+    return max(range(len(values)), key=lambda i: values[i]), terminal_count
+
 # ----------------------------------------------------------------------
 # Olcum
 # ----------------------------------------------------------------------
@@ -360,6 +424,7 @@ def measure_paths(
     phase_weights: dict[str, float] | None = None,
     paths: Sequence[str] = PLAY_PATHS,
     per_case: bool = False,
+    rollout_config: Any = None,
 ) -> dict[str, Any]:
     """Ayni vakalar uzerinde **uc yolu** olcer.
 
@@ -367,8 +432,17 @@ def measure_paths(
     her yolun sectigi adayin equity'si ayni tablodan okunur. Boylece yollar
     arasindaki fark yalnizca **secim** farkidir; hakem farki degildir
     (Kural 7: tek parametre degisir).
+
+    ``paths`` icine ``"search3t"`` eklenirse 3T rollout yolu da olculur
+    (F8-06). ``rollout_config`` bir ``rollout_refine.RolloutConfig``'dir;
+    ``None`` ise modulun varsayilani kullanilir. 3T aday basina ``trials``
+    dizi oynadigi icin bu yol **pahalidir** ve varsayilan kumeye girmez.
     """
     import gnubg_er  # noqa: PLC0415
+
+    unknown = [p for p in paths if p not in PATH_LABELS]
+    if unknown:
+        raise ValueError("bilinmeyen yol: %r" % (unknown,))
 
     usable, skipped = gnubg_er.split_cases(cases)
     session = gnubg_er.GnubgSession(gnubg, plies=plies, timeout=timeout)
@@ -404,6 +478,10 @@ def measure_paths(
                 terminal = 0
             elif path == "search1":
                 chosen, terminal = choose_search1(scorer, case)
+            elif path == "search3t":
+                chosen, terminal = choose_search3t(
+                    scorer, case, rollout_config
+                )
             else:
                 raise ValueError("bilinmeyen yol: %r" % (path,))
             losses[path].append(best_equity - equities[chosen])
@@ -425,6 +503,13 @@ def measure_paths(
         "phaseWeights": dict(sorted(weights.items())),
         "paths": {},
     }
+    if "search3t" in paths:
+        # 3T sonucu ancak parametreleriyle karsilastirilabilir (F8-06).
+        out["rollout"] = (
+            rollout_config.to_dict()
+            if hasattr(rollout_config, "to_dict")
+            else {"config": "default"}
+        )
     for path in paths:
         measurement = _summarize_path(
             path, losses[path], phases, weights, terminal_counts[path]
@@ -495,8 +580,21 @@ def power_rows(
     return rows
 
 
+def _report_paths(report: dict[str, Any]) -> list[str]:
+    """Raporda **olculen** yollari sabit sirada dondurur (F8-06).
+
+    ``build_markdown`` eskiden yalnizca ``PLAY_PATHS`` uzerinde dolasiyordu;
+    ``search3t`` olculdugunde tabloda **sessizce gorunmuyordu**. Bilinmeyen
+    (ileride eklenecek) yollar da sona eklenir.
+    """
+    present = list(report.get("paths") or {})
+    ordered = [p for p in PLAY_PATHS_EXTENDED if p in present]
+    ordered.extend(sorted(p for p in present if p not in PLAY_PATHS_EXTENDED))
+    return ordered
+
+
 def build_markdown(report: dict[str, Any]) -> str:
-    """ER raporunu markdown olarak uretir (uc yol + guc tablosu)."""
+    """ER raporunu markdown olarak uretir (olculen yollar + guc tablosu)."""
     lines: list[str] = []
     lines.append("# ER raporu -- uc oynanis yolu")
     lines.append("")
@@ -516,9 +614,7 @@ def build_markdown(report: dict[str, Any]) -> str:
     lines.append("")
     lines.append("| Yol | n | Ortalama | Medyan | %95 GA | sigma | sigma ust | Agirlikli | Tam eslesme |")
     lines.append("|---|---|---|---|---|---|---|---|---|")
-    for path in PLAY_PATHS:
-        if path not in report["paths"]:
-            continue
+    for path in _report_paths(report):
         d = report["paths"][path]
         lines.append(
             "| `%s` | %d | %.4f | %.4f | [%.4f; %.4f] | %.4f | %.4f | %.4f | %.1f%% |"
@@ -538,9 +634,7 @@ def build_markdown(report: dict[str, Any]) -> str:
     lines.append("")
     lines.append("## Faz kirilimi")
     lines.append("")
-    for path in PLAY_PATHS:
-        if path not in report["paths"]:
-            continue
+    for path in _report_paths(report):
         d = report["paths"][path]
         parts = [
             "%s %.4f (n=%d)" % (p, d["phaseMeans"][p], d["phaseCounts"][p])
@@ -550,9 +644,7 @@ def build_markdown(report: dict[str, Any]) -> str:
     lines.append("")
     lines.append("## Kaynak kirilimi (on-policy sizinti denetimi)")
     lines.append("")
-    for path in PLAY_PATHS:
-        if path not in report["paths"]:
-            continue
+    for path in _report_paths(report):
         d = report["paths"][path]
         parts = [
             "%s %.4f (n=%d)" % (s, d["sourceMeans"][s], d["sourceCounts"][s])
@@ -741,6 +833,33 @@ def build_parser():
         help="pozisyon basina kaybi da yaz (eslesmis bootstrap icin)",
     )
     measure.add_argument("--quiet", action="store_true")
+    measure.add_argument(
+        "--paths",
+        default=",".join(PLAY_PATHS),
+        help=(
+            "olculecek yollar, virgulle ayrilmis (varsayilan: %s). "
+            "'search3t' eklenirse 3T rollout yolu da olculur (F8-06, pahali)"
+            % (",".join(PLAY_PATHS),)
+        ),
+    )
+    measure.add_argument(
+        "--rollout-trials",
+        type=int,
+        default=None,
+        help="3T icin zar dizisi sayisi (varsayilan: rollout_refine.DEFAULT_TRIALS)",
+    )
+    measure.add_argument(
+        "--rollout-plies",
+        type=int,
+        default=None,
+        help="3T icin yarim hamle sayisi (varsayilan: 3)",
+    )
+    measure.add_argument(
+        "--rollout-seed", type=int, default=None, help="3T tohumu (CRN)"
+    )
+    measure.add_argument(
+        "--rollout-workers", type=int, default=1, help="3T is parcacigi sayisi"
+    )
 
     compare = sub.add_parser("compare", help="iki raporu yol bazinda karsilastir")
     compare.add_argument("--control", type=Path, required=True)
@@ -814,6 +933,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("gnubg bulunamadi", file=sys.stderr)
         return 2
 
+    paths = tuple(p.strip() for p in str(args.paths).split(",") if p.strip())
+    rollout_config = None
+    if "search3t" in paths:
+        import rollout_refine  # noqa: PLC0415
+
+        kwargs = {"workers": int(args.rollout_workers)}
+        if args.rollout_trials is not None:
+            kwargs["trials"] = int(args.rollout_trials)
+        if args.rollout_plies is not None:
+            kwargs["truncate_plies"] = int(args.rollout_plies)
+        if args.rollout_seed is not None:
+            kwargs["seed"] = int(args.rollout_seed)
+        rollout_config = rollout_refine.RolloutConfig(**kwargs)
+
     report = measure_paths(
         Path(args.model),
         cases,
@@ -822,7 +955,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         timeout=args.timeout,
         progress=not args.quiet,
         phase_weights=weights,
+        paths=paths,
         per_case=args.per_case,
+        rollout_config=rollout_config,
     )
     report["corpus"] = "legacy-v1" if args.legacy else "v2"
     report["split"] = args.split

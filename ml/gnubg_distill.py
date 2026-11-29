@@ -399,6 +399,10 @@ class PolicyPosition:
     #: ``hint`` en fazla 10 hamle bastigi icin uzun aday kumelerinde bazi
     #: satirlar etiketsiz kalir ve egitimde **maskelenir** (negatif sayilmaz).
     candidate_equities: list[float | None] | None = None
+    #: F8-06: **her** adayin 3T kesik rollout degeri (``rollout_refine``).
+    #: gnubg equity'sinden guclu bir **deger hedefidir**; ``None`` ise bu
+    #: pozisyon icin 3T hedefi uretilmedi (egitimde maskelenir).
+    candidate_3t: list[float] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -415,6 +419,7 @@ class PolicyPosition:
                 if self.candidate_equities is None
                 else sum(1 for v in self.candidate_equities if v is not None)
             ),
+            "has3t": self.candidate_3t is not None,
         }
 
 
@@ -435,6 +440,9 @@ class PolicyDataset:
     dist: np.ndarray | None = None
     #: R-04: ``[M]`` aday basina gnubg equity'si; etiketsiz aday ``nan``.
     cand_equity: np.ndarray | None = None
+    #: F8-06: ``[M]`` aday basina **3T** kesik rollout degeri; uretilmemis
+    #: aday ``nan``. ``train_policy_head(target_source="3t")`` bunu kullanir.
+    cand_3t: np.ndarray | None = None
 
     def __len__(self) -> int:
         return int(self.best.shape[0])
@@ -477,6 +485,28 @@ class PolicyDataset:
             return None
         return float(np.mean(np.isnan(values)))
 
+    def has_cand_3t(self) -> bool:
+        """3T hedef sutunu dolu mu (F8-06)."""
+        return (
+            self.cand_3t is not None
+            and int(np.asarray(self.cand_3t).shape[0]) == int(self.x.shape[0])
+        )
+
+    def target_column(self, source: str) -> np.ndarray | None:
+        """Liste bazli kayip icin hedef sutunu secer (F8-06).
+
+        ``source="gnubg"`` -> ``cand_equity`` (2-ply ``hint`` equity'si).
+        ``source="3t"``    -> ``cand_3t`` (3T kesik rollout degeri).
+
+        Bilinmeyen kaynak ``ValueError`` atar; sessizce gnubg'ye dusmek
+        "3T ile egittim" sanilan bir kosuyu yanlis raporlardi.
+        """
+        if source == "gnubg":
+            return self.cand_equity if self.has_cand_equity() else None
+        if source == "3t":
+            return self.cand_3t if self.has_cand_3t() else None
+        raise ValueError("bilinmeyen hedef kaynagi: %r" % (source,))
+
     def subset(self, indices: Sequence[int]) -> "PolicyDataset":
         """Verilen pozisyon indekslerinden yeni bir kume kurar (egitim/dogrulama)."""
         idx = np.asarray(list(indices), dtype=np.int64)
@@ -501,6 +531,11 @@ class PolicyDataset:
             cand_equity=(
                 np.asarray(self.cand_equity[take], dtype=np.float32)
                 if self.has_cand_equity()
+                else None
+            ),
+            cand_3t=(
+                np.asarray(self.cand_3t[take], dtype=np.float32)
+                if self.has_cand_3t()
                 else None
             ),
         )
@@ -528,6 +563,12 @@ class PolicyDataset:
             ),
             "hasCandEquity": bool(self.has_cand_equity()),
             "maskedCandidateRate": self.masked_candidate_rate(),
+            "hasCand3t": bool(self.has_cand_3t()),
+            "cand3tMissing": (
+                int(np.isnan(np.asarray(self.cand_3t, dtype=np.float64)).sum())
+                if self.has_cand_3t()
+                else None
+            ),
         }
 
 
@@ -572,6 +613,7 @@ def label_policy_positions(
     progress: Callable[[int, int, PolicyPosition | None], None] | None = None,
     dist_plies: int | None = None,
     dist_session=None,
+    rollout_3t: Callable[[dict[str, Any]], Sequence[float]] | None = None,
 ) -> tuple[list[PolicyPosition], list[dict[str, Any]]]:
     """Pozisyonlari gnubg ``hint`` ile **politika** hedefi olarak etiketler.
 
@@ -584,8 +626,16 @@ def label_policy_positions(
     ``dist_plies`` (F8-04) dagilim etiketinin derinligini politika derinliginden
     **ayirir**. gnubg ``eval`` en fazla 2-ply oldugu icin ``plies >= 3`` ile
     dagilim alinamaz; ayirmazsak 3-ply korpusta ``best_dist`` tum satirlarda
-    ``nan`` olur ve KL terimi sessizce egitimden duser. ``dist_session``
+    ``dist_session``
     verilirse dagilim onun uzerinden okunur (tipik: 2-ply ``GnubgSession``).
+
+    ``rollout_3t`` (F8-06) verilirse her pozisyon icin **3T kesik rollout**
+    degerleri de uretilir ve ``PolicyPosition.candidate_3t`` alanina yazilir.
+    Cagrilabilir, ``case`` alip aday basina deger listesi dondurmelidir
+    (tipik: ``rollout_refine.refine_candidates`` sarmalayicisi). 3T hedefi
+    gnubg'nin 2-ply equity'sinden daha az gurultulu oldugu icin deger
+    kafasinin egitiminde daha guclu bir sinyaldir; politika top-1 etiketi
+    degismez.
     """
     import gnubg_er  # noqa: PLC0415
     import gnubg_hint  # noqa: PLC0415
@@ -651,6 +701,24 @@ def label_policy_positions(
             if tables:
                 key = "static" if dplies == 0 else str(dplies)
                 best_dist = tables[0].get(key)
+        candidate_3t: list[float] | None = None
+        if rollout_3t is not None:
+            try:
+                candidate_3t = [float(v) for v in rollout_3t(case)]
+            except Exception as exc:  # 3T basarisiz: pozisyon 3T'siz kalir
+                skipped.append(
+                    {"index": i, "reason": "3T hedefi alinamadi: " + str(exc)}
+                )
+                candidate_3t = None
+            if candidate_3t is not None and len(candidate_3t) != len(vectors):
+                skipped.append(
+                    {
+                        "index": i,
+                        "reason": "3T hedefi aday sayisiyla uyusmuyor (%d != %d)"
+                        % (len(candidate_3t), len(vectors)),
+                    }
+                )
+                candidate_3t = None
         item = PolicyPosition(
             vectors=vectors,
             best_index=int(best_index),
@@ -662,6 +730,7 @@ def label_policy_positions(
             mapping_failures=len(failures),
             best_dist=best_dist,
             candidate_equities=candidate_equities,
+            candidate_3t=candidate_3t,
         )
         out.append(item)
         if progress:
@@ -688,6 +757,8 @@ def build_policy_dataset(
     dist: list[list[float]] = []
     cand_equity: list[float] = []
     have_cand_equity = True
+    cand_3t: list[float] = []
+    have_cand_3t = True
     for p in labeled:
         rows.extend(p.vectors)
         offsets.append(len(rows))
@@ -705,6 +776,10 @@ def build_policy_dataset(
             cand_equity.extend(
                 float("nan") if v is None else float(v) for v in p.candidate_equities
             )
+        if p.candidate_3t is None or len(p.candidate_3t) != len(p.vectors):
+            have_cand_3t = False
+        else:
+            cand_3t.extend(float(v) for v in p.candidate_3t)
     dist_arr = np.asarray(dist, dtype=np.float32) if dist else None
     if dist_arr is not None and not np.isfinite(dist_arr).all(axis=1).any():
         dist_arr = None  # hicbir satir gecerli degil: sutunu hic yazma
@@ -719,6 +794,9 @@ def build_policy_dataset(
             np.asarray(cand_equity, dtype=np.float32)
             if have_cand_equity and cand_equity
             else None
+        ),
+        cand_3t=(
+            np.asarray(cand_3t, dtype=np.float32) if have_cand_3t and cand_3t else None
         ),
     )
 
@@ -738,6 +816,8 @@ def save_policy_dataset(dataset: PolicyDataset, path: Path) -> None:
         payload["dist"] = np.asarray(dataset.dist, dtype=np.float32)
     if dataset.has_cand_equity():
         payload["cand_equity"] = np.asarray(dataset.cand_equity, dtype=np.float32)
+    if dataset.has_cand_3t():
+        payload["cand_3t"] = np.asarray(dataset.cand_3t, dtype=np.float32)
     np.savez_compressed(p, **payload)
 
 
@@ -755,6 +835,11 @@ def load_policy_dataset(path: Path) -> PolicyDataset:
             if "cand_equity" in data
             else None
         )
+        cand_3t = (
+            np.asarray(data["cand_3t"], dtype=np.float32)
+            if "cand_3t" in data
+            else None
+        )
         return PolicyDataset(
             x=np.asarray(data["x"], dtype=np.float32),
             offsets=np.asarray(data["offsets"], dtype=np.int64),
@@ -763,6 +848,7 @@ def load_policy_dataset(path: Path) -> PolicyDataset:
             meta=meta,
             dist=dist,
             cand_equity=cand_equity,
+            cand_3t=cand_3t,
         )
 
 
@@ -780,6 +866,7 @@ def concat_policy_datasets(
         raise ValueError("birlestirilecek bos olmayan dilim yok")
     has_dist = any(p.has_dist() for p in parts)
     has_cand_equity = all(p.has_cand_equity() for p in parts)
+    has_cand_3t = all(p.has_cand_3t() for p in parts)
     offsets = np.zeros(1, dtype=np.int64)
     xs: list[np.ndarray] = []
     for p in parts:
@@ -806,6 +893,11 @@ def concat_policy_datasets(
         cand_equity=(
             np.concatenate([np.asarray(p.cand_equity, dtype=np.float32) for p in parts])
             if has_cand_equity
+            else None
+        ),
+        cand_3t=(
+            np.concatenate([np.asarray(p.cand_3t, dtype=np.float32) for p in parts])
+            if has_cand_3t
             else None
         ),
     )
@@ -845,6 +937,7 @@ def train_policy_head(
     lr_schedule: str = "none",
     lr_final_ratio: float = 0.1,
     policy_temperature: float = 0.0,
+    target_source: str = "gnubg",
     progress: Callable[[int, int, float], None] | None = None,
     checkpoint: Path | None = None,
     checkpoint_every: int = 0,
@@ -879,6 +972,13 @@ def train_policy_head(
     kullanilir (R-04): ``KL(softmax(equity_gnubg / T) || softmax(logits))``.
     ``hint`` en fazla 10 hamle bastigi icin etiketsiz adaylar **maskelenir**
     (R-17: negatif sayilmaz). Bu kip ``dataset.cand_equity`` gerektirir.
+
+    ``target_source`` liste bazli kaybin hedefini secer (F8-06):
+    ``"gnubg"`` -> 2-ply ``hint`` equity'si (varsayilan, eski davranis),
+    ``"3t"`` -> 3T kesik rollout degeri (``dataset.cand_3t``). 3T hedefi
+    gnubg'nin 2-ply equity'sinden daha az gurultulu oldugu icin deger
+    kafasinin ogrenme sinyalini guclendirir; politika top-1 etiketi
+    degismez (o hala gnubg'nin en iyi hamlesidir).
     """
     import torch  # noqa: PLC0415
     import torch.nn.functional as F  # noqa: PLC0415
@@ -901,10 +1001,13 @@ def train_policy_head(
         raise ValueError("lr_final_ratio (0, 1] araliginda olmali")
     if policy_temperature < 0:
         raise ValueError("policy_temperature >= 0 olmali")
-    if policy_temperature > 0 and not dataset.has_cand_equity():
+    if target_source not in ("gnubg", "3t"):
+        raise ValueError("target_source 'gnubg' veya '3t' olmali")
+    if policy_temperature > 0 and dataset.target_column(target_source) is None:
         raise ValueError(
-            "policy_temperature > 0 icin veri kumesinde aday basina equity "
-            "(cand_equity) gerekli; ``label-policy`` ile yeniden etiketleyin"
+            "policy_temperature > 0 icin veri kumesinde aday basina hedef "
+            "(%s) gerekli; ``label-policy`` ile yeniden etiketleyin"
+            % ("cand_equity" if target_source == "gnubg" else "cand_3t",)
         )
 
     torch.manual_seed(seed)
@@ -943,10 +1046,11 @@ def train_policy_head(
     )
     # R-04: aday basina equity; etiketsiz aday ``nan`` (maskelenecek).
     # ``cand_equity`` 1-B'dir; maske ile ayni genislige yastiklanir.
+    # F8-06: hedef sutunu ``target_source`` ile secilir (gnubg equity / 3T).
     ceq = None
     if policy_temperature > 0:
         padded = np.full((n, width), np.nan, dtype=np.float32)
-        raw_equity = np.asarray(dataset.cand_equity, dtype=np.float32)
+        raw_equity = np.asarray(dataset.target_column(target_source), dtype=np.float32)
         for i in range(n):
             start = int(dataset.offsets[i])
             stop = int(dataset.offsets[i + 1])
@@ -1194,6 +1298,7 @@ def train_policy_head(
         "lrSchedule": lr_schedule,
         "lrFinalRatio": float(lr_final_ratio),
         "policyTemperature": float(policy_temperature),
+        "targetSource": target_source,
         "maskedCandidateRate": dataset.masked_candidate_rate(),
         "hasDist": bool(dataset.has_dist()),
         "firstLoss": history[0] if history else None,
@@ -1225,18 +1330,27 @@ def select_policy_temperature(
     seed: int = 0,
     batch: int = 64,
     device: str = "cpu",
+    target_source: str = "gnubg",
 ) -> dict[str, Any]:
     """Dogrulama kumesinde ``T``'yi secer (R-04: "T dogrulamada secilir").
 
     Her ``T`` icin **ayni** agirliklarla liste bazli KL hesaplanir; en dusuk
     dogrulama KL'sini veren ``T`` secilir. Bu bir *hedef keskinligi*
     kalibrasyonudur, egitim degil: model guncellenmez.
+
+    ``target_source`` (F8-06) hedef sutununu secer: ``"gnubg"`` (2-ply hint
+    equity'si) veya ``"3t"`` (3T kesik rollout degeri). Egitimde hangi hedef
+    kullaniliyorsa T de o hedefte secilmelidir; aksi halde T yanlis hedefin
+    keskinligine gore kalibre edilir.
     """
     import torch  # noqa: PLC0415
     import torch.nn.functional as F  # noqa: PLC0415
 
-    if not dataset.has_cand_equity():
-        raise ValueError("T secimi icin aday basina equity (cand_equity) gerekli")
+    if dataset.target_column(target_source) is None:
+        raise ValueError(
+            "T secimi icin aday basina hedef (%s) gerekli"
+            % ("cand_equity" if target_source == "gnubg" else "cand_3t",)
+        )
     if not temperatures:
         raise ValueError("bos sicaklik izgarasi")
     if any(t <= 0 for t in temperatures):
@@ -1252,7 +1366,7 @@ def select_policy_temperature(
     x, mask, width = _pad_policy(dataset)
     # ``cand_equity`` aday basina 1-B'dir; maske ile ayni sekilde yastiklanir.
     ceq = np.full((n, width), np.nan, dtype=np.float32)
-    raw_equity = np.asarray(dataset.cand_equity, dtype=np.float32)
+    raw_equity = np.asarray(dataset.target_column(target_source), dtype=np.float32)
     for i in range(n):
         start = int(dataset.offsets[i])
         stop = int(dataset.offsets[i + 1])
@@ -2109,6 +2223,29 @@ def build_parser() -> argparse.ArgumentParser:
         default=1,
         help="toplam dilim sayisi; her dilim ayri bir tohum kullanir",
     )
+    lp.add_argument(
+        "--rollout-3t-model",
+        type=Path,
+        default=None,
+        help=(
+            "F8-06: verilirse her aday icin 3T kesik rollout degeri de uretilir "
+            "(yaprak degeri bu ONNX modelinin deger kafasindan gelir)"
+        ),
+    )
+    lp.add_argument(
+        "--rollout-trials",
+        type=int,
+        default=0,
+        help="3T zar dizisi sayisi (0 = rollout_refine varsayilani)",
+    )
+    lp.add_argument(
+        "--rollout-plies",
+        type=int,
+        default=0,
+        help="3T kesme derinligi (0 = rollout_refine varsayilani)",
+    )
+    lp.add_argument("--rollout-seed", type=int, default=0)
+    lp.add_argument("--rollout-workers", type=int, default=0)
     lp.add_argument("--quiet", action="store_true")
 
     mp = sub.add_parser(
@@ -2199,6 +2336,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--select-temperature",
         action="store_true",
         help="egitimden once dogrulama kumesinde T'yi tara ve en iyisini kullan",
+    )
+    tp.add_argument(
+        "--target-source",
+        default="gnubg",
+        choices=["gnubg", "3t"],
+        help=(
+            "liste bazli kaybin hedefi (F8-06): 'gnubg' = 2-ply hint equity'si, "
+            "'3t' = 3T kesik rollout degeri (veri kumesinde cand_3t gerekir)"
+        ),
     )
     tp.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
     tp.add_argument("--seed", type=int, default=0)
@@ -2518,6 +2664,31 @@ def _cmd_label_policy(args: argparse.Namespace) -> int:
         )
     started = time.time()
 
+    rollout_3t = None
+    rollout_model = getattr(args, "rollout_3t_model", None)
+    if rollout_model:
+        # F8-06: 3T hedefi **deger kafasi** ile yaprak degerlendirir; bu yuzden
+        # bir ONNX modeli gerekir. ``rollout_refine`` er_paths'i import ettigi
+        # icin burada tembel import edilir (dongusel import riski yok ama
+        # torch/onnxruntime yuklemesi yalnizca gerektiginde olsun).
+        import gnubg_er  # noqa: PLC0415
+        import rollout_refine  # noqa: PLC0415
+
+        scorer = gnubg_er.OnnxScorer(Path(rollout_model))
+        cfg = rollout_refine.RolloutConfig(
+            trials=int(getattr(args, "rollout_trials", 0) or 0)
+            or rollout_refine.DEFAULT_TRIALS,
+            truncate_plies=int(getattr(args, "rollout_plies", 0) or 0)
+            or rollout_refine.DEFAULT_TRUNCATE_PLIES,
+            seed=int(getattr(args, "rollout_seed", 0) or 0)
+            or rollout_refine.DEFAULT_SEED,
+            workers=int(getattr(args, "rollout_workers", 0) or 0) or 1,
+        )
+        cfg.validate()
+
+        def rollout_3t(case: dict[str, Any]) -> list[float]:
+            return [r.value for r in rollout_refine.refine_candidates(scorer, case, cfg)]
+
     def progress(i: int, total: int, item: PolicyPosition | None) -> None:
         if args.quiet:
             return
@@ -2532,6 +2703,7 @@ def _cmd_label_policy(args: argparse.Namespace) -> int:
         progress=progress,
         dist_plies=dist_plies,
         dist_session=dist_session,
+        rollout_3t=rollout_3t,
     )
     meta = {
         "kind": "policy",
@@ -2549,6 +2721,11 @@ def _cmd_label_policy(args: argparse.Namespace) -> int:
         "gnubg": str(exe),
         "license": LICENSE_NOTE,
     }
+    if rollout_model:
+        meta["rollout3t"] = {
+            "model": str(rollout_model),
+            "config": cfg.to_dict(),
+        }
     dataset = build_policy_dataset(labeled, meta=meta)
     save_policy_dataset(dataset, args.out)
     if not args.quiet:
@@ -2665,6 +2842,7 @@ def _cmd_train_policy(args: argparse.Namespace) -> int:
             seed=args.seed,
             batch=args.batch,
             device=args.device,
+            target_source=str(getattr(args, "target_source", "gnubg") or "gnubg"),
         )
         policy_temperature = float(temperature_report["best"])
         if not args.quiet:
@@ -2695,6 +2873,7 @@ def _cmd_train_policy(args: argparse.Namespace) -> int:
         lr_schedule=str(getattr(args, "lr_schedule", "none") or "none"),
         lr_final_ratio=float(getattr(args, "lr_final_ratio", 0.1) or 0.1),
         policy_temperature=policy_temperature,
+        target_source=str(getattr(args, "target_source", "gnubg") or "gnubg"),
         progress=progress,
     )
     report["profile"] = profile

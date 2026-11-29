@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     1698/1698  (3 yavaş/koşullu test atlanır)
+ml/tests                     1739/1739  (3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   100/100
 Backgammon.UI.Tests           88/88
 ```
 
-Toplam **2183**.
+Toplam **2224**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -3817,3 +3817,34 @@ korpus çeşitliliği (yarış pozisyonları), etiket derinliği (3-ply), mimari
 **Doğrulama.** `ml/tests/test_gnubg_distill.py` — 28 F8-03 testi, hepsi yeşil;
 damıtma paketi 241 test; tüm Python paketi 1659 test. Gerekçe:
 `ASSUMPTIONS.md` F8-03, `PHASES.md` §53, `ml/artifacts/stage_sl_report.md`.
+
+
+---
+
+## 62. F8-06 — 3T rollout kancalari (cikarim + egitim hedefi)
+
+F8-05'te yazilan 3T kesik rollout modulu baglanmamisti; bu adimda iki kanca
+eklendi.
+
+**Cikarim (`ml/er_paths.py`).** `PLAY_PATHS_EXTENDED = PLAY_PATHS + ("search3t",)`;
+`search3t_values` / `choose_search3t`; `measure_paths(rollout_config=...)`;
+rapora `rollout` blogu; CLI `--paths`, `--rollout-trials|plies|seed|workers`.
+Varsayilan `PLAY_PATHS` degismedi (3T ~40x pahali). Bilinmeyen yol adi artik
+`ValueError` atar. `build_markdown` `_report_paths(report)` uzerinde dolasir —
+onceden `PLAY_PATHS` sabitine bagliydi ve `search3t` olculse bile raporda
+gorunmuyordu.
+
+**Egitim hedefi (`ml/gnubg_distill.py`).** `PolicyPosition.candidate_3t` ->
+`PolicyDataset.cand_3t` -> npz `cand_3t` -> `train_policy_head(target_source=)`.
+`target_column(source)` bilinmeyen kaynakta `ValueError` atar; `"3t"` istenirken
+sutun yoksa da hata verir (sessizce gnubg hedefine dusmez). `subset`, `stats`,
+`concat_policy_datasets` (tum dilimlerde varsa tasinir) ve
+`select_policy_temperature` ayni sutunu tasir/secer. CLI: `label-policy
+--rollout-3t-model ...`, `train-policy --target-source {gnubg,3t}`.
+
+Politika top-1 etiketi degismez; 3T yalnizca deger sinyalini keskinlestirir
+(F7-104: hamle kalitesi kube/degere transfer olmuyor).
+
+**Dogrulama.** `test_er_paths_3t.py` 12, `test_gnubg_distill_3t.py` 27,
+`test_stage_100k.py` 24 test. Toplam Python paketi 1739, genel 2224. Gerekce:
+`ASSUMPTIONS.md` F8-06, `PHASES.md` §55.

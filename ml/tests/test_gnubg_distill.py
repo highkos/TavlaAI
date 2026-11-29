@@ -1024,8 +1024,10 @@ def test_127j_policy_position_to_dict() -> None:
         "mappingFailures",
         "bestDist",
         "labeledCandidates",
+        "has3t",
     }
     assert data["bestDist"] is None
+    assert data["has3t"] is False
 
 
 def _policy_dataset(n: int = 3):

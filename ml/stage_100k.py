@@ -30,10 +30,28 @@ from ppg_measure import EQUIVALENCE_LABELS, equivalence_verdict  # noqa: E402
 DEFAULT_MARGIN = 0.1115
 
 #: Karar agacinin dallari (EVREN 9.3).
+#:
+#: **F8-06 (raporlama duzeltmesi).** ``daha-kotu`` etiketi "tabandan kotu"
+#: demek **degildir**: ``equivalence_verdict`` bu etiketi ``ci_high < -margin``
+#: iken verir, yani "fark ``-m`` marjindan kotu". Model tabana gore **daha iyi**
+#: olup yine de bu dala dusebilir (olculdu: 100k xlarge tabana gore +0,0736 ppg
+#: daha iyi, yine de ``daha-kotu``). Eski metin bu iki seyi karistiriyordu.
 BRANCHES = {
     "esdeger": "xlarge'a gec (fark marj icinde, kotu taraf kanitlanmadi)",
     "esdegerlik-kanitlanmadi": "medium'da kal (kanit gucsuz; veri buyutmeyi durdur)",
-    "daha-kotu": "medium'da kal, veri buyutmeyi durdur (xlarge daha kotu)",
+    "daha-kotu": (
+        "medium'da kal, veri buyutmeyi durdur "
+        "(fark -m marjindan kotu; tabana gore daha iyi olabilir)"
+    ),
+}
+
+#: Etiketlerin **ne demek olmadigini** aciklayan kisa notlar (rapora yazilir).
+BRANCH_NOTES = {
+    "esdeger": "fark marj icinde; kotu taraf kanitlanmadi",
+    "esdegerlik-kanitlanmadi": "kanit gucsuz; ne esdeger ne kotu gosterildi",
+    "daha-kotu": (
+        "fark -m marjindan kotu; bu **tabana gore kotu** demek degildir"
+    ),
 }
 
 
@@ -196,6 +214,10 @@ def render_markdown(report: Mapping[str, Any]) -> str:
     lines.append("")
     lines.append("Karar agaci dali: %s" % (report["branch"],))
     lines.append("")
+    note = BRANCH_NOTES.get(str(report["verdict"]))
+    if note:
+        lines.append("Etiketin anlami: %s." % (note,))
+        lines.append("")
 
     selection = report.get("selection") or {}
     if selection:

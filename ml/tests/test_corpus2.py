@@ -269,7 +269,10 @@ def test_er_reports_three_paths():
     1-ply arama yapar; olculen yol politika argmax'iydi.
     """
     assert er_paths.PLAY_PATHS == ("policy", "value", "search1")
-    assert set(er_paths.PATH_LABELS) == set(er_paths.PLAY_PATHS)
+    # F8-06: 3T yolu **varsayilana** eklenmez (search1'den ~40x pahali); ayri
+    # bir genisletilmis kumede durur ama etiketi de tanimli olmalidir.
+    assert er_paths.PLAY_PATHS_EXTENDED == er_paths.PLAY_PATHS + ("search3t",)
+    assert set(er_paths.PATH_LABELS) == set(er_paths.PLAY_PATHS_EXTENDED)
 
     report = {
         "model": "m.onnx",

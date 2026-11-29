@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **100** | ~18 s | ✅ 100/100 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **88** | ~5 s | ✅ 88/88 |
-| Python | `ml/tests` | **1698** | ~10 dk | ✅ 1698/1698 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2183** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **1739** | ~10 dk | ✅ 1739/1739 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2224** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -5901,3 +5901,41 @@ etiket derinliği (2-ply → 3-ply), mimari.
 paketi toplamı **241 test** yeşil. Tüm Python paketi **1659 test**.
 Artefaktlar: `ml/artifacts/stage_sl_report.md`, `model_benchmarks.json` / `.md`
 (6 yeni SL kaydı + 2 teşhis kaydı). Gerekçe: `ASSUMPTIONS.md` F8-03.
+
+
+---
+
+## 55. F8-06 — 3T rollout'un egitim hedefine ve cikarima baglanmasi
+
+F8-05'te yazilan ve olculen 3T kesik rollout modulu (`ml/rollout_refine.py`)
+**hicbir yere baglanmamisti**. Bu adimda iki kanca eklendi.
+
+### 55.1 Cikarim yolu
+
+`ml/er_paths.py`: `PLAY_PATHS_EXTENDED`, `PATH_LABELS["search3t"]`,
+`search3t_values`, `choose_search3t`, `measure_paths(rollout_config=...)`,
+rapora `rollout` blogu, CLI `--paths` / `--rollout-*`.
+
+Varsayilan `PLAY_PATHS` **degismedi**: 3T, `search1`'den ~40x pahali oldugu
+icin acikca istenmeli.
+
+**Bulunan hata:** `build_markdown` tablolari `PLAY_PATHS` uzerinde dolasiyordu,
+yani `search3t` olculse bile raporda **gorunmuyordu**. `_report_paths(report)`
+eklendi; uc dongu de onu kullaniyor.
+
+### 55.2 Egitim hedefi
+
+`ml/gnubg_distill.py`: `PolicyPosition.candidate_3t` -> `PolicyDataset.cand_3t`
+-> npz `cand_3t` -> `train_policy_head(target_source="3t")`. Ayrica
+`select_policy_temperature(target_source=...)`, `label-policy --rollout-3t-model`
+ve `train-policy --target-source`.
+
+Politika top-1 etiketi **degismez** (hala gnubg `hint` argmax'i); 3T yalnizca
+liste bazli **deger** hedefini besler. `target_source="3t"` istenirken sutun
+yoksa `ValueError` — sessizce gnubg hedefine dusmez.
+
+### 55.3 Dogrulama
+
+`test_er_paths_3t.py` 12 test, `test_gnubg_distill_3t.py` 27 test,
+`test_stage_100k.py` 24 test (2 yeni). Toplam Python paketi **1739 test**
+(onceki 1698), genel toplam **2224**. Gerekce: `ASSUMPTIONS.md` F8-06.
