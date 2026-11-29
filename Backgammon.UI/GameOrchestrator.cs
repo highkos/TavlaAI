@@ -109,6 +109,22 @@ namespace Backgammon.UI
             get { return _options; }
         }
 
+        /// <summary>
+        /// Skor otoritesi disarida mi? <c>true</c> ise yerel motor oyun sonucunu skora islemez.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// Cevrimici modda skorun tek sahibi sunucudur. Yerel motor da sonucu skora islerse
+        /// sunucudan gelen skorun uzerine bir kez daha eklenir ve mac skoru sisar; bu yuzden
+        /// <see cref="Refresh"/> ve <see cref="StartNextGame"/> skoru yalnizca bu bayrak
+        /// <c>false</c> iken isler.
+        /// </para>
+        /// <para>
+        /// Varsayilan <c>false</c>: cevrimdisi oyunda skoru motor isler.
+        /// </para>
+        /// </remarks>
+        public bool ExternalScoreAuthority { get; set; }
+
         /// <summary>Oyun durumu (canli; dogrudan degistirilmemelidir).</summary>
         public BackgammonState State
         {
@@ -186,6 +202,13 @@ namespace Backgammon.UI
         public void NewGame()
         {
             ThrowIfDisposed();
+
+            // Cevrimici modda yeni oyunu ve skoru sunucu kurar; yerel motor tahtayi
+            // sifirlarsa sunucu durumuyla catisir.
+            if (ExternalScoreAuthority)
+            {
+                return;
+            }
 
             if (_state.matchLength > 0 &&
                 (_state.whiteScore >= _state.matchLength || _state.blackScore >= _state.matchLength))
@@ -505,6 +528,12 @@ namespace Backgammon.UI
             if (!_isGameOver)
             {
                 throw new InvalidOperationException("Oyun bitmedi.");
+            }
+
+            // Cevrimici modda sonraki oyunu sunucu kurar (bkz. ExternalScoreAuthority).
+            if (ExternalScoreAuthority)
+            {
+                return;
             }
 
             if (!_resultApplied)
@@ -1178,9 +1207,14 @@ namespace Backgammon.UI
 
             // Oyun biter bitmez sonuc skora islenir: skor etiketi aninda guncellenir,
             // tahta ise son pozisyonda kalir (yeni oyun "Yeni oyun" ile kurulur).
+            // Cevrimici modda skoru sunucu isler; burada tekrar islenirse cift sayim olur.
             if (_isGameOver && !_resultApplied)
             {
-                BackgammonEngine.ApplyResult(_state, _result);
+                if (!ExternalScoreAuthority)
+                {
+                    BackgammonEngine.ApplyResult(_state, _result);
+                }
+
                 _resultApplied = true;
             }
 
