@@ -1615,6 +1615,40 @@ def test_f803_load_sl_corpus_splits_all_npz(tmp_path: Path) -> None:
     assert len(datasets["race"]) == 5
 
 
+def test_f807_load_sl_corpus_flags_shared_data_file(tmp_path: Path, capsys) -> None:
+    """F8-07: iki Net ayni dosyaya baglanirsa uyari + ``duplicateData`` kaydi.
+
+    Bu tuzak F8-04 kosusunda gerceklesti: manifest her iki Net'e de
+    ``all.npz`` dedigi icin temas/yaris ayrimi **sessizce** atlandi ve
+    ``race`` Net'i 100k pozisyonun tamamiyla egitildi.
+    """
+    gd.save_policy_dataset(_sl_dataset(5, 5), tmp_path / "all.npz")
+    (tmp_path / "manifest.json").write_text(
+        json.dumps(
+            {"nets": {"contact": {"data": "all.npz"}, "race": {"data": "all.npz"}}}
+        ),
+        encoding="utf-8",
+    )
+    datasets, manifest = gd.load_sl_corpus(tmp_path)
+    assert manifest["duplicateData"] == {"all.npz": ["contact", "race"]}
+    assert "ayni veri dosyasini paylasan" in capsys.readouterr().err
+    # Ikisi de **tam** korpusu gorur -- ayrim yapilmadi.
+    assert len(datasets["contact"]) == 10
+    assert len(datasets["race"]) == 10
+
+
+def test_f807_load_sl_corpus_no_duplicate_flag_when_split(tmp_path: Path) -> None:
+    """F8-07: ayri dosya duzeni (prep.py'nin urettigi) uyari vermemeli."""
+    ds = _sl_dataset(3, 3)
+    split = gd.split_by_contact(ds)
+    gd.save_policy_dataset(split["contact"], tmp_path / "contact.npz")
+    gd.save_policy_dataset(split["race"], tmp_path / "race.npz")
+    _, manifest = gd.load_sl_corpus(tmp_path)
+    assert "duplicateData" not in manifest
+    assert manifest["nets"]["contact"]["data"] == "contact.npz"
+    assert manifest["nets"]["race"]["data"] == "race.npz"
+
+
 def test_f803_load_sl_corpus_respects_nets_filter(tmp_path: Path) -> None:
     ds = _sl_dataset(3, 3)
     split = gd.split_by_contact(ds)

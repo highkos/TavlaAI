@@ -559,22 +559,39 @@ def power_rows(
 
     Nokta tahmininden hesaplamak n'i sistematik olarak eksik verir; bu yuzden
     ``sigmaCiHigh`` kullanilir.
+
+    Cok kucuk orneklemde bootstrap GA'si ``sigmaCiHigh = 0`` dondurur; o zaman
+    gereken n **kestirilemez** (``er_power.required_n`` sifir sigma'yi reddeder).
+    Eskiden bu durum tum raporu ``ValueError`` ile dusuruyordu -- olcum
+    tamamlanmis olsa bile. Artik satir ``estimable=False`` ve ``None`` n ile
+    uretilir; n asla **eksik** raporlanmaz (Kural 4).
     """
     rows: list[dict[str, Any]] = []
     for path, data in sorted(report["paths"].items()):
+        sigma_high = float(data["sigmaCiHigh"])
+        estimable = sigma_high > 0.0
         for delta in deltas:
             rows.append(
                 {
                     "path": path,
                     "deltaMin": float(delta),
-                    "sigmaCiHigh": float(data["sigmaCiHigh"]),
-                    "nOneSided": er_power.required_n_from_upper(
-                        float(data["sigmaCiHigh"]), float(delta), two_sided=False
+                    "sigmaCiHigh": sigma_high,
+                    "nOneSided": (
+                        er_power.required_n_from_upper(
+                            sigma_high, float(delta), two_sided=False
+                        )
+                        if estimable
+                        else None
                     ),
-                    "nTwoSided": er_power.required_n_from_upper(
-                        float(data["sigmaCiHigh"]), float(delta), two_sided=True
+                    "nTwoSided": (
+                        er_power.required_n_from_upper(
+                            sigma_high, float(delta), two_sided=True
+                        )
+                        if estimable
+                        else None
                     ),
                     "currentCount": int(data["count"]),
+                    "estimable": estimable,
                 }
             )
     return rows
@@ -656,16 +673,29 @@ def build_markdown(report: dict[str, Any]) -> str:
     lines.append("")
     lines.append("| Yol | delta_min | n (tek yonlu) | n (iki yonlu) | mevcut n |")
     lines.append("|---|---|---|---|---|")
-    for row in power_rows(report):
+    power = power_rows(report)
+    for row in power:
+        if row["estimable"]:
+            n_one = "%d" % row["nOneSided"]
+            n_two = "%d" % row["nTwoSided"]
+        else:
+            n_one = n_two = "—"
         lines.append(
-            "| `%s` | %.2f | %d | %d | %d |"
+            "| `%s` | %.2f | %s | %s | %d |"
             % (
                 row["path"],
                 row["deltaMin"],
-                row["nOneSided"],
-                row["nTwoSided"],
+                n_one,
+                n_two,
                 row["currentCount"],
             )
+        )
+    if any(not row["estimable"] for row in power):
+        lines.append("")
+        lines.append(
+            "> `—`: sigma'nin ust guven siniri 0 (orneklem cok kucuk, bootstrap "
+            "GA'si cokuyor). Gereken n **kestirilemez**; nokta tahmininden "
+            "hesaplamak Kural 4'u ihlal eder."
         )
     lines.append("")
     return "\n".join(lines)

@@ -1558,6 +1558,24 @@ def load_sl_corpus(
             "korpus dizininde kullanilabilir Net yok (contact.npz / race.npz / all.npz): "
             + str(root)
         )
+    # Ayni veri dosyasina bagli iki Net neredeyse her zaman yapilandirma
+    # hatasidir: per-Net mufredat, Net'lerin **farkli** alt kumeleri gormesini
+    # gerektirir. F8-07'de manifest her iki Net'e de ``all.npz`` dedigi icin
+    # temas/yaris ayrimi sessizce atlaniyordu. Sessiz gecmesine izin verme.
+    by_data: dict[str, list[str]] = {}
+    for name, entry in manifest["nets"].items():
+        by_data.setdefault(str(entry["data"]), []).append(name)
+    dupes = {d: ns for d, ns in by_data.items() if len(ns) > 1}
+    if dupes:
+        manifest["duplicateData"] = dupes
+        print(
+            "[uyari] ayni veri dosyasini paylasan Net'ler: %s -- per-Net "
+            "mufredat bekleniyorsa manifest 'data' alanlarini ayirin (F8-07)"
+            % ", ".join(
+                "%s<-%s" % ("+".join(sorted(ns)), d) for d, ns in sorted(dupes.items())
+            ),
+            file=sys.stderr,
+        )
     manifest["missing"] = [n for n in wanted if n not in manifest["nets"]]
     return datasets, manifest
 

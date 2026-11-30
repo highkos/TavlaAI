@@ -7603,3 +7603,60 @@ raporlanir.
   C# cikarimina 3T eklemek Unity tarafinda gecikme butcesi karari gerektirir.
 - **Kup agi ile birlesik TD dongusu.** F7-117 kup agini ekledi (karar uyumu
   %93) ama 3T ile ayni dongude degil.
+
+## F8-07 — `er_paths` guc tablosu: sigma=0 cokmesi ve kestirilemeyen n
+
+**Tarih:** 2026-11-30. **Durum:** duzeltme.
+
+### Sorun
+
+`ml/er_paths.py measure --limit 2` gibi cok kucuk orneklemlerde olcum
+tamamlaniyor, sonra rapor uretilirken `ValueError: sigma pozitif olmali: 0.0`
+(`er_power.required_n`, satir 116) atiliyordu. Kok neden: bootstrap GA'si
+n=2'de `sigmaCiHigh = 0` donduruyor; `power_rows` bunu dogrudan
+`required_n_from_upper`'a veriyordu. Hata **olcumden sonra** olustugu icin
+tum is bosa gidiyordu.
+
+Hata F8-06'dan once de vardi (`--paths search3t` olmadan da tekrar uretildi);
+3T ile ilgisi yok.
+
+### Karar
+
+`required_n`'in sifir sigma'yi reddetmesi **dogru** ve korunuyor (Kural 4:
+n asla eksik raporlanmaz). Duzeltme cagiran tarafta:
+
+- `power_rows` artik `estimable = sigmaCiHigh > 0` hesaplar; kestirilemeyen
+  satirlarda `nOneSided`/`nTwoSided` **`None`** olur.
+- `build_markdown` bu satirlari `—` olarak basar ve altina aciklama ekler.
+- Nokta tahmininden (`sigma`) n hesaplamak **reddedilir** — Kural 4'u ihlal
+  ederdi.
+
+### Ikinci hata: korpus hazirligi temas/yaris ayrimini atliyordu
+
+Ayni gun F8-04 kosusu baslatilirken ortaya cikti. `prep.py` manifeste her iki
+Net icin de `"data": "all.npz"` yaziyordu. `load_sl_corpus` manifestteki
+`data` alanini **aynen** kullandigi icin `all.npz` var oldugunda
+`split_by_contact` **hic cagrilmiyordu**: `race` Net'i de 100k pozisyonun
+tamamiyla egitiliyordu. Bu, F8-03'un "kucuk Net buyuk Net'i siler" bulgusunu
+tetikleyen tam senaryodur; kosu **durduruldu** ve yeniden baslatildi.
+
+Duzeltme:
+
+- Ayrim mantigi commit edilebilir `ml/corpus_prep.py`'ye tasindi
+  (`prepare_corpus`): `contact.npz` + `race.npz` yazar, manifest **onlara**
+  isaret eder, `all.npz` yalniz yeniden uretilebilirlik icin kopyalanir.
+- `load_sl_corpus` artik iki Net ayni veri dosyasina baglandiginda
+  `manifest["duplicateData"]` kaydeder ve stderr'e **uyari** basar. Sessiz
+  kalma tuzagi kapandi.
+
+### Dogrulama
+
+- `test_corpus2.py::test_power_rows_zero_sigma_ci_high_is_not_estimable`
+- `test_corpus2.py::test_build_markdown_renders_dash_for_unestimable_power`
+- `test_gnubg_distill.py::test_f807_load_sl_corpus_flags_shared_data_file`
+- `test_gnubg_distill.py::test_f807_load_sl_corpus_no_duplicate_flag_when_split`
+- `test_corpus_prep.py` — **7 test** (per-Net dosyalar, manifest `all.npz`'e
+  isaret etmez, `load_sl_corpus` ile ayrilmis sayilar, bos kume, CLI)
+- Uctan uca: `er_paths.py measure --limit 2` artik cokmuyor, guc tablosu
+  `n/a` ile uretiliyor.
+- Toplam Python paketi **1750 test** (onceki 1739), genel toplam **2235**.

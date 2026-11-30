@@ -428,3 +428,49 @@ def test_power_rows_use_sigma_ci_high_not_sigma():
     assert row["nOneSided"] > er_power.required_n_from_upper(
         0.05, 0.01, two_sided=False
     )
+
+
+def test_power_rows_zero_sigma_ci_high_is_not_estimable():
+    """Test 133d: ``sigmaCiHigh = 0`` cokmemeli, ``estimable=False`` olmali.
+
+    Cok kucuk orneklemde bootstrap GA'si sifira coker; eskiden bu durum tum
+    ``er_paths`` raporunu ``ValueError`` ile dusuruyordu (olcum bitmis olsa
+    bile). Gereken n kestirilemez -- ama **uydurulmaz** (Kural 4).
+    """
+    report = {"paths": {"policy": {"count": 2, "sigma": 0.0, "sigmaCiHigh": 0.0}}}
+    rows = er_paths.power_rows(report, deltas=(0.01, 0.02))
+    assert len(rows) == 2
+    for row in rows:
+        assert row["estimable"] is False
+        assert row["nOneSided"] is None
+        assert row["nTwoSided"] is None
+        assert row["currentCount"] == 2
+
+
+def test_build_markdown_renders_dash_for_unestimable_power():
+    """Test 133e: kestirilemeyen n tabloda ``—`` olarak gorunmeli."""
+    report = {
+        "model": "m.onnx",
+        "referee": {"command": "eval", "column": "c", "plies": 2, "prob": "p"},
+        "caseCount": 2,
+        "paths": {
+            "policy": {
+                "count": 2,
+                "mean": 0.0,
+                "median": 0.0,
+                "ciLow": 0.0,
+                "ciHigh": 0.0,
+                "sigma": 0.0,
+                "sigmaCiHigh": 0.0,
+                "weightedMean": 0.0,
+                "exactMatchRate": 0.0,
+                "phaseMeans": {},
+                "phaseCounts": {},
+                "sourceMeans": {},
+                "sourceCounts": {},
+            }
+        },
+    }
+    md = er_paths.build_markdown(report)
+    assert "| `policy` | 0.01 | — | — | 2 |" in md
+    assert "kestirilemez" in md

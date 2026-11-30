@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **100** | ~18 s | ✅ 100/100 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **88** | ~5 s | ✅ 88/88 |
-| Python | `ml/tests` | **1739** | ~10 dk | ✅ 1739/1739 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2224** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **1750** | ~10 dk | ✅ 1750/1750 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2235** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -5939,3 +5939,29 @@ yoksa `ValueError` — sessizce gnubg hedefine dusmez.
 `test_er_paths_3t.py` 12 test, `test_gnubg_distill_3t.py` 27 test,
 `test_stage_100k.py` 24 test (2 yeni). Toplam Python paketi **1739 test**
 (onceki 1698), genel toplam **2224**. Gerekce: `ASSUMPTIONS.md` F8-06.
+
+## 56. F8-07 — `er_paths` guc tablosunda sigma=0 cokmesi
+
+`er_paths.py measure` cok kucuk orneklemde (`--limit 2`) olcumu bitirdikten
+**sonra** `ValueError: sigma pozitif olmali: 0.0` ile cokuyordu: bootstrap
+GA'si `sigmaCiHigh = 0` donduruyor, `power_rows` bunu `required_n`'a veriyordu.
+
+Duzeltme: `power_rows` kestirilemeyen satirlar icin `estimable=False` ve
+`nOneSided`/`nTwoSided = None` uretir; `build_markdown` bunlari `—` basar.
+`er_power.required_n`'in sifir-sigma korumasi **degismedi** (Kural 4: n asla
+eksik raporlanmaz). Gerekce: `ASSUMPTIONS.md` F8-07.
+
+Ayni gun ikinci ve daha agir bir hata bulundu: `prep.py` manifeste her iki Net
+icin de `"data": "all.npz"` yaziyordu. `load_sl_corpus` manifestteki `data`
+alanini aynen kullandigi icin `all.npz` mevcut oldugunda `split_by_contact`
+**hic cagrilmiyordu** — `race` Net'i 100k pozisyonun tamamiyla egitiliyordu
+(F8-03'un "kucuk Net buyuk Net'i siler" senaryosu). Kosu durduruldu.
+
+Duzeltme: ayrim mantigi commit edilebilir `ml/corpus_prep.py`'ye tasindi
+(`prepare_corpus` -> `contact.npz` + `race.npz`, manifest onlara isaret eder);
+`load_sl_corpus` iki Net ayni dosyaya baglanirsa `manifest["duplicateData"]`
+kaydedip stderr'e uyari basiyor.
+
+Dogrulama: `test_corpus2.py` 2, `test_gnubg_distill.py` 2, `test_corpus_prep.py`
+7 yeni test; uctan uca `--limit 2` kosusu temiz. Toplam Python paketi
+**1750 test** (onceki 1739), genel toplam **2235**.
