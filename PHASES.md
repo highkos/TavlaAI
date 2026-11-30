@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **100** | ~18 s | ✅ 100/100 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **88** | ~5 s | ✅ 88/88 |
-| Python | `ml/tests` | **1761** | ~10 dk | ✅ 1761/1761 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2246** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **1763** | ~10 dk | ✅ 1763/1763 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2248** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -5972,7 +5972,7 @@ gitti. `GnubgSession.run` artik `DEFAULT_RETRIES = 2` kez tekrar dener (her
 cagri yeni surec baslatir, tekrar guvenli); `benchmarks.py measure --timeout`
 eklendi (F8-04 kosusu 600 sn); `run_train.ps1` iki fazli oldu (once 9 egitim,
 sonra 9 olcum) ki gnubg-cli 10 OMP thread'iyle CPU icin yarismasin.
-`test_gnubg_er.py` 4 yeni test. Toplam **1761 test**, genel toplam **2246**.
+`test_gnubg_er.py` 4 yeni test. Toplam **1763 test**, genel toplam **2248**.
 
 ## 57. F8-04 — korpus v2 sonucu: uc korpus da reddedildi
 
@@ -5995,3 +5995,54 @@ cekti. Yani 100k korpus **varyansi** yuksek; tek tohumla karar vermek yanilti
 olurdu — kuralin 3 tohuma bakmasi dogru karar.
 
 Rapor: `ml/artifacts/stage_sl_v2_report.md`.
+
+## 58. F8-08 — Kup agi: `doublePass` temsil edilemezligi ve ilk panel olcumu
+
+F7-117 kup agi `actionAgreement` 0,9335 bildiriyordu ama bu sayi **egitim
+etiket dagilimi** uzerindeydi; ag 400 vakalik panelde hic olculmemisti
+(`ml/runs/cube/measure.json` yoktu). Panel olcumu yapilinca kok neden
+ortaya cikti: ag, **tam antisimetrik** cikti katmaniyla (`f(Tx) = -f(x)`)
+sifir olmayan bir **sabiti** temsil etmeye calisiyordu. `doublePass` hedefi
+8000 vakanin tamaminda tam olarak `cubeValue` (= 1,0, std 0,0000); sabit
+fonksiyon `c = -c` gerektirdigi icin temsil edilemez. Ag kapasite harcayip
+paylasilan govdeye gradyan gurultusu enjekte ediyordu (sabit hedefte
+tahmin std 0,0730).
+
+Duzeltme uc parcali:
+
+1. **Cikti parametrelendirmesi.** `NET_TARGET_ORDER = ("noDouble",
+   "doubleTake")` (2 cikti). `TARGET_ORDER` (3 sutun) veri formati olarak
+   korundu. `doublePass` karar aninda `cubeValue`'dan yeniden kurulur —
+   bilgi kaybi yok. `decide()` iki arite kabul eder (2 = ag ciktisi,
+   3 = etiket formu) ve ikisi ayni karari verir.
+2. **Karar hinge'i.** Olculen metrik karar kaybi, equity MSE'si degil.
+   `margin = min(cubeValue, doubleTake) - noDouble` uzerinde
+   `relu(HINGE_MARGIN - margin * sign)` terimi eklendi;
+   `DEFAULT_DECISION_WEIGHT = 4.0`, `HINGE_MARGIN = 0.05`. Agirlik taramasi
+   held-out uyum uzerinden yapildi (0 -> 0,9064; 0,5 -> 0,9615;
+   1 -> 0,9704; 2 -> 0,9718; **4 -> 0,9726**; 8 -> 0,9725).
+3. **Olcum boslugu.** `decide_panel()` + `decide-panel` CLI alt komutu,
+   ONNX agini 400 vakalik panelde kosturup `cube_er.py measure` ile uyumlu
+   kararlar yazar. Ag-vs-heuristik karsilastirmasi ilk kez mumkun oldu.
+
+| kaynak | kup ER'si | %95 GA | ciftleme uyumu |
+|---|---|---|---|
+| heuristik danisman | 0,0642 | [0,0469; 0,0837] | 300/400 (0,7500) |
+| ag, salt MSE | 0,0070 | [0,0040; 0,0104] | 0,9025 |
+| **ag, MSE + hinge (dw=4)** | **0,0026** | **[0,0009; 0,0046]** | **386/400 (0,9650)** |
+| hedef | < 0,0200 | | |
+
+Hinge panel ER'sini yariliyor (0,0070 -> 0,0026); hedef 7,7x asiliyor.
+Kabul/red uyumu 71/76 (0,9342). Mac baglamina gore ER: `match5` 0,0036,
+`match9` 0,0019, `money` 0,0013. Kup sahipligine gore: `centre` 0,0049,
+`ours` 0,0004.
+
+**Kapsam.** Bu olcum kup kararini olcer, hamle secimini degil; ikisi
+toplanmaz. Panel tek `cubeValue=1`, `matchLength in {0,5,9}`,
+`cubeOwner in {centre,ours}` kapsiyor — `cubeValue=2,4` ve Crawford
+oyunlari icin ayri panel gerekir.
+
+`test_cube_net.py` 14 test (onceki 12): `test_352` `NET_TARGET_COUNT`
+kullanir, `test_355` arite 1 ve 4'u reddeder, yeni `test_375` (ag
+`doublePass` uretmez) ve `test_376` (iki arite ayni karar). Toplam
+**1763 test**, genel toplam **2248**.

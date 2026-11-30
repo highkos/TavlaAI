@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     1761/1761  (3 yavaş/koşullu test atlanır)
+ml/tests                     1763/1763  (3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   100/100
 Backgammon.UI.Tests           88/88
 ```
 
-Toplam **2246**.
+Toplam **2248**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -3848,3 +3848,62 @@ Politika top-1 etiketi degismez; 3T yalnizca deger sinyalini keskinlestirir
 **Dogrulama.** `test_er_paths_3t.py` 12, `test_gnubg_distill_3t.py` 27,
 `test_stage_100k.py` 24 test. Toplam Python paketi 1739, genel 2224. Gerekce:
 `ASSUMPTIONS.md` F8-06, `PHASES.md` §55.
+
+## 63. F8-08 — Küp ağı: iki çıktılı antisimetrik baş ve panel ölçümü
+
+Küp ağı (`ml/cube_net.py`) `SymmetricBackbone` + yanlılıksız çıktı katmanı
+kullanır, yani `f(Tx) = -f(x)` **tam olarak**. Bu, sıfır olmayan bir sabiti
+yapısal olarak dışlar (`c = -c` ⇒ `c = 0`).
+
+`doublePass` hedefi 8000 etiketli vakanın tamamında tam olarak `cubeValue`
+(= 1,0, std 0,0000). Ağ bu sabiti temsil edemez; F7-117 sürümü onu
+öğrenmeye çalışıp paylaşılan gövdeye gradyan gürültüsü enjekte ediyordu
+(sabit hedefte tahmin std 0,0730, MAE 0,0489).
+
+**Tasarım.**
+
+| katman | değer |
+|---|---|
+| giriş | 221 (kodlanmış tahta + bağlam) |
+| gövde | `SymmetricBackbone` 256-256-128, yanlılıksız tek dal |
+| çıktı | **2** — `NET_TARGET_ORDER = ("noDouble", "doubleTake")` |
+| parametre | 131 136 |
+
+`TARGET_ORDER` (3 sütun) **veri formatı** olarak korunur; `doublePass`
+karar anında `cubeValue`'dan yeniden kurulur (etiketin sütunu zaten tam
+olarak odur). `decide()` iki arite kabul eder: 2 = ağ çıktısı, 3 = etiket
+formu; ikisi aynı kararı verir.
+
+**Kayıp.** Ölçülen metrik karar kaybı, equity MSE'si değil:
+
+```
+margin = min(cubeValue, pred_doubleTake) - pred_noDouble
+hinge  = relu(HINGE_MARGIN - margin * sign).mean()
+loss   = mse + decision_weight * hinge
+```
+
+`sign` etiket eyleminden (+1 çiftle, −1 çiftlememe), `HINGE_MARGIN = 0.05`,
+`DEFAULT_DECISION_WEIGHT = 4.0` (held-out uyumda 4,0'da doyum: 0 → 0,9064;
+0,5 → 0,9615; 1 → 0,9704; 2 → 0,9718; 4 → 0,9726; 8 → 0,9725).
+
+**Ölçüm yolu.** `decide_panel(model, corpus, *, limit)` ONNX ağını 400
+vakalık `ml/artifacts/cube_corpus.json` panelinde koşturup
+`cube_er.py measure` ile uyumlu kararlar yazar (`shouldDouble`,
+`shouldTake`, `equityNoDouble`, `equityDoubleTake`, `equityDoublePass`).
+CLI: `cube_net.py decide-panel --model ... --out ...`. Bu, ağ-vs-heuristik
+karşılaştırmasını ilk kez mümkün kıldı.
+
+| kaynak | küp ER'si | %95 GA | çiftleme uyumu |
+|---|---|---|---|
+| heuristik danışman | 0,0642 | [0,0469; 0,0837] | 300/400 (0,7500) |
+| ağ, salt MSE | 0,0070 | [0,0040; 0,0104] | 0,9025 |
+| **ağ, MSE + hinge (dw=4)** | **0,0026** | **[0,0009; 0,0046]** | **386/400 (0,9650)** |
+| hedef | < 0,0200 | | |
+
+**Kapsam.** Bu ölçüm küp kararını ölçer, hamle seçimini değil; ikisi
+toplanmaz. Panel tek `cubeValue=1`, `matchLength in {0,5,9}`,
+`cubeOwner in {centre,ours}` kapsar — `cubeValue=2,4` ve Crawford oyunları
+için ayrı panel gerekir.
+
+**Doğrulama.** `test_cube_net.py` 14 test. Toplam Python paketi 1763,
+genel 2248. Gerekçe: `ASSUMPTIONS.md` F8-08, `PHASES.md` §58.

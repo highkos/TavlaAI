@@ -44,7 +44,7 @@ def _synthetic_dataset(count: int = 40, seed: int = 3) -> cube_net.CubeDataset:
 
 
 def test_352_cube_net_is_exactly_antisymmetric() -> None:
-    """352: ``f(Tx) = -f(x)`` — uc cubeful equity de isaret doner."""
+    """352: ``f(Tx) = -f(x)`` — agin her ciktisi isaret doner."""
     import torch
 
     from antisymmetry import flip_perspective
@@ -59,8 +59,38 @@ def test_352_cube_net_is_exactly_antisymmetric() -> None:
     with torch.no_grad():
         direct = net(x)
         mirrored = net(flipped)
-    assert direct.shape == (16, cube_net.TARGET_COUNT)
+    assert direct.shape == (16, cube_net.NET_TARGET_COUNT)
     assert float(torch.max(torch.abs(direct + mirrored))) < 1e-5
+
+
+def test_375_net_does_not_predict_double_pass() -> None:
+    """375: `doublePass` sabit oldugu icin agdan cikarilmistir (F8-08).
+
+    Degeri her zaman `cubeValue`'a esittir; tam antisimetrik bir cikti
+    sifir olmayan sabiti temsil edemez (`c = -c`). Egitimde yalnizca
+    paylasilan govdeye gradyan gurultusu ekliyordu.
+    """
+    assert cube_net.NET_TARGET_ORDER == ("noDouble", "doubleTake")
+    assert cube_net.NET_TARGET_INDEX == (0, 2)
+    assert "doublePass" not in cube_net.NET_TARGET_ORDER
+    net = cube_net.build_cube_net(hidden=(16, 16), seed=3)
+    assert net.head.out_features == cube_net.NET_TARGET_COUNT
+
+
+def test_376_decide_accepts_net_output_and_reconstructs_double_pass() -> None:
+    """376: 2 oge (ag ciktisi) ile 3 oge (etiket) ayni karari verir."""
+    net_form = cube_net.decide([0.10, 0.30], cube_value=1)
+    label_form = cube_net.decide([0.10, 1.00, 0.30])
+    assert net_form["shouldDouble"] is True
+    assert net_form["doublePass"] == pytest.approx(1.0)
+    assert net_form["shouldDouble"] == label_form["shouldDouble"]
+    assert net_form["bestValue"] == pytest.approx(label_form["bestValue"])
+
+    # cubeValue 2 iken `doublePass` 2 olur ve marj degisir.
+    two = cube_net.decide([0.10, 1.50], cube_value=2)
+    assert two["doublePass"] == pytest.approx(2.0)
+    assert two["shouldDouble"] is True
+    assert two["shouldTake"] is True
 
 
 def test_353_cube_net_has_no_bias_in_odd_branch() -> None:
@@ -94,9 +124,10 @@ def test_354_decide_matches_equity_argmax() -> None:
 
 
 def test_355_decide_rejects_wrong_arity() -> None:
-    """355: yanlis sayida equity hata verir."""
-    with pytest.raises(cube_net.CubeNetError):
-        cube_net.decide([0.1, 0.2])
+    """355: yanlis sayida equity hata verir (2 = ag, 3 = etiket)."""
+    for bad in ([0.1], [0.1, 0.2, 0.3, 0.4]):
+        with pytest.raises(cube_net.CubeNetError):
+            cube_net.decide(bad)
 
 
 def test_356_dataset_roundtrip(tmp_path: Path) -> None:

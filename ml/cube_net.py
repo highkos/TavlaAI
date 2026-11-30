@@ -51,13 +51,37 @@ DEFAULT_LABELS = HERE / "runs" / "cube" / "labels.json"
 DEFAULT_OUT_DIR = HERE / "runs" / "cube"
 DEFAULT_CORPUS = HERE / "artifacts" / "reference_corpus_v2.json"
 
-#: Cikti sutunlari: cubeful equity'ler (bizim bakisimizdan).
+#: Etiket sutunlari: cubeful equity'ler (bizim bakisimizdan). **Veri formati**
+#: budur ve degismez; eski `labels.json` dosyalari geriye uyumludur.
 TARGET_ORDER = ("noDouble", "doublePass", "doubleTake")
 TARGET_COUNT = len(TARGET_ORDER)
+
+#: Agin **ogrendigi** ciktilar. `doublePass` bilerek disarida: degeri her zaman
+#: `cubeValue`'a esit bir **sabittir** (8000 etiketli vakanin tamaminda 1,0;
+#: std 0,0000) ve agin ciktisi tam antisimetrik oldugu icin (`f(Tx) = -f(x)`)
+#: sifir olmayan bir sabiti **temsil edemez** — sabit bir fonksiyon icin
+#: `c = -c` gerekir. Egitimde yalnizca paylasilan govdeye gradyan gurultusu
+#: ekliyordu: sabit bir hedefte MAE 0,0489, tahmin std 0,0730. `doublePass`
+#: karar aninda `cubeValue`'dan yeniden kurulur (etiketin `doublePass` sutunu
+#: zaten tam olarak `cubeValue`'dur).
+NET_TARGET_ORDER = ("noDouble", "doubleTake")
+NET_TARGET_COUNT = len(NET_TARGET_ORDER)
+NET_TARGET_INDEX = tuple(TARGET_ORDER.index(name) for name in NET_TARGET_ORDER)
 
 #: Karar esigi: iki eylem arasindaki fark bundan kucukse **ciftlememe**
 #: tercih edilir (muhafazakar; gnubg de esitlikte no-double yazar).
 DECISION_EPS = 1e-9
+
+#: Karar kaybi agirligi ve marji. Olculen metrik **karar kaybi**, equity
+#: MSE'si degil; bu yuzden MSE'ye ek olarak marj uzerinde bir hinge terimi
+#: eklenir. Marj `min(cubeValue, doubleTake) - noDouble`; isaret hedef
+#: kararla ayni olmali ve en az `HINGE_MARGIN` kadar uzakta olmali.
+#:
+#: Agirlik taramasi (8000 adim, held-out `valActionAgreement`):
+#: 0 -> 0,9064; 0,5 -> 0,9615; 1 -> 0,9704; 2 -> 0,9718; 4 -> 0,9726;
+#: 8 -> 0,9725. 4,0'da doyuma ulasiyor; 8,0 daha kotu `valMse` veriyor.
+DEFAULT_DECISION_WEIGHT = 4.0
+HINGE_MARGIN = 0.05
 
 
 class CubeNetError(RuntimeError):
@@ -272,7 +296,7 @@ def build_cube_net(*, hidden: Sequence[int] = (256, 256, 128), seed: int | None 
         def __init__(self) -> None:
             super().__init__()
             self.backbone = SymmetricBackbone(gnubg_er.VECTOR_SIZE, *hidden)
-            self.head = nn.Linear(self.backbone.out_dim, TARGET_COUNT, bias=False)
+            self.head = nn.Linear(self.backbone.out_dim, NET_TARGET_COUNT, bias=False)
 
         @property
         def arch(self) -> str:
@@ -309,9 +333,16 @@ def train_cube(
     seed: int = 0,
     device: str = "cpu",
     hidden: Sequence[int] = (256, 256, 128),
+    decision_weight: float = DEFAULT_DECISION_WEIGHT,
+    hinge_margin: float = HINGE_MARGIN,
     quiet: bool = False,
 ) -> tuple[Any, dict[str, Any]]:
-    """Kup agini egitir; ``(net, report)`` dondurur."""
+    """Kup agini egitir; ``(net, report)`` dondurur.
+
+    Kayip iki terimlidir: equity MSE'si (kalibrasyon) + karar marji uzerinde
+    hinge (olculen metrik). Yalnizca ``NET_TARGET_ORDER`` sutunlari ogrenilir;
+    ``doublePass`` sabit oldugu icin agdan cikarilmistir.
+    """
     import numpy as np  # noqa: PLC0415
     import torch  # noqa: PLC0415
 
@@ -319,7 +350,15 @@ def train_cube(
         raise CubeNetError("en az 8 etiketli vaka gerekli: %d" % len(dataset))
 
     x = torch.tensor(dataset.vectors, dtype=torch.float32)
-    y = torch.tensor(dataset.targets, dtype=torch.float32)
+    full_y = torch.tensor(dataset.targets, dtype=torch.float32)
+    y = full_y[:, list(NET_TARGET_INDEX)]
+    # Etiketin `doublePass` sutunu tam olarak `cubeValue`'dur; karar marji
+    # `min(cubeValue, doubleTake) - noDouble` icin gerekir.
+    cube_value = full_y[:, TARGET_ORDER.index("doublePass")]
+    sign = torch.tensor(
+        [1.0 if action == "double" else -1.0 for action in dataset.actions],
+        dtype=torch.float32,
+    )
 
     rng = np.random.default_rng(seed)
     order = rng.permutation(len(dataset))
@@ -336,6 +375,14 @@ def train_cube(
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(1, steps), eta_min=lr * 0.1)
     loss_fn = torch.nn.MSELoss()
 
+    def _loss(pred, target, cube, sgn) -> Any:
+        mse = loss_fn(pred, target)
+        if decision_weight <= 0.0:
+            return mse
+        margin = torch.minimum(cube, pred[:, 1]) - pred[:, 0]
+        hinge = torch.relu(hinge_margin - margin * sgn).mean()
+        return mse + decision_weight * hinge
+
     started = time.time()
     history: list[float] = []
     best_state: dict[str, Any] | None = None
@@ -345,7 +392,12 @@ def train_cube(
     for step in range(1, steps + 1):
         sel = train_idx[torch.randint(0, n_train, (min(batch, n_train),))]
         pred = net(x[sel].to(device))
-        loss = loss_fn(pred, y[sel].to(device))
+        loss = _loss(
+            pred,
+            y[sel].to(device),
+            cube_value[sel].to(device),
+            sign[sel].to(device),
+        )
         opt.zero_grad(set_to_none=True)
         loss.backward()
         opt.step()
@@ -355,7 +407,14 @@ def train_cube(
         if step % 250 == 0 or step == steps:
             net.eval()
             with torch.no_grad():
-                val = float(loss_fn(net(x[val_idx].to(device)), y[val_idx].to(device)).to("cpu"))
+                val = float(
+                    _loss(
+                        net(x[val_idx].to(device)),
+                        y[val_idx].to(device),
+                        cube_value[val_idx].to(device),
+                        sign[val_idx].to(device),
+                    ).to("cpu")
+                )
             net.train()
             if val < best_val:
                 best_val = val
@@ -379,17 +438,21 @@ def train_cube(
         rows = pred.tolist()
     # Karar uyumu: `decide` (min semantigi) gnubg'nin ciftle/ciftleme karariyla
     # karsilastirilir. Argmax **yanlis** olurdu: ciftleme degeri
-    # `min(doublePass, doubleTake)`.
+    # `min(doublePass, doubleTake)`. `cubeValue` etiketin `doublePass`
+    # sutunundan gelir (tanim geregi ona esit).
+    cube_values = cube_value.tolist()
     agree = 0
     for index, equities in enumerate(rows):
-        ours = "double" if decide(equities)["shouldDouble"] else "no-double"
+        decision = decide(equities, cube_value=cube_values[index])
+        ours = "double" if decision["shouldDouble"] else "no-double"
         if ours == dataset.actions[index]:
             agree += 1
     # Ayni olcut dogrulama bolumunde: tum veri uzerindeki uyum egitim
     # ornegini de kapsadigi icin tek basina iyimserdir.
     val_agree = 0
     for index in val_idx.tolist():
-        ours = "double" if decide(rows[index])["shouldDouble"] else "no-double"
+        decision = decide(rows[index], cube_value=cube_values[index])
+        ours = "double" if decision["shouldDouble"] else "no-double"
         if ours == dataset.actions[index]:
             val_agree += 1
 
@@ -415,7 +478,10 @@ def train_cube(
         "lr": lr,
         "batch": int(batch),
         "weightDecay": weight_decay,
+        "decisionWeight": decision_weight,
+        "hingeMargin": hinge_margin,
         "targetOrder": list(TARGET_ORDER),
+        "netTargetOrder": list(NET_TARGET_ORDER),
         "datasetStats": dataset.stats(),
         "history": history,
     }
@@ -463,7 +529,8 @@ def export_cube_net(net, out_path: Path, *, hidden: Sequence[int] = (256, 256, 1
         "trained_by": "faz7-cube-net",
         "output_version": "2",
         "cube_net_version": str(CUBE_NET_VERSION),
-        "target_order": ",".join(TARGET_ORDER),
+        "target_order": ",".join(NET_TARGET_ORDER),
+        "label_target_order": ",".join(TARGET_ORDER),
         "symmetry": "exact",
     }.items():
         entry = m.metadata_props.add()
@@ -499,10 +566,24 @@ def decide(equities: Sequence[float], *, cube_value: int = 1) -> dict[str, Any]:
     ``min`` ikisini birlikte temsil eder (``cube_er.double_value`` ile ayni).
     ``shouldTake`` (rakip perspektifi): kabul ``-doubleTake``, red ``-cubeValue``;
     kabul ancak ``doubleTake < cubeValue`` ise dogru.
+
+    ``equities`` iki bicimde olabilir:
+
+    - **3 oge** (``TARGET_ORDER``): ``noDouble, doublePass, doubleTake`` —
+      etiket/gnubg analizi bicimi.
+    - **2 oge** (``NET_TARGET_ORDER``): ``noDouble, doubleTake`` — agin
+      ciktisi. ``doublePass`` burada **analitik** olarak ``cubeValue``'dur.
     """
-    if len(equities) != TARGET_COUNT:
-        raise CubeNetError("%d equity gerekli, %d verildi" % (TARGET_COUNT, len(equities)))
-    no_double, double_pass, double_take = (float(v) for v in equities)
+    if len(equities) == NET_TARGET_COUNT:
+        no_double, double_take = (float(v) for v in equities)
+        double_pass = float(cube_value)
+    elif len(equities) == TARGET_COUNT:
+        no_double, double_pass, double_take = (float(v) for v in equities)
+    else:
+        raise CubeNetError(
+            "%d ya da %d equity gerekli, %d verildi"
+            % (NET_TARGET_COUNT, TARGET_COUNT, len(equities))
+        )
     doubled = min(double_pass, double_take)
     should_double = doubled > no_double + DECISION_EPS
     should_take = double_take < float(cube_value) - DECISION_EPS
@@ -532,7 +613,9 @@ def measure_cube_net(net, dataset: CubeDataset) -> dict[str, Any]:
     take_total = 0
     losses: list[float] = []
     for index, equities in enumerate(pred):
-        decision = decide(equities)
+        # Etiketin `doublePass` sutunu tam olarak `cubeValue`'dur.
+        cube_value = float(dataset.targets[index][TARGET_ORDER.index("doublePass")])
+        decision = decide(equities, cube_value=cube_value)
         ours = "double" if decision["shouldDouble"] else "no-double"
         if ours == dataset.actions[index]:
             agree += 1
@@ -560,6 +643,7 @@ def measure_cube_net(net, dataset: CubeDataset) -> dict[str, Any]:
         "meanCubeLoss": mean_loss,
         "maxCubeLoss": max(losses) if losses else float("nan"),
         "targetOrder": list(TARGET_ORDER),
+        "netTargetOrder": list(NET_TARGET_ORDER),
     }
 
 
@@ -604,11 +688,27 @@ def build_parser() -> argparse.ArgumentParser:
     trn.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
     trn.add_argument("--hidden", default="256,256,128")
     trn.add_argument("--quiet", action="store_true")
+    trn.add_argument(
+        "--decision-weight",
+        type=float,
+        default=DEFAULT_DECISION_WEIGHT,
+        help="karar marji hinge teriminin agirligi (0 = yalniz MSE)",
+    )
+    trn.add_argument("--hinge-margin", type=float, default=HINGE_MARGIN)
 
     mea = sub.add_parser("measure", help="etiketli vakalarda karar uyumunu olc")
     mea.add_argument("--model", type=Path, default=DEFAULT_OUT_DIR / "model.onnx")
     mea.add_argument("--labels", type=Path, default=DEFAULT_LABELS)
     mea.add_argument("--out", type=Path, default=None)
+
+    pan = sub.add_parser(
+        "decide-panel",
+        help="kup agini 400 vakalik panele uygula; cube_er.py measure icin karar yaz",
+    )
+    pan.add_argument("--model", type=Path, default=DEFAULT_OUT_DIR / "model.onnx")
+    pan.add_argument("--corpus", type=Path, default=cube_er_corpus_default())
+    pan.add_argument("--out", type=Path, default=DEFAULT_OUT_DIR / "panel_decisions.json")
+    pan.add_argument("--limit", type=int, default=None)
 
     exp = sub.add_parser("export", help="checkpoint.pt'yi yeniden egitmeden ONNX'e yaz")
     exp.add_argument("--checkpoint", type=Path, default=DEFAULT_OUT_DIR / "checkpoint.pt")
@@ -622,6 +722,60 @@ def _parse_hidden(text: str) -> tuple[int, ...]:
     if not widths:
         raise CubeNetError("--hidden bos olamaz")
     return widths
+
+
+def cube_er_corpus_default() -> Path:
+    """`cube_er` panel korpusunun varsayilan yolu (tek kaynak)."""
+    import cube_er  # noqa: PLC0415
+
+    return REPO_ROOT / cube_er.CUBE_CORPUS_PATH
+
+
+def decide_panel(
+    model: Path,
+    corpus: Path,
+    *,
+    limit: int | None = None,
+) -> dict[str, Any]:
+    """Kup agini panele uygular ve `cube_er.py measure` biciminde karar yazar.
+
+    `cube_er.measure_cube` yalnizca `shouldDouble` / `shouldTake` alanlarini
+    okur; boylece kup agi, deger agi + sezgisel kuralin olculdugu **ayni**
+    panelde ve **ayni** ER tanimiyla olculur.
+    """
+    import onnxruntime as ort  # noqa: PLC0415
+
+    cases = _load_positions(Path(corpus), limit, 1)
+    vectors = [_case_vector(case) for case in cases]
+    sess = ort.InferenceSession(str(model), providers=["CPUExecutionProvider"])
+    pred = sess.run(["cube_equity"], {"features": vectors})[0].tolist()
+
+    rows: list[dict[str, Any]] = []
+    doubles = 0
+    takes = 0
+    for case, equities in zip(cases, pred):
+        cube_value = int(case.get("cubeValue", 1) or 1)
+        decision = decide(equities, cube_value=cube_value)
+        doubles += int(decision["shouldDouble"])
+        takes += int(decision["shouldTake"])
+        rows.append(
+            {
+                "name": str(case.get("name", "case")),
+                "shouldDouble": decision["shouldDouble"],
+                "shouldTake": decision["shouldTake"],
+                "equityNoDouble": decision["noDouble"],
+                "equityDoubleTake": decision["doubleTake"],
+                "equityDoublePass": decision["doublePass"],
+            }
+        )
+    return {
+        "model": str(model),
+        "cases": rows,
+        "count": len(rows),
+        "doubleCount": doubles,
+        "takeCount": takes,
+        "netTargetOrder": list(NET_TARGET_ORDER),
+    }
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -659,6 +813,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             device=args.device,
             hidden=_parse_hidden(args.hidden),
             quiet=args.quiet,
+            decision_weight=args.decision_weight,
+            hinge_margin=args.hinge_margin,
         )
         parity = export_cube_net(net, Path(args.out_dir) / "model.onnx", hidden=_parse_hidden(args.hidden))
         (Path(args.out_dir) / "parity.json").write_text(
@@ -667,6 +823,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(
             "kup agi: params=%d valMse=%.6f karar uyumu=%.4f"
             % (report["params"], report["valMse"], report["actionAgreement"])
+        )
+        return 0
+
+    if args.command == "decide-panel":
+        payload = decide_panel(Path(args.model), Path(args.corpus), limit=args.limit)
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        print(
+            "panel karari: %d vaka, %d ciftle, %d kabul -> %s"
+            % (payload["count"], payload["doubleCount"], payload["takeCount"], out)
         )
         return 0
 

@@ -7681,3 +7681,134 @@ Duzeltme (iki katmanli):
 
 Dogrulama: `test_gnubg_er.py` 4 yeni test (tekrar dener, tukenince firlatir,
 `retries=0` tek deneme, varsayilan pozitif).
+
+## F8-08 — Kup agi: `doublePass` temsil edilemezligi, karar hinge'i ve ilk panel olcumu
+
+### Birinci hata: ag, temsil edemeyecegi bir hedefi ogrenmeye calisiyordu
+
+F7-117'de eklenen kup agi 8000 etiketli vaka uzerinde `actionAgreement`
+0,9335 / `valActionAgreement` 0,9225 bildirdi. Bu sayi **egitim etiket
+dagilimi** uzerindeydi (8000 vaka, %83 ciftlememe) ve panel olcumuyle
+kiyaslanabilir degildi: `ml/runs/cube/` icinde `measure.json` **yoktu**,
+yani ag 400 vakalik panelde hic olculmemisti. Heuristik danismanin panel
+ER'si 0,0642 (n=400, GA [0,0469; 0,0837]) idi; hedef < 0,0200.
+
+Checkpoint'i yukleyip cikti bazinda hedef/tahmin karsilastirmasi yapildi:
+
+| cikti | hedef ortalama | hedef std | tahmin ortalama | tahmin std | MAE |
+|---|---|---|---|---|---|
+| `noDouble` | +0,0424 | 0,9523 | +0,0404 | 0,9448 | 0,0686 |
+| `doublePass` | **+1,0000** | **0,0000** | +0,9858 | 0,0730 | 0,0489 |
+| `doubleTake` | -0,3781 | 1,9689 | -0,3691 | 1,9582 | 0,0750 |
+
+`ml/runs/cube/labels.json` icinde `doublePass` sutununun **tek benzersiz
+degeri** `[1.0]`; 8000 vakanin tamaminda `cubeValue=1`, `matchLength=0`,
+`cubeOwner=0`.
+
+**Kok neden.** `build_cube_net` `SymmetricBackbone` + yanliliksiz (bias-free)
+cikti katmani kullaniyor, yani `f(Tx) = -f(x)` **tam olarak**. Sabit bir
+fonksiyon `c = -c` gerektirir, yani `c = 0`. Sifir olmayan bir sabit bu
+mimariyle **yapisal olarak temsil edilemez**. Ag, hicbir zaman
+ulasamayacagi bir hedefin ardindan kapasite harcayip paylasilan govdeye
+gradyan gurultusu enjekte ediyordu (sabit hedefte tahmin std 0,0730).
+
+`decide(target)` etiket uzerinde gnubg'nin eylemini 7968/8000 vakada
+yeniden uretiyor (30 uyumsuzluk), yani etiket/karar semantigi saglamdi;
+sorun yalnizca cikti parametrelendirmesiydi.
+
+### Duzeltme
+
+- `TARGET_ORDER` (3 sutun) **veri formati** olarak korundu (geriye uyum).
+  Yeni `NET_TARGET_ORDER = ("noDouble", "doubleTake")`,
+  `NET_TARGET_COUNT = 2`, `NET_TARGET_INDEX = (0, 2)`.
+- Cikti katmani `NET_TARGET_COUNT` cikti uretir. `doublePass` karar aninda
+  `cubeValue`'dan **yeniden kurulur** — etiketin `doublePass` sutunu zaten
+  tam olarak `cubeValue`'dur, dolayisiyla bilgi kaybi yok.
+- `decide()` artik **iki arite** kabul eder: 2 eleman = ag ciktisi
+  (`doublePass` = `cubeValue` olarak kurulur), 3 eleman = etiket/gnubg
+  formu. Ikisi **ayni** karari vermek zorunda; `test_376` bunu sabitler.
+  Yanlis arite hala hata verir.
+
+### Ikinci hata: yanlis hedef fonksiyonu (MSE, olculen metrik degil)
+
+Olculen metrik **karar kaybi** (kup ER'si), equity MSE'si degil. Salt MSE
+ile egitilen ag, karar sinirinin *dogru tarafinda* olmayi odullendirmiyordu.
+Marj uzerinde bir hinge terimi eklendi:
+
+```
+margin = min(cubeValue, pred_doubleTake) - pred_noDouble
+hinge  = relu(HINGE_MARGIN - margin * sign).mean()
+loss   = mse + decision_weight * hinge
+```
+
+`sign` etiket eyleminden (+1 ciftle, -1 ciftlememe) gelir; `HINGE_MARGIN =
+0,05`. Agirlik taramasi (8000 adim, held-out `valActionAgreement`):
+
+| `decision_weight` | `valMse` | `valActionAgreement` | panel ER | panel uyum |
+|---|---|---|---|---|
+| 0 (salt MSE) | 0,02443 | 0,9064 | 0,0070 | 0,9025 |
+| 0,5 | 0,02785 | 0,9615 | 0,0036 | 0,9525 |
+| 1,0 | 0,02916 | 0,9704 | — | — |
+| 2,0 | 0,03304 | 0,9718 | — | — |
+| **4,0 (varsayilan)** | 0,04401 | **0,9726** | **0,0026** | **0,9650** |
+| 8,0 | 0,06579 | 0,9725 | — | — |
+
+4,0'da doyuma ulasiyor; 8,0 daha kotu `valMse` verip ayni uyumu koruyor.
+Secim **held-out uyum** uzerinden yapildi (panelden bagimsiz), panel ER'si
+yalnizca raporlandi. Hinge, panel ER'sini **yariliyor** (0,0070 -> 0,0026).
+
+### Ucuncu hata: olcum boslugu
+
+`cube_er.measure_cube` yalnizca `shouldDouble`/`shouldTake` okur, yani
+**herhangi** bir karar kaynagi ayni 400 vakalik panelde ayni ER tanimiyla
+olculebilir. Bu firsat kullanilmiyordu. Eklendi:
+
+- `cube_er_corpus_default()` — panel yolu.
+- `decide_panel(model, corpus, *, limit)` — ONNX agini panel uzerinde
+  kosturup `cube_er.py measure` ile uyumlu kararlar yazar
+  (`shouldDouble`, `shouldTake`, `equityNoDouble`, `equityDoubleTake`,
+  `equityDoublePass`).
+- CLI `decide-panel` alt komutu.
+
+Bu, ag-vs-heuristik karsilastirmasini **ilk kez** mumkun kildi.
+
+### Sonuc
+
+| kaynak | kup ER'si | %95 GA | ciftleme uyumu | kabul uyumu |
+|---|---|---|---|---|
+| heuristik danisman | 0,0642 | [0,0469; 0,0837] | 300/400 (0,7500) | 64/76 (0,8421) |
+| ag, salt MSE | 0,0070 | [0,0040; 0,0104] | 0,9025 | — |
+| **ag, MSE + hinge (dw=4)** | **0,0026** | **[0,0009; 0,0046]** | **386/400 (0,9650)** | **71/76 (0,9342)** |
+| hedef | < 0,0200 | | | |
+
+Karisiklik matrisi (dw=4): 318 dogru ciftlememe, 68 dogru ciftleme,
+6 fazla ciftleme, 8 eksik ciftleme. Mac baglamina gore ER: `match5` 0,0036
+(n=200), `match9` 0,0019 (n=100), `money` 0,0013 (n=100). Kup sahipligine
+gore: `centre` 0,0049 (n=200), `ours` 0,0004 (n=200).
+
+**Hedef 7,7x asiliyor** (0,0026 vs 0,0200). Guc tablosu: sigma ust siniri
+0,0236 ile 0,01'lik farki cozmek icin n=33 gerekiyor; panel (n=400) her iki
+esik icin de yeterli.
+
+### Kapsam notu
+
+Bu olcum **kup kararini** olcer, hamle secimini degil. Hamle ER'si
+`ml/er_paths.py` ile ayri raporlanir; ikisi toplanmaz. Dunya sampiyonu
+iddiasi **ikisini birden** gerektirir. Ayrica panel 400 vaka ve tek
+`cubeValue=1` / `matchLength in {0,5,9}` / `cubeOwner in {centre,ours}`
+kombinasyonlarini kapsiyor; `cubeValue=2,4` ve Crawford oyunlari panelde
+yok — bunlar icin ayri panel gerekir.
+
+### Dogrulama
+
+- `test_cube_net.py` — **14 test** (onceki 12). `test_352` artik
+  `NET_TARGET_COUNT` kullanir; `test_355` arite 1 ve 4'u reddeder (2 ve 3
+  gecerli); yeni `test_375` (ag `doublePass` uretmez) ve `test_376`
+  (iki arite ayni karari verir).
+- Yeniden egitim: 131 136 parametre, 8000 adim, CUDA, 32 sn,
+  `valMse` 0,04401, `valActionAgreement` 0,9726.
+- Panel: `decide-panel` 400 vaka -> 74 ciftleme, 309 kabul;
+  `cube_er.py measure` ER 0,0026.
+- Artefaktlar: `ml/artifacts/cube_er_net.json`, `ml/artifacts/cube_er_net.md`,
+  `ml/artifacts/cube_net_train_report.json`.
+- Toplam Python paketi **1763 test** (onceki 1761), genel toplam **2248**.
