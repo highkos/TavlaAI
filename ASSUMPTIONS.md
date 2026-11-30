@@ -7812,3 +7812,162 @@ yok — bunlar icin ayri panel gerekir.
 - Artefaktlar: `ml/artifacts/cube_er_net.json`, `ml/artifacts/cube_er_net.md`,
   `ml/artifacts/cube_net_train_report.json`.
 - Toplam Python paketi **1763 test** (onceki 1761), genel toplam **2248**.
+
+## F8-09 — 3T rollout'un olculebilir hale getirilmesi: kilitli adim, tek gecisli vektorlestirme ve **negatif** sonuc
+
+### Birinci sorun: 3T olculemiyordu
+
+F8-05/F8-06 3T rollout'u kurdu ama **hicbir panelde olculmedi**. Sebep
+maliyet: `refine_candidates` her aday icin her zar dizisini **ayri ayri**
+oynatiyordu, yani skorer cagri sayisi `aday * trials * plies` idi. 128
+diziyle 5 vakalik bir deneme 77 s surdu; 200 vakalik panel ~2 saat. Bu
+hizda "3T, search1'den iyi mi?" sorusu pratikte yanitlanamaz.
+
+### Duzeltme 1: kilitli adimda (batched) oynanis
+
+`play_sequences_batched` eklendi. Tum diziler **kilitli adimda** oynatilir:
+her yarim hamlede butun aktif denemelerin aday vektorleri **tek** skorer
+cagrisinda degerlendirilir. Skorer cagri sayisi `aday * trials * plies`
+yerine `aday * plies` olur.
+
+Sonuc **bit-bazinda aynidir**: ag her vektoru bagimsiz degerlendirir ve
+argmax ayni aday kumesi uzerinde alinir. `RolloutConfig.batched` (varsayilan
+`True`) ile acilir; `False` eski dizi-dizi yolu korur.
+
+Dogrulama: `test_f809_batched_matches_serial_exactly` (deger **ve** terminal
+bayraklari birebir), `test_f809_batched_config_does_not_change_result`,
+`test_f809_batched_uses_far_fewer_scorer_calls` (21 dizi x 3 yarim hamle:
+4 cagri vs >= 21), `test_f809_batched_handles_empty_and_short_sequences`.
+
+### Duzeltme 2: tek gecisli vektorlestirme
+
+Batchlemeden sonra profil cikardi: toplam surenin **%73'u**
+`gnubg_er.vectorize` icindeydi. Eski surum her vektor icin `pip_count`,
+`escaped_count`, `is_contact` yardimcilarini ayri ayri cagiriyordu; her biri
+24 noktayi bastan dolasiyor ve `_opp_min_j` **uc kez** hesaplaniyordu.
+
+`_vectorize_fast` 24 noktayi **bir kez** dolasir; pip, kacak ve temas ayni
+geciste biriktirilir. `vectorize` artik ona devreder. Eski surum
+`_vectorize_slow` olarak **referans** amaciyla korundu.
+
+| | eski | yeni |
+|---|---|---|
+| vektor basina | 53,7 us | **21,7 us** (2,48x) |
+| 3T profil toplam | 17,6 s | **8,2 s** (2,1x) |
+
+Dogrulama: 500 altin kayit (`vector_golden.json`, `vectorHex` ile
+bit-bazinda) **0 uyumsuzluk**; ayrica
+`test_f809_fast_vectorize_matches_slow_on_random_boards` 200 rastgele tahta
+x 2 bakis acisi (bar, borne-off, temas/yaris gecisleri dahil) ve
+`test_f809_fast_vectorize_handles_bar_and_contact`.
+
+**Yol boyunca bulunan hata.** Ilk surumde bar taslari `white_n[0]` /
+`black_n[0]`'dan okunuyordu; oysa bar `board[0]` (beyaz) ve `board[25]`
+(siyah) ve 1..24 dongusunde gorunmuyor. 500 altin kaydin **225'i**
+uyusmadi; duzeltmeden sonra 0.
+
+### Duzeltme 3: eslesmis (paired) karsilastirma
+
+`compare_reports` iki ornekli z kullanir ve pozisyon basina kaybi gormedigi
+icin eslesmis test yapamaz. 3T-vs-search1 farki **ayni** pozisyonlardaki
+kayiplarin farki uzerinden hesaplanmalidir; aksi halde panel gurultusu
+farki yutar.
+
+`paired_path_test(report, control, treatment)` + `er_paths.py paired` CLI
+eklendi. `--per-case` ile uretilen `caseLosses` uzerinden eslesmis bootstrap
+GA'si verir (`n`, `meanDiff`, `ciLowDiff`, `ciHighDiff`, `excludesZero`,
+tedavinin **mutlak** GA'si). `PairedError`: `caseLosses` yok, uzunluk
+uyusmuyor ya da `n < 2`.
+
+### Olcum: pilot yaniltti, panel reddetti
+
+**Pilot (20 vaka, 128 dizi)** — ilk kosu:
+
+| yol | ER | tam eslesme |
+|---|---|---|
+| `search1` | 0,02110 | 0,65 |
+| **`search3t`** | **0,00230** | **0,90** |
+
+Eslesmis fark 0,0188, %95 GA [0,0028; 0,0418] — sifiri disliyor. Bu, 3T'nin
+search1'e gore ER'yi **9,2x** dusurdugu izlenimini verdi.
+
+**Panel (100 vaka, `--stride 10`, 128 dizi)** — ayni protokol, daha buyuk n:
+
+| yol | ER | %95 GA | tam eslesme |
+|---|---|---|---|
+| `policy` | 0,0502 | [0,0284; 0,0781] | 0,53 |
+| `value` | 0,0556 | [0,0328; 0,0840] | 0,52 |
+| `search1` | 0,0167 | [0,0094; 0,0252] | 0,65 |
+| **`search3t`** | **0,0150** | [0,0089; 0,0219] | 0,67 |
+
+Eslesmis bootstrap (20000, tohum 20261119):
+
+| olcum | deger |
+|---|---|
+| `search1` ER | 0,0167 |
+| `search3t` ER | 0,0150 |
+| fark | **0,0017** |
+| fark %95 GA | **[-0,0071; 0,0111]** |
+| sifiri disliyor | **hayir** |
+
+**Pilotun 9,2x avantaji tekrar etmedi.** 20 vakalik orneklemde 3T'nin
+lehinde cikan fark, 100 vakada 0,0017'ye dustu ve GA sifiri disladi.
+Pilot bir sans eseriydi; panel onu reddetti.
+
+### Kok neden: rollout'un kendi ornekleme gurultusu
+
+3T'nin zar orneklemesi kendi hatasini getirir. `RolloutResult.std_error`
+olculdu (6 vaka, 138 aday):
+
+| dizi sayisi | ortalama `std_error` | en buyuk |
+|---|---|---|
+| 128 | **0,03441** | 0,05644 |
+| 1296 | 0,01062 | 0,01730 |
+
+128 diziyle rollout'un **kendi** gurultusu (0,0344), olcmeye calistigimiz
+etki buyuklugunun (0,0017) **20 kati** ve ER'nin kendisinden (0,0150)
+buyuk. Yani olcum, 3T ile search1 arasindaki farki **cozemez** — fark
+gercekten sifir oldugu icin degil, gurultu sinyali bastirdigi icin.
+
+Gereken dizi sayisi (`std_error ~ 1/sqrt(n)`, 128 -> 0,03441 tabanindan):
+
+| hedef `std_error` | gereken dizi | 128'e gore |
+|---|---|---|
+| 0,010 | 1 516 | 12x |
+| 0,005 | 6 062 | 47x |
+| 0,002 | 37 890 | 296x |
+
+search1 tek bir skorer cagrisidir. 3T'nin gurultusunu search1'in
+kesinligine indirmek **47x** dizi (ve dolayisiyla ~47x maliyet) ister.
+Bu, 3T'yi karar yolu olarak **pratikte kullanilamaz** kilar.
+
+### Karar
+
+**3T, 128 diziyle search1'den anlamli olarak iyi degil** (eslesmis fark
+0,0017, GA [-0,0071; 0,0111]). Gurultu analizi bunun nedenini gosteriyor:
+rollout'un ornekleme hatasi etki buyuklugunden 20x buyuk. 3T'yi anlamli
+kilacak dizi sayisi (>= 6 000) maliyeti search1'in ~47 kati yapar.
+
+Bu, F7-104'un bulgusuyla **tutarli**: hamle/deger kalitesindeki ince
+farklar karar yoluna transfer olmuyor. 3T'yi **egitim hedefi** olarak
+kullanmak (`--target-source 3t`, F8-06) hala gecerli bir secenek — orada
+gurultu tek bir karar yerine cok sayida hedef uzerinde ortalanir — ama
+**cikarim yolu** olarak search1'in yerini almasinin gerekcesi yok.
+
+### Kapsam ve acik isler
+
+- Panel 100 vaka. 200 vakalik kosu gnubg-cli zaman asimina takildi (bilinen
+  sorun); `--timeout 600` ile 100 vakalik panel tamamlandi.
+- 3T **deger** sinyalini keskinlestirir; politika top-1 etiketi degismez
+  (F7-104).
+- Kup agini ayni TD dongusune entegre etme maddesi hala acik (F8-06 erteledi).
+
+### Dogrulama
+
+- `test_rollout_refine.py` **29 test** (onceki 25; 4 yeni F8-09 testi).
+- `test_gnubg_er.py` **46 test** (2 yeni F8-09 testi).
+- `test_er_paths_compare.py` **+7 test** (eslesmis karsilastirma).
+- `gnubg_er`'e bagimli 16 modul: **569 passed, 1 skipped** (26:37).
+- Artefaktlar: `ml/artifacts/er_paths_3t_panel100.json`,
+  `ml/artifacts/er_paths_3t_paired100.json`, `.md`.
+- Toplam Python paketi **1776 test** (onceki 1763), genel toplam **2261**.

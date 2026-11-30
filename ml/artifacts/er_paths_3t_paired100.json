@@ -1,0 +1,17 @@
+{
+ "n": 100,
+ "control": "search1",
+ "treatment": "search3t",
+ "meanControl": 0.0167,
+ "meanTreatment": 0.015009999999999999,
+ "meanDiff": 0.0016900000000000003,
+ "sdDiff": 0.047174872398964535,
+ "seDiff": 0.004717487239896454,
+ "ciLowDiff": -0.007140249999999999,
+ "ciHighDiff": 0.01109,
+ "excludesZero": false,
+ "ciLowTreatment": 0.00899,
+ "ciHighTreatment": 0.021840499999999957,
+ "resamples": 20000,
+ "seed": 20261119
+}

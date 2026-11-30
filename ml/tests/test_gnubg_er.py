@@ -127,6 +127,89 @@ def test_vectorize_matches_golden_records():
             assert abs(a - e) <= 1e-6, "kayit %s indeks %d" % (record.get("board"), index)
 
 
+def test_f809_fast_vectorize_matches_slow_on_random_boards():
+    """Tek gecisli ``_vectorize_fast`` eski yardimcilarla **ayni** vektoru verir.
+
+    Altin kayitlar 500 vakalik sabit bir kume; burada rastgele tahtalar
+    (bar, borne-off, temas/yaris gecisleri dahil) taranir.
+    """
+    import random
+
+    rng = random.Random(20261130)
+    for _ in range(200):
+        board = [0] * 26
+        for point in range(1, 25):
+            board[point] = rng.choice([0, 0, 0, 1, 2, 3, -1, -2, -3, 5, -5])
+        board[0] = rng.choice([0, 0, 1, 2])
+        board[25] = rng.choice([0, 0, -1, -2])
+        white_off = rng.choice([0, 0, 3, 14])
+        black_off = rng.choice([0, 0, 3, 14])
+        match_length = rng.choice([0, 0, 5, 9])
+        white_score = rng.choice([0, 1, 3]) if match_length else 0
+        black_score = rng.choice([0, 1, 3]) if match_length else 0
+        for perspective in (1, -1):
+            fast = G._vectorize_fast(
+                board,
+                white_off,
+                black_off,
+                cube_value=1,
+                cube_owner=0,
+                match_length=match_length,
+                white_score=white_score,
+                black_score=black_score,
+                is_crawford=False,
+                perspective=perspective,
+            )
+            slow = G._vectorize_slow(
+                board,
+                white_off,
+                black_off,
+                cube_value=1,
+                cube_owner=0,
+                match_length=match_length,
+                white_score=white_score,
+                black_score=black_score,
+                is_crawford=False,
+                perspective=perspective,
+            )
+            assert fast == slow
+
+
+def test_f809_fast_vectorize_handles_bar_and_contact():
+    """Bar tasi pip'e 25 ekler, kacagi sifirlar; temas bayragi dogru."""
+    board = [0] * 26
+    board[0] = 2
+    board[25] = -1
+    board[6] = 3
+    board[20] = -2
+    fast = G._vectorize_fast(
+        board,
+        0,
+        0,
+        cube_value=1,
+        cube_owner=0,
+        match_length=0,
+        white_score=0,
+        black_score=0,
+        is_crawford=False,
+        perspective=1,
+    )
+    slow = G._vectorize_slow(
+        board,
+        0,
+        0,
+        cube_value=1,
+        cube_owner=0,
+        match_length=0,
+        white_score=0,
+        black_score=0,
+        is_crawford=False,
+        perspective=1,
+    )
+    assert fast == slow
+    assert fast[G.ACTIVE_BAR] == 1.0
+    assert fast[G.OPP_BAR] == 0.5
+
 def test_vectorize_rejects_bad_perspective():
     with pytest.raises(ValueError):
         G.vectorize(_start_board(), 0, 0, perspective=0)

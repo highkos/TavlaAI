@@ -292,7 +292,7 @@ def _write_point_block(out: list[float], offset: int, n: int) -> None:
     out[offset + 3] = (n - 3) / 2.0 if n > 3 else 0.0
 
 
-def vectorize(
+def _vectorize_slow(
     board: Sequence[int],
     white_borne_off: int,
     black_borne_off: int,
@@ -305,10 +305,12 @@ def vectorize(
     is_crawford: bool = False,
     perspective: int = 1,
 ) -> list[float]:
-    """221 elemanlı giris vektorunu uretir (``BackgammonVectorizer`` portu)."""
-    if perspective not in (1, -1):
-        raise ValueError("perspective +1 veya -1 olmali: %r" % (perspective,))
+    """F8-09 oncesi vektorlestirme; **referans** olarak korunur.
 
+    ``_vectorize_fast`` bununla bit-bazinda ayni olmak zorunda
+    (``test_f809_fast_vectorize_matches_slow_on_random_boards``). Uretimde
+    kullanilmaz.
+    """
     out = [0.0] * VECTOR_SIZE
 
     for point in range(1, 25):
@@ -344,6 +346,184 @@ def vectorize(
         out[OPP_AWAY + _away_bucket(opp_away)] = 1.0
 
     return out
+
+
+def _vectorize_fast(
+    board: Sequence[int],
+    white_borne_off: int,
+    black_borne_off: int,
+    *,
+    cube_value: int,
+    cube_owner: int,
+    match_length: int,
+    white_score: int,
+    black_score: int,
+    is_crawford: bool,
+    perspective: int,
+) -> list[float]:
+    """``vectorize`` ile **bit-bazinda ayni** sonucu veren tek-gecis surumu.
+
+    F8-09. Eski surum her vektor icin ``pip_count``/``escaped_count``/
+    ``is_contact`` yardimcilarini ayri ayri cagiriyordu; bunlarin her biri
+    24 noktayi bastan dolasiyor ve ``_opp_min_j`` uc kez hesaplaniyordu.
+    Burada 24 nokta **bir kez** dolasilir; tum toplamlar (pip, kacak,
+    temas) ayni geciste biriktirilir. 3T rollout'ta vektorlestirme toplam
+    surenin %73'u oldugu icin bu, olcumu mumkun kilan farktir.
+
+    Dogrulama: ``test_vectorize_matches_golden_records`` (500 altin kayit,
+    ``vectorHex`` ile bit-bazinda) ve ``test_f809_fast_vectorize_matches_slow``.
+    """
+    out = [0.0] * VECTOR_SIZE
+
+    white_n = [0] * 25
+    black_n = [0] * 25
+    pip_white = 0
+    pip_black = 0
+    max_j_white = 0
+    max_j_black = 0
+    min_j_white = _INF
+    min_j_black = _INF
+
+    for point in range(1, 25):
+        value = board[point]
+        if value > 0:
+            wn = value
+            bn = 0
+        elif value < 0:
+            wn = 0
+            bn = -value
+        else:
+            wn = 0
+            bn = 0
+        white_n[point] = wn
+        black_n[point] = bn
+
+        j_white = 25 - point
+        j_black = point
+        if wn:
+            pip_white += wn * j_white
+            if j_white > max_j_white:
+                max_j_white = j_white
+            if j_black < min_j_black:
+                min_j_black = j_black
+        if bn:
+            pip_black += bn * j_black
+            if j_black > max_j_black:
+                max_j_black = j_black
+            if j_white < min_j_white:
+                min_j_white = j_white
+
+        if perspective > 0:
+            active_n, opp_n, j = wn, bn, j_white
+        else:
+            active_n, opp_n, j = bn, wn, j_black
+        base = 4 * (j - 1)
+        a = ACTIVE_OFFSET + base
+        out[a] = 1.0 if active_n == 1 else 0.0
+        out[a + 1] = 1.0 if active_n >= 2 else 0.0
+        out[a + 2] = 1.0 if active_n >= 3 else 0.0
+        out[a + 3] = (active_n - 3) / 2.0 if active_n > 3 else 0.0
+        o = OPP_OFFSET + base
+        out[o] = 1.0 if opp_n == 1 else 0.0
+        out[o + 1] = 1.0 if opp_n >= 2 else 0.0
+        out[o + 2] = 1.0 if opp_n >= 3 else 0.0
+        out[o + 3] = (opp_n - 3) / 2.0 if opp_n > 3 else 0.0
+
+    # Bar taslari board[0] (beyaz) ve board[25] (siyah); 1..24 dongusunde yok.
+    white_bar = board[0] if board[0] > 0 else 0
+    black_bar = -board[25] if board[25] < 0 else 0
+    if white_bar:
+        pip_white += white_bar * 25
+        max_j_white = 25
+        min_j_black = 0
+    if black_bar:
+        pip_black += black_bar * 25
+        max_j_black = 25
+        min_j_white = 0
+
+    # Kacak: kendi tasi, rakibin en yakin tasindan daha ileride.
+    esc_white = 0
+    if min_j_white > 0:
+        for point in range(1, 25):
+            n = white_n[point]
+            if n and (25 - point) < min_j_white:
+                esc_white += n
+    esc_black = 0
+    if min_j_black > 0:
+        for point in range(1, 25):
+            n = black_n[point]
+            if n and point < min_j_black:
+                esc_black += n
+
+    if perspective > 0:
+        out[ACTIVE_BAR] = white_bar / 2.0
+        out[OPP_BAR] = black_bar / 2.0
+        out[ACTIVE_OFF] = white_borne_off / 15.0
+        out[OPP_OFF] = black_borne_off / 15.0
+        out[ACTIVE_PIP] = pip_white / PIP_DIVISOR
+        out[OPP_PIP] = pip_black / PIP_DIVISOR
+        out[ACTIVE_ESC] = esc_white / 15.0
+        out[OPP_ESC] = esc_black / 15.0
+    else:
+        out[ACTIVE_BAR] = black_bar / 2.0
+        out[OPP_BAR] = white_bar / 2.0
+        out[ACTIVE_OFF] = black_borne_off / 15.0
+        out[OPP_OFF] = white_borne_off / 15.0
+        out[ACTIVE_PIP] = pip_black / PIP_DIVISOR
+        out[OPP_PIP] = pip_white / PIP_DIVISOR
+        out[ACTIVE_ESC] = esc_black / 15.0
+        out[OPP_ESC] = esc_white / 15.0
+
+    out[CUBE_OWNER] = cube_owner * perspective
+    out[CUBE_VALUE] = _cube_value_neuron(cube_value)
+    out[IS_MONEY] = 1.0 if match_length == 0 else 0.0
+    out[IS_CRAWFORD] = 1.0 if is_crawford else 0.0
+    out[IS_CONTACT] = 1.0 if max_j_white > min_j_white else 0.0
+
+    if match_length > 0:
+        active_away = match_length - (white_score if perspective > 0 else black_score)
+        opp_away = match_length - (black_score if perspective > 0 else white_score)
+        out[ACTIVE_AWAY + _away_bucket(active_away)] = 1.0
+        out[OPP_AWAY + _away_bucket(opp_away)] = 1.0
+
+    return out
+
+
+def vectorize(
+    board: Sequence[int],
+    white_borne_off: int,
+    black_borne_off: int,
+    *,
+    cube_value: int = 1,
+    cube_owner: int = 0,
+    match_length: int = 0,
+    white_score: int = 0,
+    black_score: int = 0,
+    is_crawford: bool = False,
+    perspective: int = 1,
+) -> list[float]:
+    """221 elemanlı giris vektorunu uretir (``BackgammonVectorizer`` portu).
+
+    F8-09: tek gecisli ``_vectorize_fast``'e devreder (2,5x hizli, 500 altin
+    kayitla bit-bazinda dogrulandi). Eski yardimci fonksiyonlar
+    (``pip_count``, ``escaped_count``, ``is_contact``) genel API olarak
+    kalir ve testlerde referans olarak kullanilir.
+    """
+    if perspective not in (1, -1):
+        raise ValueError("perspective +1 veya -1 olmali: %r" % (perspective,))
+
+    return _vectorize_fast(
+        board,
+        white_borne_off,
+        black_borne_off,
+        cube_value=cube_value,
+        cube_owner=cube_owner,
+        match_length=match_length,
+        white_score=white_score,
+        black_score=black_score,
+        is_crawford=is_crawford,
+        perspective=perspective,
+    )
 
 
 # ----------------------------------------------------------------------

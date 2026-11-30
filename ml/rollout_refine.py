@@ -217,6 +217,123 @@ def play_sequence(
     return sign * float(leaf(cur_board, wo, bo, cur_turn)), False
 
 
+
+# ----------------------------------------------------------------------
+# Kilitli adimda (batched) oynanis - F8-09
+# ----------------------------------------------------------------------
+
+
+def play_sequences_batched(
+    scorer: Any,
+    board: Sequence[int],
+    turn: int,
+    white_off: int,
+    black_off: int,
+    sequences: Sequence[Sequence[tuple[int, int]]],
+    *,
+    leaf_value: LeafValue | None = None,
+) -> list[tuple[float, bool]]:
+    """``play_sequence`` ile **ayni** sonucu veren, ama skoreri partileyen surum.
+
+    Tum diziler kilitli adimda oynatilir: her yarim hamlede butun aktif
+    denemelerin aday vektorleri **tek** skorer cagrisinda degerlendirilir.
+    Skorer cagri sayisi ``trials * plies`` yerine ``plies`` olur; sonuc
+    bit-bazinda aynidir cunku ag her vektoru bagimsiz degerlendirir ve
+    argmax ayni aday kumesi uzerinde alinir.
+
+    Donen liste girdi sirasindadir: ``(kok_bakisindan_deger, terminal_mi)``.
+    """
+    count = len(sequences)
+    if count == 0:
+        return []
+    length = max(len(seq) for seq in sequences)
+
+    cur_board = [list(board) for _ in range(count)]
+    cur_turn = [int(turn)] * count
+    wo = [int(white_off)] * count
+    bo = [int(black_off)] * count
+    sign = [1.0] * count
+    done = [False] * count
+    value = [0.0] * count
+    terminal = [False] * count
+
+    for ply in range(length):
+        active = [i for i in range(count) if not done[i]]
+        if not active:
+            break
+
+        # 1) Terminal kontrolu (skorer cagrisi yok).
+        pending: list[int] = []
+        for i in active:
+            exact = terminal_equity(cur_board[i], wo[i], bo[i], cur_turn[i])
+            if exact is not None:
+                value[i] = sign[i] * exact
+                terminal[i] = True
+                done[i] = True
+            else:
+                pending.append(i)
+
+        # 2) Her deneme icin aday listesi; oynayamayan sirayi cevirir.
+        vectors: list[Sequence[float]] = []
+        spans: list[tuple[int, int, list[tuple[Any, int, int]]]] = []
+        for i in pending:
+            seq = sequences[i]
+            if ply >= len(seq):
+                # Dizi tukendi: yaprak asamasina birak.
+                continue
+            max_steps, states = refgen.legal_after_states(
+                cur_board[i], cur_turn[i], _dice_list(seq[ply]), wo[i], bo[i]
+            )
+            if max_steps == 0 or not states:
+                cur_turn[i] = -cur_turn[i]
+                sign[i] = -sign[i]
+                continue
+            ordered = sorted(states)
+            start = len(vectors)
+            for (b, w, k) in ordered:
+                vectors.append(
+                    gnubg_er.vectorize(b, w, k, perspective=cur_turn[i])
+                )
+            spans.append((i, start, ordered))
+
+        # 3) Tek skorer cagrisi.
+        if vectors:
+            scores = scorer.values(vectors)
+            for (i, start, ordered) in spans:
+                stop = start + len(ordered)
+                chunk = scores[start:stop]
+                best = max(range(len(chunk)), key=lambda j: chunk[j])
+                b, w, k = ordered[best]
+                cur_board[i] = list(b)
+                wo[i] = int(w)
+                bo[i] = int(k)
+                cur_turn[i] = -cur_turn[i]
+                sign[i] = -sign[i]
+
+    # 4) Yaprak: terminal degilse leaf_value (varsayilan: agin deger kafasi).
+    leaves = [i for i in range(count) if not done[i]]
+    if leaves:
+        if leaf_value is None:
+            leaf_vectors = [
+                gnubg_er.vectorize(
+                    cur_board[i], wo[i], bo[i], perspective=cur_turn[i]
+                )
+                for i in leaves
+            ]
+            leaf_scores = scorer.values(leaf_vectors)
+            for i, score in zip(leaves, leaf_scores):
+                value[i] = sign[i] * float(score)
+                terminal[i] = False
+        else:
+            for i in leaves:
+                value[i] = sign[i] * float(
+                    leaf_value(cur_board[i], wo[i], bo[i], cur_turn[i])
+                )
+                terminal[i] = False
+
+    return [(value[i], terminal[i]) for i in range(count)]
+
+
 # ----------------------------------------------------------------------
 # Yapilandirma ve sonuc
 # ----------------------------------------------------------------------
@@ -232,6 +349,10 @@ class RolloutConfig:
     stratify: bool = True
     antithetic: bool = False
     workers: int = 1
+    #: Tum dizileri **kilitli adimda** oynat ve skorer cagrilarini tek partide
+    #: birlestir (F8-09). Sonuc bit-bazinda aynidir; skorer cagri sayisi
+    #: ``trials`` yerine ``plies`` olur. ``False`` iken dizi-dizi (eski) yol.
+    batched: bool = True
 
     def validate(self) -> None:
         if self.trials < 1:
@@ -251,6 +372,7 @@ class RolloutConfig:
             "stratify": bool(self.stratify),
             "antithetic": bool(self.antithetic),
             "workers": int(self.workers),
+            "batched": bool(self.batched),
         }
 
 
@@ -307,6 +429,12 @@ def sequence_values(
     if not seqs:
         raise RolloutError("zar dizisi yok")
 
+    if cfg.batched:
+        pairs = play_sequences_batched(
+            scorer, board, turn, white_off, black_off, seqs, leaf_value=leaf_value
+        )
+        return [p[0] for p in pairs]
+
     def run(seq: Sequence[tuple[int, int]]) -> float:
         return play_sequence(
             scorer, board, turn, white_off, black_off, seq, leaf_value=leaf_value
@@ -356,6 +484,12 @@ def rollout_value(
         stratify=cfg.stratify,
         antithetic=cfg.antithetic,
     )
+    if cfg.batched:
+        pairs = play_sequences_batched(
+            scorer, board, turn, white_off, black_off, seqs, leaf_value=leaf_value
+        )
+        return _summarize([p[0] for p in pairs], [p[1] for p in pairs], cfg)
+
     leaf = leaf_value or _net_leaf(scorer)
     pairs = [
         play_sequence(scorer, board, turn, white_off, black_off, seq, leaf_value=leaf)
@@ -389,18 +523,29 @@ def refine_candidates(
     leaf = leaf_value or _net_leaf(scorer)
     out: list[RolloutResult] = []
     for after in case["afterStates"]:
-        pairs = [
-            play_sequence(
+        if cfg.batched:
+            pairs = play_sequences_batched(
                 scorer,
                 after["board"],
                 -turn,
                 int(after.get("whiteOff", 0) or 0),
                 int(after.get("blackOff", 0) or 0),
-                seq,
-                leaf_value=leaf,
+                seqs,
+                leaf_value=leaf_value,
             )
-            for seq in seqs
-        ]
+        else:
+            pairs = [
+                play_sequence(
+                    scorer,
+                    after["board"],
+                    -turn,
+                    int(after.get("whiteOff", 0) or 0),
+                    int(after.get("blackOff", 0) or 0),
+                    seq,
+                    leaf_value=leaf,
+                )
+                for seq in seqs
+            ]
         summary = _summarize([p[0] for p in pairs], [p[1] for p in pairs], cfg)
         summary.value = -summary.value
         out.append(summary)

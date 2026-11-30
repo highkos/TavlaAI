@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **100** | ~18 s | ✅ 100/100 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **88** | ~5 s | ✅ 88/88 |
-| Python | `ml/tests` | **1763** | ~10 dk | ✅ 1763/1763 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2248** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **1776** | ~10 dk | ✅ 1776/1776 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2261** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -5972,7 +5972,7 @@ gitti. `GnubgSession.run` artik `DEFAULT_RETRIES = 2` kez tekrar dener (her
 cagri yeni surec baslatir, tekrar guvenli); `benchmarks.py measure --timeout`
 eklendi (F8-04 kosusu 600 sn); `run_train.ps1` iki fazli oldu (once 9 egitim,
 sonra 9 olcum) ki gnubg-cli 10 OMP thread'iyle CPU icin yarismasin.
-`test_gnubg_er.py` 4 yeni test. Toplam **1763 test**, genel toplam **2248**.
+`test_gnubg_er.py` 4 yeni test. Toplam **1776 test**, genel toplam **2261**.
 
 ## 57. F8-04 — korpus v2 sonucu: uc korpus da reddedildi
 
@@ -6045,4 +6045,61 @@ oyunlari icin ayri panel gerekir.
 `test_cube_net.py` 14 test (onceki 12): `test_352` `NET_TARGET_COUNT`
 kullanir, `test_355` arite 1 ve 4'u reddeder, yeni `test_375` (ag
 `doublePass` uretmez) ve `test_376` (iki arite ayni karar). Toplam
-**1763 test**, genel toplam **2248**.
+**1776 test**, genel toplam **2261**.
+
+## 59. F8-09 — 3T rollout: kilitli adim, tek gecisli vektorlestirme ve **negatif** sonuc
+
+F8-05/F8-06 3T rollout'u kurdu ama **hicbir panelde olculmedi**: maliyet
+`aday * trials * plies` skorer cagrisiydi (128 dizi, 5 vaka = 77 s; 200 vaka
+~2 saat). Uc duzeltme yapildi.
+
+**1. Kilitli adimda oynanis.** `play_sequences_batched`: tum diziler kilitli
+adimda oynatilir, her yarim hamlede butun aktif denemelerin aday vektorleri
+**tek** skorer cagrisinda degerlendirilir. Skorer cagrisi
+`aday * trials * plies` -> `aday * plies`. Sonuc **bit-bazinda ayni**
+(`test_f809_batched_matches_serial_exactly`). `RolloutConfig.batched`
+(varsayilan `True`).
+
+**2. Tek gecisli vektorlestirme.** Batchlemeden sonra toplam surenin %73'u
+`gnubg_er.vectorize` icindeydi; eski surum `pip_count`/`escaped_count`/
+`is_contact` yardimcilarini ayri cagirip 24 noktayi dort kez dolasiyordu.
+`_vectorize_fast` 24 noktayi **bir kez** dolasir. 53,7 us -> **21,7 us**
+(2,48x); 3T profil 17,6 s -> 8,2 s. 500 altin kayitla bit-bazinda
+**0 uyumsuzluk**. Eski surum `_vectorize_slow` olarak referans kaldi.
+
+**3. Eslesmis karsilastirma.** `compare_reports` iki ornekli z kullanir ve
+pozisyon basina kaybi gormez. `paired_path_test` + `er_paths.py paired`
+eklendi: `--per-case` `caseLosses` uzerinden eslesmis bootstrap GA'si.
+
+**Olcum — pilot yaniltti, panel reddetti.** 20 vakalik pilotta `search3t`
+ER 0,00230 vs `search1` 0,02110 (fark 0,0188, GA [0,0028; 0,0418], sifiri
+disliyor) — 9,2x avantaj izlenimi. Ayni protokolle 100 vakalik panelde:
+
+| yol | ER | %95 GA | tam eslesme |
+|---|---|---|---|
+| `policy` | 0,0502 | [0,0284; 0,0781] | 0,53 |
+| `value` | 0,0556 | [0,0328; 0,0840] | 0,52 |
+| `search1` | 0,0167 | [0,0094; 0,0252] | 0,65 |
+| **`search3t`** | **0,0150** | [0,0089; 0,0219] | 0,67 |
+
+Eslesmis bootstrap (20000, tohum 20261119): fark **0,0017**, %95 GA
+**[-0,0071; 0,0111]**, **sifiri dislemiyor**. Pilotun avantaji tekrar
+etmedi.
+
+**Kok neden: rollout'un kendi ornekleme gurultusu.** `RolloutResult.std_error`
+(6 vaka, 138 aday): 128 dizi -> ortalama **0,03441**; 1296 dizi -> 0,01062.
+128 diziyle gurultu, olcmeye calisilan etkinin (0,0017) **20 kati** ve
+ER'nin kendisinden (0,0150) buyuk. Olcum farki cozemez — fark sifir oldugu
+icin degil, gurultu sinyali bastirdigi icin. `std_error ~ 1/sqrt(n)`
+tabanindan: 0,005 icin **6 062 dizi** (47x), 0,002 icin 37 890 dizi (296x).
+
+**Karar.** 3T, 128 diziyle search1'den anlamli olarak iyi **degil**; anlamli
+kilacak dizi sayisi maliyeti search1'in ~47 kati yapar. Bu, F7-104 ile
+tutarli: ince kalite farklari karar yoluna transfer olmuyor. 3T'yi **egitim
+hedefi** olarak kullanmak (`--target-source 3t`, F8-06) hala gecerli — orada
+gurultu tek karar yerine cok sayida hedef uzerinde ortalanir — ama **cikarim
+yolu** olarak search1'in yerini almasinin gerekcesi yok.
+
+`test_rollout_refine.py` 29, `test_gnubg_er.py` 46, `test_er_paths_compare.py`
++7 test. `gnubg_er`'e bagimli 16 modul: 569 passed, 1 skipped. Toplam
+**1776 test**, genel toplam **2261**.

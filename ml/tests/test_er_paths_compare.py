@@ -89,3 +89,76 @@ def test_301_compare_markdown_reports_no_effect():
     assert "| `value` | 0.040000 | 0.040100 |" in md
     assert "Hicbir yol anlamli degismedi" in md
     assert result["anySignificant"] is False
+
+
+# ----------------------------------------------------------------------
+# F8-09: eslesmis (paired) yol karsilastirmasi
+# ----------------------------------------------------------------------
+
+
+def _paired_report(control: list[float], treatment: list[float]) -> dict:
+    return {
+        "caseCount": len(control),
+        "caseNames": ["c%d" % i for i in range(len(control))],
+        "caseLosses": {"search1": control, "search3t": treatment},
+    }
+
+
+def test_f809_paired_path_test_detects_improvement() -> None:
+    control = [0.05, 0.04, 0.06, 0.03, 0.05, 0.04, 0.05, 0.06]
+    treatment = [0.00, 0.00, 0.01, 0.00, 0.00, 0.00, 0.01, 0.00]
+    result = er_paths.paired_path_test(
+        _paired_report(control, treatment), "search1", "search3t", resamples=2000
+    )
+    assert result["n"] == 8
+    assert result["meanControl"] == pytest.approx(0.0475)
+    assert result["meanTreatment"] == pytest.approx(0.0025)
+    assert result["meanDiff"] == pytest.approx(0.045)
+    assert result["excludesZero"] is True
+    assert result["ciLowDiff"] > 0.0
+
+
+def test_f809_paired_path_test_identical_paths_exclude_nothing() -> None:
+    same = [0.01, 0.02, 0.03, 0.04]
+    result = er_paths.paired_path_test(
+        _paired_report(same, list(same)), "search1", "search3t", resamples=2000
+    )
+    assert result["meanDiff"] == pytest.approx(0.0)
+    assert result["excludesZero"] is False
+
+
+def test_f809_paired_path_test_requires_per_case_losses() -> None:
+    with pytest.raises(er_paths.PairedError):
+        er_paths.paired_path_test({"caseLosses": {}}, "search1", "search3t")
+
+
+def test_f809_paired_path_test_rejects_length_mismatch() -> None:
+    report = {"caseLosses": {"search1": [0.1, 0.2], "search3t": [0.1]}}
+    with pytest.raises(er_paths.PairedError):
+        er_paths.paired_path_test(report, "search1", "search3t")
+
+
+def test_f809_paired_path_test_rejects_single_case() -> None:
+    report = {"caseLosses": {"search1": [0.1], "search3t": [0.0]}}
+    with pytest.raises(er_paths.PairedError):
+        er_paths.paired_path_test(report, "search1", "search3t")
+
+
+def test_f809_paired_markdown_reports_ci_and_verdict() -> None:
+    control = [0.05, 0.04, 0.06, 0.03]
+    treatment = [0.00, 0.00, 0.01, 0.00]
+    result = er_paths.paired_path_test(
+        _paired_report(control, treatment), "search1", "search3t", resamples=2000
+    )
+    text = er_paths.build_paired_markdown(result)
+    assert "search1" in text
+    assert "search3t" in text
+    assert "Sifiri disliyor | evet" in text
+
+
+def test_f809_parser_accepts_paired_subcommand() -> None:
+    parser = er_paths.build_parser()
+    args = parser.parse_args(["paired", "--report", "r.json"])
+    assert args.command == "paired"
+    assert args.control == "search1"
+    assert args.treatment == "search3t"

@@ -294,6 +294,75 @@ def test_f805_config_validation() -> None:
         rr.RolloutConfig(workers=0).validate()
 
 
+def test_f809_batched_matches_serial_exactly() -> None:
+    """Kilitli adimda oynanis, dizi-dizi oynanisle **bit-bazinda** ayni olmali."""
+    scorer = _FakeScorer()
+    board = list(refgen.START_BOARD)
+    seqs = rr.dice_sequences(6, 3, 11, stratify=True, antithetic=False)
+
+    serial = [
+        rr.play_sequence(scorer, board, 1, 0, 0, seq)[0] for seq in seqs
+    ]
+    batched = [
+        p[0]
+        for p in rr.play_sequences_batched(scorer, board, 1, 0, 0, seqs)
+    ]
+    assert batched == serial
+
+    flags_serial = [
+        rr.play_sequence(scorer, board, 1, 0, 0, seq)[1] for seq in seqs
+    ]
+    flags_batched = [
+        p[1]
+        for p in rr.play_sequences_batched(scorer, board, 1, 0, 0, seqs)
+    ]
+    assert flags_batched == flags_serial
+
+
+def test_f809_batched_config_does_not_change_result() -> None:
+    """``batched`` yalnizca maliyeti degistirir, degeri degil."""
+    scorer = _FakeScorer()
+    board = list(refgen.START_BOARD)
+    on = rr.RolloutConfig(trials=6, truncate_plies=2, seed=5, batched=True)
+    off = rr.RolloutConfig(trials=6, truncate_plies=2, seed=5, batched=False)
+    a = rr.rollout_value(scorer, board, 1, 0, 0, on)
+    b = rr.rollout_value(scorer, board, 1, 0, 0, off)
+    assert a.value == b.value
+    assert a.terminal_leaves == b.terminal_leaves
+    assert a.truncated_leaves == b.truncated_leaves
+
+
+def test_f809_batched_uses_far_fewer_scorer_calls() -> None:
+    """Skorer cagri sayisi ``trials * plies`` degil ``plies`` mertebesinde."""
+    scorer = _FakeScorer()
+    board = list(refgen.START_BOARD)
+    seqs = rr.dice_sequences(21, 3, 3, stratify=True, antithetic=False)
+
+    scorer.calls = 0
+    rr.play_sequences_batched(scorer, board, 1, 0, 0, seqs)
+    batched_calls = scorer.calls
+
+    scorer.calls = 0
+    for seq in seqs:
+        rr.play_sequence(scorer, board, 1, 0, 0, seq)
+    serial_calls = scorer.calls
+
+    # 3 yarim hamle + 1 yaprak partisi.
+    assert batched_calls <= 4
+    assert serial_calls >= 21
+    assert batched_calls * 5 < serial_calls
+
+
+def test_f809_batched_handles_empty_and_short_sequences() -> None:
+    scorer = _FakeScorer()
+    board = list(refgen.START_BOARD)
+    assert rr.play_sequences_batched(scorer, board, 1, 0, 0, []) == []
+    # Farkli uzunlukta diziler: kisa olan yaprak asamasina duser.
+    seqs = [((3, 1), (2, 2)), ((6, 5),)]
+    out = rr.play_sequences_batched(scorer, board, 1, 0, 0, seqs)
+    assert len(out) == 2
+    assert all(isinstance(v, float) for v, _ in out)
+
 def test_f805_config_to_dict_keys() -> None:
     payload = rr.RolloutConfig().to_dict()
     assert payload["trials"] == rr.DEFAULT_TRIALS

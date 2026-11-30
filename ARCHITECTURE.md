@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     1763/1763  (3 yavaş/koşullu test atlanır)
+ml/tests                     1776/1776  (3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   100/100
 Backgammon.UI.Tests           88/88
 ```
 
-Toplam **2248**.
+Toplam **2261**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -3907,3 +3907,69 @@ için ayrı panel gerekir.
 
 **Doğrulama.** `test_cube_net.py` 14 test. Toplam Python paketi 1763,
 genel 2248. Gerekçe: `ASSUMPTIONS.md` F8-08, `PHASES.md` §58.
+
+## 64. F8-09 — 3T rollout: kilitli adım, tek geçişli vektörleştirme ve negatif sonuç
+
+3T rollout (F8-05/F8-06) kurulmuştu ama **hiçbir panelde ölçülmemişti**:
+maliyet `aday × trials × plies` skorer çağrısıydı (128 dizi, 5 vaka = 77 s;
+200 vaka ≈ 2 saat). Üç düzeltme yapıldı.
+
+**1. Kilitli adımda oynanış.** `play_sequences_batched` bütün dizileri
+kilitli adımda oynatır; her yarım hamlede bütün aktif denemelerin aday
+vektörleri **tek** skorer çağrısında değerlendirilir. Çağrı sayısı
+`aday × trials × plies` → `aday × plies`. Sonuç **bit-bazında aynıdır**
+(ağ her vektörü bağımsız değerlendirir, argmax aynı aday kümesi üzerinde
+alınır). `RolloutConfig.batched` (varsayılan `True`).
+
+**2. Tek geçişli vektörleştirme.** Batchlemeden sonra toplam sürenin %73'ü
+`gnubg_er.vectorize` içindeydi; eski sürüm `pip_count` / `escaped_count` /
+`is_contact` yardımcılarını ayrı çağırıp 24 noktayı dört kez dolaşıyordu.
+`_vectorize_fast` 24 noktayı **bir kez** dolaşır; pip, kaçak ve temas aynı
+geçişte biriktirilir.
+
+| | eski | yeni |
+|---|---|---|
+| vektör başına | 53,7 µs | **21,7 µs** (2,48×) |
+| 3T profil toplam | 17,6 s | **8,2 s** (2,1×) |
+
+500 altın kayıtla (`vector_golden.json`, `vectorHex`) bit-bazında
+**0 uyumsuzluk**. Eski sürüm `_vectorize_slow` olarak referans kaldı.
+
+**3. Eşleşmiş karşılaştırma.** `compare_reports` iki örnekli z kullanır ve
+pozisyon başına kaybı görmez. `paired_path_test` + `er_paths.py paired`
+eklendi: `--per-case` `caseLosses` üzerinden eşleşmiş bootstrap GA'sı
+(`meanDiff`, `ciLowDiff`, `ciHighDiff`, `excludesZero`, tedavinin **mutlak**
+GA'sı).
+
+**Ölçüm — pilot yanılttı, panel reddetti.** 20 vakalık pilotta `search3t`
+ER 0,00230 vs `search1` 0,02110 (fark 0,0188, GA [0,0028; 0,0418]) — 9,2×
+avantaj izlenimi. Aynı protokolle 100 vakalık panelde:
+
+| yol | ER | %95 GA | tam eşleşme |
+|---|---|---|---|
+| `policy` | 0,0502 | [0,0284; 0,0781] | 0,53 |
+| `value` | 0,0556 | [0,0328; 0,0840] | 0,52 |
+| `search1` | 0,0167 | [0,0094; 0,0252] | 0,65 |
+| **`search3t`** | **0,0150** | [0,0089; 0,0219] | 0,67 |
+
+Eşleşmiş bootstrap (20000, tohum 20261119): fark **0,0017**, %95 GA
+**[-0,0071; 0,0111]**, **sıfırı dışlamıyor**.
+
+**Kök neden: rollout'un kendi örnekleme gürültüsü.** `RolloutResult.std_error`
+(6 vaka, 138 aday): 128 dizi → ortalama **0,03441**; 1296 dizi → 0,01062.
+128 diziyle gürültü, ölçmeye çalışılan etkinin (0,0017) **20 katı** ve
+ER'nin kendisinden (0,0150) büyük. Ölçüm farkı çözemez — fark sıfır olduğu
+için değil, gürültü sinyali bastırdığı için. `std_error ∝ 1/√n`
+tabanından: 0,005 için **6 062 dizi** (47×), 0,002 için 37 890 dizi (296×).
+
+**Karar.** 3T, 128 diziyle search1'den anlamlı olarak iyi **değil**; anlamlı
+kılacak dizi sayısı maliyeti search1'in ≈47 katı yapar. Bu, F7-104 ile
+tutarlı: ince kalite farkları karar yoluna transfer olmuyor. 3T'yi **eğitim
+hedefi** olarak kullanmak (`--target-source 3t`, F8-06) hâlâ geçerli — orada
+gürültü tek karar yerine çok sayıda hedef üzerinde ortalanır — ama **çıkarım
+yolu** olarak search1'in yerini almasının gerekçesi yok.
+
+**Doğrulama.** `test_rollout_refine.py` 29, `test_gnubg_er.py` 46,
+`test_er_paths_compare.py` +7 test. `gnubg_er`'e bağımlı 16 modül:
+569 passed, 1 skipped. Toplam Python paketi 1776, genel 2261. Gerekçe:
+`ASSUMPTIONS.md` F8-09, `PHASES.md` §59.

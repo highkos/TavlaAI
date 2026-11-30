@@ -25,6 +25,7 @@ Kural 4: guc hesabi **nokta tahmininden** yapilmaz; :func:`power_rows`
 
 from __future__ import annotations
 
+import math
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -833,6 +834,114 @@ def build_compare_markdown(result: dict[str, Any]) -> str:
 # ----------------------------------------------------------------------
 
 
+# ----------------------------------------------------------------------
+# Eslesmis (paired) yol karsilastirmasi - F8-09
+# ----------------------------------------------------------------------
+
+
+class PairedError(RuntimeError):
+    """Eslesmis karsilastirma yapilamadi."""
+
+
+def paired_path_test(
+    report: dict[str, Any],
+    control: str,
+    treatment: str,
+    *,
+    resamples: int = BOOTSTRAP_RESAMPLES,
+    seed: int = BOOTSTRAP_SEED,
+) -> dict[str, Any]:
+    """Ayni vakalarda iki yolun ER'sini **eslesmis** bootstrap ile karsilastirir.
+
+    ``compare_reports`` iki ornekli z kullanir ve pozisyon basina kaybi
+    gormedigi icin eslesmis test yapamaz. ``--per-case`` ile uretilen
+    ``caseLosses`` varsa fark, **ayni pozisyonlardaki** kayiplarin farki
+    uzerinden hesaplanir; bu, yol farkini gurultuden ayirmanin tek dogru
+    yoludur (ayni zar dizileri, ayni panel).
+
+    Donen alanlar: ``n``, ``meanControl``, ``meanTreatment``, ``meanDiff``,
+    ``sdDiff``, ``seDiff``, ``ciLowDiff``, ``ciHighDiff``, ``excludesZero``,
+    ``ciLowTreatment``, ``ciHighTreatment``, ``resamples``, ``seed``.
+    """
+    losses = report.get("caseLosses") or {}
+    if control not in losses or treatment not in losses:
+        raise PairedError(
+            "caseLosses eksik: %r / %r (--per-case ile olcun)" % (control, treatment)
+        )
+    a = [float(v) for v in losses[control]]
+    b = [float(v) for v in losses[treatment]]
+    if len(a) != len(b):
+        raise PairedError("kayip uzunlugu farkli: %d vs %d" % (len(a), len(b)))
+    n = len(a)
+    if n < 2:
+        raise PairedError("eslesmis test icin en az 2 vaka gerekli: %d" % n)
+
+    import numpy as np  # noqa: PLC0415
+
+    ca = np.asarray(a, dtype=np.float64)
+    cb = np.asarray(b, dtype=np.float64)
+    diff = ca - cb
+    rng = np.random.default_rng(int(seed))
+    idx = rng.integers(0, n, size=(int(resamples), n))
+    boot_diff = diff[idx].mean(axis=1)
+    boot_treat = cb[idx].mean(axis=1)
+    low_diff = float(np.percentile(boot_diff, 2.5))
+    high_diff = float(np.percentile(boot_diff, 97.5))
+    return {
+        "n": n,
+        "control": control,
+        "treatment": treatment,
+        "meanControl": float(ca.mean()),
+        "meanTreatment": float(cb.mean()),
+        "meanDiff": float(diff.mean()),
+        "sdDiff": float(diff.std(ddof=1)),
+        "seDiff": float(diff.std(ddof=1) / math.sqrt(n)),
+        "ciLowDiff": low_diff,
+        "ciHighDiff": high_diff,
+        "excludesZero": bool(low_diff > 0.0 or high_diff < 0.0),
+        "ciLowTreatment": float(np.percentile(boot_treat, 2.5)),
+        "ciHighTreatment": float(np.percentile(boot_treat, 97.5)),
+        "resamples": int(resamples),
+        "seed": int(seed),
+    }
+
+
+def build_paired_markdown(result: dict[str, Any]) -> str:
+    """Eslesmis karsilastirma tablosu."""
+    lines: list[str] = []
+    lines.append(
+        "# Eslesmis yol karsilastirmasi -- `%s` vs `%s`"
+        % (result["control"], result["treatment"])
+    )
+    lines.append("")
+    lines.append("| Olcum | Deger |")
+    lines.append("|---|---|")
+    lines.append("| Vaka | %d |" % result["n"])
+    lines.append("| `%s` ER | %.4f |" % (result["control"], result["meanControl"]))
+    lines.append(
+        "| `%s` ER | **%.4f** (%%95 GA [%.4f; %.4f]) |"
+        % (
+            result["treatment"],
+            result["meanTreatment"],
+            result["ciLowTreatment"],
+            result["ciHighTreatment"],
+        )
+    )
+    lines.append("| Fark (kontrol - tedavi) | %.4f |" % result["meanDiff"])
+    lines.append(
+        "| Fark %%95 GA | [%.4f; %.4f] |"
+        % (result["ciLowDiff"], result["ciHighDiff"])
+    )
+    lines.append("| Sifiri disliyor | %s |" % ("evet" if result["excludesZero"] else "hayir"))
+    lines.append("")
+    lines.append(
+        "Eslesmis bootstrap: %d yeniden ornekleme, tohum %d. Fark **ayni** "
+        "pozisyonlardaki kayiplarin farki uzerinden hesaplanir."
+        % (result["resamples"], result["seed"])
+    )
+    return "\n".join(lines) + "\n"
+
+
 def build_parser():
     import argparse  # noqa: PLC0415
 
@@ -899,6 +1008,17 @@ def build_parser():
     compare.add_argument("--out", type=Path, default=None)
     compare.add_argument("--markdown", type=Path, default=None)
 
+    paired = sub.add_parser(
+        "paired", help="ayni panelde iki yolun ER'sini eslesmis bootstrap ile karsilastir"
+    )
+    paired.add_argument("--report", type=Path, required=True)
+    paired.add_argument("--control", default="search1")
+    paired.add_argument("--treatment", default="search3t")
+    paired.add_argument("--resamples", type=int, default=BOOTSTRAP_RESAMPLES)
+    paired.add_argument("--seed", type=int, default=BOOTSTRAP_SEED)
+    paired.add_argument("--out", type=Path, default=None)
+    paired.add_argument("--markdown", type=Path, default=None)
+
     return parser
 
 
@@ -930,6 +1050,33 @@ def _cmd_compare(args) -> int:
     return 0
 
 
+def _cmd_paired(args) -> int:
+    import json  # noqa: PLC0415
+
+    report = json.loads(Path(args.report).read_text(encoding="utf-8"))
+    result = paired_path_test(
+        report,
+        args.control,
+        args.treatment,
+        resamples=int(args.resamples),
+        seed=int(args.seed),
+    )
+    text = build_paired_markdown(result)
+    print(text)
+    if args.out is not None:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        with open(args.out, "w", encoding="utf-8", newline="\n") as handle:
+            json.dump(result, handle, indent=1, ensure_ascii=False)
+            handle.write("\n")
+        print("\nJSON: %s" % args.out)
+    if args.markdown is not None:
+        args.markdown.parent.mkdir(parents=True, exist_ok=True)
+        with open(args.markdown, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+        print("Markdown: %s" % args.markdown)
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     import json  # noqa: PLC0415
 
@@ -940,6 +1087,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "compare":
         return _cmd_compare(args)
+
+    if args.command == "paired":
+        return _cmd_paired(args)
 
     if args.command != "measure":
         return 2
