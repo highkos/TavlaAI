@@ -1206,6 +1206,609 @@
      }
     }
    }
+  },
+  {
+   "recordId": "ml/runs/corpus_sl_v2/mp100_2ply/seed0/model.onnx|982c19f07899dea6|policy|2|2026-11-30T09:07:58Z",
+   "timestamp": "2026-11-30T09:07:58Z",
+   "model": {
+    "path": "ml/runs/corpus_sl_v2/mp100_2ply/seed0/model.onnx",
+    "sha256": "982c19f07899dea6cfbf9a805fdaf0da3df7e10fe8ec8b8406a5fad55e41098c",
+    "sizeBytes": 2574866,
+    "outputVersion": 2
+   },
+   "criterion": "policy",
+   "plies": 2,
+   "benchVersion": 1,
+   "sets": {
+    "contact": {
+     "setHash": "a3382435bb320802e6b117a72a817bdabacc724214a8047417c72ee0bd2e9a93",
+     "count": 149,
+     "mean": 0.008329,
+     "median": 0.0,
+     "max": 0.194,
+     "exactMatchRate": 0.778523,
+     "skipped": [],
+     "perPlan": {
+      "attacking": {
+       "count": 40,
+       "mean": 0.015725,
+       "max": 0.194
+      },
+      "priming": {
+       "count": 40,
+       "mean": 0.00545,
+       "max": 0.071
+      },
+      "anchoring": {
+       "count": 40,
+       "mean": 0.004575,
+       "max": 0.077
+      },
+      "backgame": {
+       "count": 29,
+       "mean": 0.007276,
+       "max": 0.089
+      }
+     }
+    },
+    "race": {
+     "setHash": "2cdc833a7e6838dc7314934a1ca375bf695adfdf616ecae28a682b25c8d1c674",
+     "count": 80,
+     "mean": 0.013925,
+     "median": 0.0,
+     "max": 0.228,
+     "exactMatchRate": 0.6375,
+     "skipped": [],
+     "perPlan": {
+      "purerace": {
+       "count": 40,
+       "mean": 0.01325,
+       "max": 0.228
+      },
+      "racing": {
+       "count": 40,
+       "mean": 0.0146,
+       "max": 0.174
+      }
+     }
+    }
+   }
+  },
+  {
+   "recordId": "ml/runs/corpus_sl_v2/d12k_2ply/seed0/model.onnx|690a3a040d2dad50|policy|2|2026-11-30T12:01:14Z",
+   "timestamp": "2026-11-30T12:01:14Z",
+   "model": {
+    "path": "ml/runs/corpus_sl_v2/d12k_2ply/seed0/model.onnx",
+    "sha256": "690a3a040d2dad503d49cf6a27761a0ab4aff05af450b45c9d19d7736ac5cb40",
+    "sizeBytes": 2574866,
+    "outputVersion": 2
+   },
+   "criterion": "policy",
+   "plies": 2,
+   "benchVersion": 1,
+   "sets": {
+    "contact": {
+     "setHash": "a3382435bb320802e6b117a72a817bdabacc724214a8047417c72ee0bd2e9a93",
+     "count": 149,
+     "mean": 0.010181,
+     "median": 0.0,
+     "max": 0.327,
+     "exactMatchRate": 0.744966,
+     "skipped": [],
+     "perPlan": {
+      "attacking": {
+       "count": 40,
+       "mean": 0.01515,
+       "max": 0.194
+      },
+      "priming": {
+       "count": 40,
+       "mean": 0.01235,
+       "max": 0.327
+      },
+      "anchoring": {
+       "count": 40,
+       "mean": 0.0083,
+       "max": 0.196
+      },
+      "backgame": {
+       "count": 29,
+       "mean": 0.002931,
+       "max": 0.053
+      }
+     }
+    },
+    "race": {
+     "setHash": "2cdc833a7e6838dc7314934a1ca375bf695adfdf616ecae28a682b25c8d1c674",
+     "count": 80,
+     "mean": 0.010462,
+     "median": 0.0,
+     "max": 0.228,
+     "exactMatchRate": 0.6875,
+     "skipped": [],
+     "perPlan": {
+      "purerace": {
+       "count": 40,
+       "mean": 0.010875,
+       "max": 0.228
+      },
+      "racing": {
+       "count": 40,
+       "mean": 0.01005,
+       "max": 0.174
+      }
+     }
+    }
+   }
+  },
+  {
+   "recordId": "ml/runs/corpus_sl_v2/d12k_2ply/seed1/model.onnx|9676c1b0c83696bb|policy|2|2026-11-30T12:00:26Z",
+   "timestamp": "2026-11-30T12:00:26Z",
+   "model": {
+    "path": "ml/runs/corpus_sl_v2/d12k_2ply/seed1/model.onnx",
+    "sha256": "9676c1b0c83696bbcd2422c3d872ced36edae67514755134bc1712519dbc0d2d",
+    "sizeBytes": 2574866,
+    "outputVersion": 2
+   },
+   "criterion": "policy",
+   "plies": 2,
+   "benchVersion": 1,
+   "sets": {
+    "contact": {
+     "setHash": "a3382435bb320802e6b117a72a817bdabacc724214a8047417c72ee0bd2e9a93",
+     "count": 149,
+     "mean": 0.009872,
+     "median": 0.0,
+     "max": 0.327,
+     "exactMatchRate": 0.744966,
+     "skipped": [],
+     "perPlan": {
+      "attacking": {
+       "count": 40,
+       "mean": 0.019175,
+       "max": 0.203
+      },
+      "priming": {
+       "count": 40,
+       "mean": 0.013325,
+       "max": 0.327
+      },
+      "anchoring": {
+       "count": 40,
+       "mean": 0.0036,
+       "max": 0.055
+      },
+      "backgame": {
+       "count": 29,
+       "mean": 0.000931,
+       "max": 0.013
+      }
+     }
+    },
+    "race": {
+     "setHash": "2cdc833a7e6838dc7314934a1ca375bf695adfdf616ecae28a682b25c8d1c674",
+     "count": 80,
+     "mean": 0.013225,
+     "median": 0.0,
+     "max": 0.266,
+     "exactMatchRate": 0.675,
+     "skipped": [],
+     "perPlan": {
+      "purerace": {
+       "count": 40,
+       "mean": 0.012575,
+       "max": 0.266
+      },
+      "racing": {
+       "count": 40,
+       "mean": 0.013875,
+       "max": 0.174
+      }
+     }
+    }
+   }
+  },
+  {
+   "recordId": "ml/runs/corpus_sl_v2/d12k_2ply/seed2/model.onnx|aba9666d8ad2fb3e|policy|2|2026-11-30T12:02:14Z",
+   "timestamp": "2026-11-30T12:02:14Z",
+   "model": {
+    "path": "ml/runs/corpus_sl_v2/d12k_2ply/seed2/model.onnx",
+    "sha256": "aba9666d8ad2fb3ec67cc5ab186e8c9ad683bc22058f29dd9ade793a33d62084",
+    "sizeBytes": 2574866,
+    "outputVersion": 2
+   },
+   "criterion": "policy",
+   "plies": 2,
+   "benchVersion": 1,
+   "sets": {
+    "contact": {
+     "setHash": "a3382435bb320802e6b117a72a817bdabacc724214a8047417c72ee0bd2e9a93",
+     "count": 149,
+     "mean": 0.008913,
+     "median": 0.0,
+     "max": 0.327,
+     "exactMatchRate": 0.765101,
+     "skipped": [],
+     "perPlan": {
+      "attacking": {
+       "count": 40,
+       "mean": 0.01505,
+       "max": 0.194
+      },
+      "priming": {
+       "count": 40,
+       "mean": 0.013225,
+       "max": 0.327
+      },
+      "anchoring": {
+       "count": 40,
+       "mean": 0.0034,
+       "max": 0.077
+      },
+      "backgame": {
+       "count": 29,
+       "mean": 0.002103,
+       "max": 0.034
+      }
+     }
+    },
+    "race": {
+     "setHash": "2cdc833a7e6838dc7314934a1ca375bf695adfdf616ecae28a682b25c8d1c674",
+     "count": 80,
+     "mean": 0.015025,
+     "median": 0.0,
+     "max": 0.254,
+     "exactMatchRate": 0.6375,
+     "skipped": [],
+     "perPlan": {
+      "purerace": {
+       "count": 40,
+       "mean": 0.012225,
+       "max": 0.228
+      },
+      "racing": {
+       "count": 40,
+       "mean": 0.017825,
+       "max": 0.254
+      }
+     }
+    }
+   }
+  },
+  {
+   "recordId": "ml/runs/corpus_sl_v2/d12k_3ply/seed0/model.onnx|f787b748175ac612|policy|2|2026-11-30T10:35:56Z",
+   "timestamp": "2026-11-30T10:35:56Z",
+   "model": {
+    "path": "ml/runs/corpus_sl_v2/d12k_3ply/seed0/model.onnx",
+    "sha256": "f787b748175ac61279fc2a032c82d4743e976784d8fa3e868489f3983f104275",
+    "sizeBytes": 2574866,
+    "outputVersion": 2
+   },
+   "criterion": "policy",
+   "plies": 2,
+   "benchVersion": 1,
+   "sets": {
+    "contact": {
+     "setHash": "a3382435bb320802e6b117a72a817bdabacc724214a8047417c72ee0bd2e9a93",
+     "count": 149,
+     "mean": 0.007685,
+     "median": 0.0,
+     "max": 0.203,
+     "exactMatchRate": 0.724832,
+     "skipped": [],
+     "perPlan": {
+      "attacking": {
+       "count": 40,
+       "mean": 0.01175,
+       "max": 0.203
+      },
+      "priming": {
+       "count": 40,
+       "mean": 0.0085,
+       "max": 0.071
+      },
+      "anchoring": {
+       "count": 40,
+       "mean": 0.00625,
+       "max": 0.084
+      },
+      "backgame": {
+       "count": 29,
+       "mean": 0.002931,
+       "max": 0.053
+      }
+     }
+    },
+    "race": {
+     "setHash": "2cdc833a7e6838dc7314934a1ca375bf695adfdf616ecae28a682b25c8d1c674",
+     "count": 80,
+     "mean": 0.013062,
+     "median": 0.0,
+     "max": 0.174,
+     "exactMatchRate": 0.6125,
+     "skipped": [],
+     "perPlan": {
+      "purerace": {
+       "count": 40,
+       "mean": 0.010925,
+       "max": 0.165
+      },
+      "racing": {
+       "count": 40,
+       "mean": 0.0152,
+       "max": 0.174
+      }
+     }
+    }
+   }
+  },
+  {
+   "recordId": "ml/runs/corpus_sl_v2/d12k_3ply/seed1/model.onnx|22d2c95f07aad180|policy|2|2026-11-30T10:35:31Z",
+   "timestamp": "2026-11-30T10:35:31Z",
+   "model": {
+    "path": "ml/runs/corpus_sl_v2/d12k_3ply/seed1/model.onnx",
+    "sha256": "22d2c95f07aad1808e426c6ccf7b795aa51135607e7b7868f98ba04cbd8e3edc",
+    "sizeBytes": 2574866,
+    "outputVersion": 2
+   },
+   "criterion": "policy",
+   "plies": 2,
+   "benchVersion": 1,
+   "sets": {
+    "contact": {
+     "setHash": "a3382435bb320802e6b117a72a817bdabacc724214a8047417c72ee0bd2e9a93",
+     "count": 149,
+     "mean": 0.007946,
+     "median": 0.0,
+     "max": 0.203,
+     "exactMatchRate": 0.731544,
+     "skipped": [],
+     "perPlan": {
+      "attacking": {
+       "count": 40,
+       "mean": 0.018125,
+       "max": 0.203
+      },
+      "priming": {
+       "count": 40,
+       "mean": 0.006225,
+       "max": 0.071
+      },
+      "anchoring": {
+       "count": 40,
+       "mean": 0.00445,
+       "max": 0.077
+      },
+      "backgame": {
+       "count": 29,
+       "mean": 0.001103,
+       "max": 0.013
+      }
+     }
+    },
+    "race": {
+     "setHash": "2cdc833a7e6838dc7314934a1ca375bf695adfdf616ecae28a682b25c8d1c674",
+     "count": 80,
+     "mean": 0.0151,
+     "median": 0.0,
+     "max": 0.228,
+     "exactMatchRate": 0.6625,
+     "skipped": [],
+     "perPlan": {
+      "purerace": {
+       "count": 40,
+       "mean": 0.013175,
+       "max": 0.228
+      },
+      "racing": {
+       "count": 40,
+       "mean": 0.017025,
+       "max": 0.176
+      }
+     }
+    }
+   }
+  },
+  {
+   "recordId": "ml/runs/corpus_sl_v2/d12k_3ply/seed2/model.onnx|f90dff58fc069598|policy|2|2026-11-30T12:01:24Z",
+   "timestamp": "2026-11-30T12:01:24Z",
+   "model": {
+    "path": "ml/runs/corpus_sl_v2/d12k_3ply/seed2/model.onnx",
+    "sha256": "f90dff58fc069598045e2154706ace56b40dd15171e1cee1b7f3b17fcd3f7e54",
+    "sizeBytes": 2574866,
+    "outputVersion": 2
+   },
+   "criterion": "policy",
+   "plies": 2,
+   "benchVersion": 1,
+   "sets": {
+    "contact": {
+     "setHash": "a3382435bb320802e6b117a72a817bdabacc724214a8047417c72ee0bd2e9a93",
+     "count": 149,
+     "mean": 0.008463,
+     "median": 0.0,
+     "max": 0.196,
+     "exactMatchRate": 0.758389,
+     "skipped": [],
+     "perPlan": {
+      "attacking": {
+       "count": 40,
+       "mean": 0.01645,
+       "max": 0.194
+      },
+      "priming": {
+       "count": 40,
+       "mean": 0.0042,
+       "max": 0.071
+      },
+      "anchoring": {
+       "count": 40,
+       "mean": 0.0088,
+       "max": 0.196
+      },
+      "backgame": {
+       "count": 29,
+       "mean": 0.002862,
+       "max": 0.053
+      }
+     }
+    },
+    "race": {
+     "setHash": "2cdc833a7e6838dc7314934a1ca375bf695adfdf616ecae28a682b25c8d1c674",
+     "count": 80,
+     "mean": 0.014663,
+     "median": 0.0,
+     "max": 0.228,
+     "exactMatchRate": 0.65,
+     "skipped": [],
+     "perPlan": {
+      "purerace": {
+       "count": 40,
+       "mean": 0.013575,
+       "max": 0.228
+      },
+      "racing": {
+       "count": 40,
+       "mean": 0.01575,
+       "max": 0.176
+      }
+     }
+    }
+   }
+  },
+  {
+   "recordId": "ml/runs/corpus_sl_v2/mp100_2ply/seed1/model.onnx|bb79ae08429db56f|policy|2|2026-11-30T10:36:29Z",
+   "timestamp": "2026-11-30T10:36:29Z",
+   "model": {
+    "path": "ml/runs/corpus_sl_v2/mp100_2ply/seed1/model.onnx",
+    "sha256": "bb79ae08429db56f117017b3297d1467e6c222fa891887b59799160447f0cd71",
+    "sizeBytes": 2574866,
+    "outputVersion": 2
+   },
+   "criterion": "policy",
+   "plies": 2,
+   "benchVersion": 1,
+   "sets": {
+    "contact": {
+     "setHash": "a3382435bb320802e6b117a72a817bdabacc724214a8047417c72ee0bd2e9a93",
+     "count": 149,
+     "mean": 0.006819,
+     "median": 0.0,
+     "max": 0.194,
+     "exactMatchRate": 0.785235,
+     "skipped": [],
+     "perPlan": {
+      "attacking": {
+       "count": 40,
+       "mean": 0.00945,
+       "max": 0.194
+      },
+      "priming": {
+       "count": 40,
+       "mean": 0.005925,
+       "max": 0.071
+      },
+      "anchoring": {
+       "count": 40,
+       "mean": 0.005425,
+       "max": 0.084
+      },
+      "backgame": {
+       "count": 29,
+       "mean": 0.006345,
+       "max": 0.089
+      }
+     }
+    },
+    "race": {
+     "setHash": "2cdc833a7e6838dc7314934a1ca375bf695adfdf616ecae28a682b25c8d1c674",
+     "count": 80,
+     "mean": 0.011675,
+     "median": 0.0,
+     "max": 0.228,
+     "exactMatchRate": 0.675,
+     "skipped": [],
+     "perPlan": {
+      "purerace": {
+       "count": 40,
+       "mean": 0.013775,
+       "max": 0.228
+      },
+      "racing": {
+       "count": 40,
+       "mean": 0.009575,
+       "max": 0.174
+      }
+     }
+    }
+   }
+  },
+  {
+   "recordId": "ml/runs/corpus_sl_v2/mp100_2ply/seed2/model.onnx|7f750e5564ef4f52|policy|2|2026-11-30T10:37:39Z",
+   "timestamp": "2026-11-30T10:37:39Z",
+   "model": {
+    "path": "ml/runs/corpus_sl_v2/mp100_2ply/seed2/model.onnx",
+    "sha256": "7f750e5564ef4f52f388256c74dc695bafda3a1b8aa1a156a68f410b384744d3",
+    "sizeBytes": 2574866,
+    "outputVersion": 2
+   },
+   "criterion": "policy",
+   "plies": 2,
+   "benchVersion": 1,
+   "sets": {
+    "contact": {
+     "setHash": "a3382435bb320802e6b117a72a817bdabacc724214a8047417c72ee0bd2e9a93",
+     "count": 149,
+     "mean": 0.012617,
+     "median": 0.0,
+     "max": 0.334,
+     "exactMatchRate": 0.731544,
+     "skipped": [],
+     "perPlan": {
+      "attacking": {
+       "count": 40,
+       "mean": 0.01725,
+       "max": 0.194
+      },
+      "priming": {
+       "count": 40,
+       "mean": 0.0155,
+       "max": 0.334
+      },
+      "anchoring": {
+       "count": 40,
+       "mean": 0.011225,
+       "max": 0.196
+      },
+      "backgame": {
+       "count": 29,
+       "mean": 0.004172,
+       "max": 0.089
+      }
+     }
+    },
+    "race": {
+     "setHash": "2cdc833a7e6838dc7314934a1ca375bf695adfdf616ecae28a682b25c8d1c674",
+     "count": 80,
+     "mean": 0.012175,
+     "median": 0.0,
+     "max": 0.188,
+     "exactMatchRate": 0.625,
+     "skipped": [],
+     "perPlan": {
+      "purerace": {
+       "count": 40,
+       "mean": 0.011375,
+       "max": 0.188
+      },
+      "racing": {
+       "count": 40,
+       "mean": 0.012975,
+       "max": 0.174
+      }
+     }
+    }
+   }
   }
  ]
 }

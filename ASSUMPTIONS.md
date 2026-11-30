@@ -7659,7 +7659,7 @@ Duzeltme:
   isaret etmez, `load_sl_corpus` ile ayrilmis sayilar, bos kume, CLI)
 - Uctan uca: `er_paths.py measure --limit 2` artik cokmuyor, guc tablosu
   `n/a` ile uretiliyor.
-- Toplam Python paketi **1754 test** (onceki 1739), genel toplam **2239**.
+- Toplam Python paketi **1761 test** (onceki 1739), genel toplam **2246**.
 
 ### Ucuncu hata: gnubg-cli zaman asimi tum panel olcumunu dusuruyordu
 

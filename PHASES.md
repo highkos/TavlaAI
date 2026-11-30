@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **100** | ~18 s | ✅ 100/100 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **88** | ~5 s | ✅ 88/88 |
-| Python | `ml/tests` | **1754** | ~10 dk | ✅ 1754/1754 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2239** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **1761** | ~10 dk | ✅ 1761/1761 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2246** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -5972,4 +5972,26 @@ gitti. `GnubgSession.run` artik `DEFAULT_RETRIES = 2` kez tekrar dener (her
 cagri yeni surec baslatir, tekrar guvenli); `benchmarks.py measure --timeout`
 eklendi (F8-04 kosusu 600 sn); `run_train.ps1` iki fazli oldu (once 9 egitim,
 sonra 9 olcum) ki gnubg-cli 10 OMP thread'iyle CPU icin yarismasin.
-`test_gnubg_er.py` 4 yeni test. Toplam **1754 test**, genel toplam **2239**.
+`test_gnubg_er.py` 4 yeni test. Toplam **1761 test**, genel toplam **2246**.
+
+## 57. F8-04 — korpus v2 sonucu: uc korpus da reddedildi
+
+9 kosu (3 korpus x 3 tohum) tamamlandi; panel A2 (229 vaka, gnubg 2-ply).
+Karar kurali kosudan once sabitti: ortalama contact ER < 0,006980 **ve**
+yaris ER < 0,012188 (temel `capacity_rd/large/seed0`).
+
+| korpus | n | contact ER | yaris ER | karar |
+|---|---|---|---|---|
+| `mp100_2ply` | 3 | 0,009255 | 0,012592 | ret |
+| `d12k_3ply` | 3 | 0,008031 | 0,014275 | ret |
+| `d12k_2ply` | 3 | 0,009655 | 0,012904 | ret |
+
+**Hicbir korpus kabul esigini gecmedi.** Adim B (gnubg korpustan SL) kapatilir;
+`DEFAULT_MODEL` = `ml/runs/capacity_rd/large/seed0/model.onnx` kalir.
+
+Dikkat ceken nokta: `mp100_2ply` tohum 1 **tek basina** iki esigi de gecti
+(contact 0,006819 / yaris 0,011675) ama tohum 2 (0,012617) ortalamayi yukari
+cekti. Yani 100k korpus **varyansi** yuksek; tek tohumla karar vermek yanilti
+olurdu — kuralin 3 tohuma bakmasi dogru karar.
+
+Rapor: `ml/artifacts/stage_sl_v2_report.md`.

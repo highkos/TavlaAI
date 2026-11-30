@@ -121,3 +121,24 @@ def test_f804_corpora_and_seeds_are_fixed() -> None:
     """Karar kurali kosudan once sabit: korpus ve tohum listesi degismez."""
     assert sv.CORPORA == ("mp100_2ply", "d12k_3ply", "d12k_2ply")
     assert sv.SEEDS == (0, 1, 2)
+
+
+def test_f807_canon_keeps_relative_path() -> None:
+    assert sv.canon("ml/runs/x/model.onnx") == "ml/runs/x/model.onnx"
+
+
+def test_f807_canon_strips_repo_prefix_from_absolute_path() -> None:
+    absolute = (sv.REPO / "ml" / "runs" / "x" / "model.onnx").resolve()
+    assert sv.canon(str(absolute)) == "ml/runs/x/model.onnx"
+
+
+def test_f807_latest_by_path_merges_absolute_and_relative() -> None:
+    """Ayni model iki bicimde kayitliysa tek anahtar altinda birlesmeli."""
+    absolute = (sv.REPO / "ml" / "runs" / "x" / "model.onnx").resolve()
+    records = [
+        {"model": {"path": str(absolute)}, "tag": "eski"},
+        {"model": {"path": "ml/runs/x/model.onnx"}, "tag": "yeni"},
+    ]
+    by_path = sv.latest_by_path(records)
+    assert list(by_path) == ["ml/runs/x/model.onnx"]
+    assert by_path["ml/runs/x/model.onnx"]["tag"] == "yeni"

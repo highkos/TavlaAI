@@ -343,3 +343,25 @@ def test_447_inventory_flags_missing_models_and_records_sha256(tmp_path):
     assert "**VAR**" in markdown
     assert "runs/silinen/model.onnx" in markdown
     assert entry["sha256"][:12] in markdown
+
+
+# --- F8-07: model yolu normalizasyonu -------------------------------------
+
+
+def test_f807_canon_model_path_keeps_relative() -> None:
+    assert benchmarks.canon_model_path("ml/runs/x/model.onnx") == "ml/runs/x/model.onnx"
+
+
+def test_f807_canon_model_path_strips_repo_prefix_from_absolute() -> None:
+    absolute = (benchmarks.REPO_ROOT / "ml" / "runs" / "x" / "model.onnx").resolve()
+    assert benchmarks.canon_model_path(str(absolute)) == "ml/runs/x/model.onnx"
+
+
+def test_f807_canon_model_path_strips_repo_name_from_relative() -> None:
+    """Yanlis kokle uretilmis ``TavlaAI_Project/ml/...`` bicimi de duzelmeli."""
+    raw = benchmarks.REPO_ROOT.name + "/ml/runs/x/model.onnx"
+    assert benchmarks.canon_model_path(raw) == "ml/runs/x/model.onnx"
+
+
+def test_f807_canon_model_path_normalizes_backslashes() -> None:
+    assert benchmarks.canon_model_path("ml\\runs\\x\\model.onnx") == "ml/runs/x/model.onnx"

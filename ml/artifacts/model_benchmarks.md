@@ -44,33 +44,60 @@ Setler: `contact` = attacking + priming + anchoring + backgame;
 | 17 | 2026-11-28T04:23:41Z | `ml/runs/corpus_sl_100k/mix_seed1/model.onnx` | `9e7eff58278d` | v2 | race | `2cdc833a7e68` | 80 | 0.0114 | 0.0000 | 0.2280 | 66.2% |
 | 18 | 2026-11-28T04:45:39Z | `ml/runs/corpus_sl_100k/mix_seed2/model.onnx` | `bd1c7df23395` | v2 | contact | `a3382435bb32` | 149 | 0.0098 | 0.0000 | 0.3270 | 77.2% |
 | 18 | 2026-11-28T04:45:39Z | `ml/runs/corpus_sl_100k/mix_seed2/model.onnx` | `bd1c7df23395` | v2 | race | `2cdc833a7e68` | 80 | 0.0149 | 0.0000 | 0.2280 | 58.8% |
+| 19 | 2026-11-30T09:07:58Z | `ml/runs/corpus_sl_v2/mp100_2ply/seed0/model.onnx` | `982c19f07899` | v2 | contact | `a3382435bb32` | 149 | 0.0083 | 0.0000 | 0.1940 | 77.9% |
+| 19 | 2026-11-30T09:07:58Z | `ml/runs/corpus_sl_v2/mp100_2ply/seed0/model.onnx` | `982c19f07899` | v2 | race | `2cdc833a7e68` | 80 | 0.0139 | 0.0000 | 0.2280 | 63.7% |
+| 20 | 2026-11-30T12:01:14Z | `ml/runs/corpus_sl_v2/d12k_2ply/seed0/model.onnx` | `690a3a040d2d` | v2 | contact | `a3382435bb32` | 149 | 0.0102 | 0.0000 | 0.3270 | 74.5% |
+| 20 | 2026-11-30T12:01:14Z | `ml/runs/corpus_sl_v2/d12k_2ply/seed0/model.onnx` | `690a3a040d2d` | v2 | race | `2cdc833a7e68` | 80 | 0.0105 | 0.0000 | 0.2280 | 68.8% |
+| 21 | 2026-11-30T12:00:26Z | `ml/runs/corpus_sl_v2/d12k_2ply/seed1/model.onnx` | `9676c1b0c836` | v2 | contact | `a3382435bb32` | 149 | 0.0099 | 0.0000 | 0.3270 | 74.5% |
+| 21 | 2026-11-30T12:00:26Z | `ml/runs/corpus_sl_v2/d12k_2ply/seed1/model.onnx` | `9676c1b0c836` | v2 | race | `2cdc833a7e68` | 80 | 0.0132 | 0.0000 | 0.2660 | 67.5% |
+| 22 | 2026-11-30T12:02:14Z | `ml/runs/corpus_sl_v2/d12k_2ply/seed2/model.onnx` | `aba9666d8ad2` | v2 | contact | `a3382435bb32` | 149 | 0.0089 | 0.0000 | 0.3270 | 76.5% |
+| 22 | 2026-11-30T12:02:14Z | `ml/runs/corpus_sl_v2/d12k_2ply/seed2/model.onnx` | `aba9666d8ad2` | v2 | race | `2cdc833a7e68` | 80 | 0.0150 | 0.0000 | 0.2540 | 63.7% |
+| 23 | 2026-11-30T10:35:56Z | `ml/runs/corpus_sl_v2/d12k_3ply/seed0/model.onnx` | `f787b748175a` | v2 | contact | `a3382435bb32` | 149 | 0.0077 | 0.0000 | 0.2030 | 72.5% |
+| 23 | 2026-11-30T10:35:56Z | `ml/runs/corpus_sl_v2/d12k_3ply/seed0/model.onnx` | `f787b748175a` | v2 | race | `2cdc833a7e68` | 80 | 0.0131 | 0.0000 | 0.1740 | 61.3% |
+| 24 | 2026-11-30T10:35:31Z | `ml/runs/corpus_sl_v2/d12k_3ply/seed1/model.onnx` | `22d2c95f07aa` | v2 | contact | `a3382435bb32` | 149 | 0.0079 | 0.0000 | 0.2030 | 73.2% |
+| 24 | 2026-11-30T10:35:31Z | `ml/runs/corpus_sl_v2/d12k_3ply/seed1/model.onnx` | `22d2c95f07aa` | v2 | race | `2cdc833a7e68` | 80 | 0.0151 | 0.0000 | 0.2280 | 66.2% |
+| 25 | 2026-11-30T12:01:24Z | `ml/runs/corpus_sl_v2/d12k_3ply/seed2/model.onnx` | `f90dff58fc06` | v2 | contact | `a3382435bb32` | 149 | 0.0085 | 0.0000 | 0.1960 | 75.8% |
+| 25 | 2026-11-30T12:01:24Z | `ml/runs/corpus_sl_v2/d12k_3ply/seed2/model.onnx` | `f90dff58fc06` | v2 | race | `2cdc833a7e68` | 80 | 0.0147 | 0.0000 | 0.2280 | 65.0% |
+| 26 | 2026-11-30T10:36:29Z | `ml/runs/corpus_sl_v2/mp100_2ply/seed1/model.onnx` | `bb79ae08429d` | v2 | contact | `a3382435bb32` | 149 | 0.0068 | 0.0000 | 0.1940 | 78.5% |
+| 26 | 2026-11-30T10:36:29Z | `ml/runs/corpus_sl_v2/mp100_2ply/seed1/model.onnx` | `bb79ae08429d` | v2 | race | `2cdc833a7e68` | 80 | 0.0117 | 0.0000 | 0.2280 | 67.5% |
+| 27 | 2026-11-30T10:37:39Z | `ml/runs/corpus_sl_v2/mp100_2ply/seed2/model.onnx` | `7f750e5564ef` | v2 | contact | `a3382435bb32` | 149 | 0.0126 | 0.0000 | 0.3340 | 73.2% |
+| 27 | 2026-11-30T10:37:39Z | `ml/runs/corpus_sl_v2/mp100_2ply/seed2/model.onnx` | `7f750e5564ef` | v2 | race | `2cdc833a7e68` | 80 | 0.0122 | 0.0000 | 0.1880 | 62.5% |
 
 ## Plan kırılımı (son kayıt)
 
 | Set | Plan | n | ER ort. | Maks |
 |---|---|---|---|---|
-| contact | attacking | 40 | 0.0169 | 0.1940 |
-| contact | priming | 40 | 0.0123 | 0.3270 |
-| contact | anchoring | 40 | 0.0055 | 0.0770 |
-| contact | backgame | 29 | 0.0028 | 0.0500 |
-| race | purerace | 40 | 0.0156 | 0.2280 |
-| race | racing | 40 | 0.0143 | 0.1740 |
+| contact | attacking | 40 | 0.0173 | 0.1940 |
+| contact | priming | 40 | 0.0155 | 0.3340 |
+| contact | anchoring | 40 | 0.0112 | 0.1960 |
+| contact | backgame | 29 | 0.0042 | 0.0890 |
+| race | purerace | 40 | 0.0114 | 0.1880 |
+| race | racing | 40 | 0.0130 | 0.1740 |
 
 ## Model karşılaştırması
 
 | Model | sha256 | contact ER | contact eşleşme | race ER | race eşleşme |
 |---|---|---|---|---|---|
+| `ml/runs/corpus_sl_v2/mp100_2ply/seed1/model.onnx` | `bb79ae08429d` | 0.0068 | 78.5% | 0.0117 | 67.5% |
 | `ml/runs/capacity_rd/large/seed0/model.onnx` | `788ec39ce4ab` | 0.0070 | 77.2% | 0.0122 | 65.0% |
 | `ml/runs/corpus_sl_100k/diag_A_contact_only/model.onnx` | `74fb60b6dda7` | 0.0072 | 80.5% | 0.0140 | 63.7% |
 | `ml/runs/capacity100k_rd_sweep/xlarge/seed1/model.onnx` | `e7379074a907` | 0.0075 | 80.5% | 0.0151 | 60.0% |
 | `ml/runs/corpus_sl_100k/mix_seed0/model.onnx` | `1ede0be8c7e0` | 0.0077 | 77.9% | 0.0132 | 63.7% |
+| `ml/runs/corpus_sl_v2/d12k_3ply/seed0/model.onnx` | `f787b748175a` | 0.0077 | 72.5% | 0.0131 | 61.3% |
+| `ml/runs/corpus_sl_v2/d12k_3ply/seed1/model.onnx` | `22d2c95f07aa` | 0.0079 | 73.2% | 0.0151 | 66.2% |
 | `ml/runs/capacity100k_rd_sweep/medium/seed1/model.onnx` | `299e2e619e52` | 0.0081 | 77.2% | 0.0140 | 62.5% |
+| `ml/runs/corpus_sl_v2/mp100_2ply/seed0/model.onnx` | `982c19f07899` | 0.0083 | 77.9% | 0.0139 | 63.7% |
+| `ml/runs/corpus_sl_v2/d12k_3ply/seed2/model.onnx` | `f90dff58fc06` | 0.0085 | 75.8% | 0.0147 | 65.0% |
 | `ml/runs/capacity30k_rd_sweep/xlarge/seed1/model.onnx` | `0aade041a38e` | 0.0085 | 75.8% | 0.0129 | 63.7% |
+| `ml/runs/corpus_sl_v2/d12k_2ply/seed2/model.onnx` | `aba9666d8ad2` | 0.0089 | 76.5% | 0.0150 | 63.7% |
 | `ml/runs/corpus_sl_100k/diag_B_contact_gentle/model.onnx` | `c3e62a70e943` | 0.0094 | 73.8% | 0.0148 | 61.3% |
 | `ml/runs/capacity100k_rd_sweep/xlarge/seed0/model.onnx` | `19091c5bf1a7` | 0.0098 | 76.5% | 0.0226 | 56.2% |
 | `ml/runs/corpus_sl_100k/mix_seed2/model.onnx` | `bd1c7df23395` | 0.0098 | 77.2% | 0.0149 | 58.8% |
+| `ml/runs/corpus_sl_v2/d12k_2ply/seed1/model.onnx` | `9676c1b0c836` | 0.0099 | 74.5% | 0.0132 | 67.5% |
+| `ml/runs/corpus_sl_v2/d12k_2ply/seed0/model.onnx` | `690a3a040d2d` | 0.0102 | 74.5% | 0.0105 | 68.8% |
 | `ml/runs/capacity100k_rd_sweep/large/seed1/model.onnx` | `2a2c48ed9499` | 0.0105 | 77.2% | 0.0162 | 58.8% |
 | `ml/runs/corpus_sl_100k/mix_seed1/model.onnx` | `9e7eff58278d` | 0.0106 | 77.9% | 0.0114 | 66.2% |
+| `ml/runs/corpus_sl_v2/mp100_2ply/seed2/model.onnx` | `7f750e5564ef` | 0.0126 | 73.2% | 0.0122 | 62.5% |
 | `ml/runs/k5_dist/model_kl05.onnx` | `9eaa08c0958e` | 0.0189 | 69.8% | 0.0355 | 55.0% |
 | `ml/runs/corpus_sl_100k/seed2/model.onnx` | `751e67d53df9` | 0.0269 | 63.1% | 0.0208 | 65.0% |
 | `ml/runs/corpus_sl_100k/seed0/model.onnx` | `ea4f1116e279` | 0.0287 | 63.8% | 0.0290 | 63.7% |

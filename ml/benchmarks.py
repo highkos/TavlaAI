@@ -560,6 +560,27 @@ def _per_plan_summary(
     return out
 
 
+def canon_model_path(raw: str) -> str:
+    """Model yolunu depo-goreli POSIX bicime indirger.
+
+    Defterde ayni model hem ``ml/runs/x/model.onnx`` hem de mutlak
+    ``F:/.../ml/runs/x/model.onnx`` bicimiyle gorulebiliyor (olcum hangi
+    calisma dizininden kosulduysa ona gore). Karsilastirma ve "zaten olculdu"
+    kontrolu bundan etkilenmemeli.
+    """
+    text = str(raw).replace("\\", "/")
+    p = Path(text)
+    if p.is_absolute():
+        try:
+            return p.resolve().relative_to(REPO_ROOT).as_posix()
+        except (OSError, ValueError):
+            return p.as_posix()
+    parts = p.parts
+    if parts and parts[0] == REPO_ROOT.name:
+        return Path(*parts[1:]).as_posix()
+    return p.as_posix()
+
+
 def load_benchmarks(path: Path = BENCH_JSON_PATH) -> list[dict[str, Any]]:
     path = Path(path)
     if not path.exists():

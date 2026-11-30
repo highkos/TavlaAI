@@ -14,6 +14,8 @@ import statistics
 import sys
 from pathlib import Path
 
+import benchmarks
+
 ML_DIR = Path(__file__).resolve().parent
 REPO = ML_DIR.parent
 BENCH = ML_DIR / "artifacts" / "model_benchmarks.json"
@@ -29,11 +31,16 @@ def load_records() -> list[dict]:
     return data["records"]
 
 
+def canon(path: str) -> str:
+    """Model yolunu depo-goreli POSIX bicime indirger (bkz. ``benchmarks``)."""
+    return benchmarks.canon_model_path(path)
+
+
 def latest_by_path(records: list[dict]) -> dict[str, dict]:
     """Ayni model icin en son olcum gecerlidir (append-only defter)."""
     out: dict[str, dict] = {}
     for r in records:
-        out[r["model"]["path"]] = r
+        out[canon(r["model"]["path"])] = r
     return out
 
 
