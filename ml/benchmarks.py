@@ -483,6 +483,7 @@ def measure_model(
     criterion: str = "policy",
     set_names: Sequence[str] = PRIMARY_SETS,
     progress: bool = True,
+    timeout: int = gnubg_er.DEFAULT_TIMEOUT,
 ) -> dict[str, Any]:
     """Bir modeli setler üzerinde ölçer; kayıt sözlüğü döner (dosyaya yazmaz)."""
     model_path = Path(model_path)
@@ -505,6 +506,7 @@ def measure_model(
             plies=plies,
             criterion=criterion,
             progress=progress,
+            timeout=timeout,
         )
         summary = gnubg_er.summarize(measured)
         results[name] = {
@@ -873,6 +875,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_measure.add_argument("--out", type=Path, default=BENCH_JSON_PATH)
     p_measure.add_argument("--markdown", type=Path, default=BENCH_MD_PATH)
     p_measure.add_argument("--quiet", action="store_true")
+    p_measure.add_argument(
+        "--timeout",
+        type=int,
+        default=gnubg_er.DEFAULT_TIMEOUT,
+        help="gnubg cagrisi zaman asimi (sn)",
+    )
 
     p_inv = sub.add_parser("inventory", help="ONNX envanterini uret")
     p_inv.add_argument("--benchmarks", type=Path, default=BENCH_JSON_PATH)
@@ -927,6 +935,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             criterion=args.criterion,
             set_names=set_names,
             progress=not args.quiet,
+            timeout=args.timeout,
         )
         append_benchmark(record, args.out)
         records = load_benchmarks(args.out)

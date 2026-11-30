@@ -545,3 +545,64 @@ def test_335_parse_hint_without_probability_line_is_none():
     assert moves[0].win is None
     assert moves[0].equity == pytest.approx(-0.164)
 
+
+
+# --- F8-07: gnubg-cli zaman asiminda tekrar deneme -------------------------
+
+
+class _FakeProc:
+    def __init__(self, stdout: bytes = b"ok\n", stderr: bytes = b"") -> None:
+        self.stdout = stdout
+        self.stderr = stderr
+
+
+def test_run_retries_after_timeout(monkeypatch, tmp_path: Path) -> None:
+    """Tek bir takilma tum panel olcumunu dusurmemeli."""
+    calls: list[int] = []
+
+    def fake_run(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise G.subprocess.TimeoutExpired(cmd="gnubg", timeout=1)
+        return _FakeProc()
+
+    monkeypatch.setattr(G.subprocess, "run", fake_run)
+    monkeypatch.setattr(G.time, "sleep", lambda _s: None)
+    session = G.GnubgSession(tmp_path / "gnubg-cli.exe", retries=2)
+    assert session.run(["show board"]).strip() == "ok"
+    assert len(calls) == 2
+
+
+def test_run_raises_after_exhausting_retries(monkeypatch, tmp_path: Path) -> None:
+    calls: list[int] = []
+
+    def fake_run(*args, **kwargs):
+        calls.append(1)
+        raise G.subprocess.TimeoutExpired(cmd="gnubg", timeout=1)
+
+    monkeypatch.setattr(G.subprocess, "run", fake_run)
+    monkeypatch.setattr(G.time, "sleep", lambda _s: None)
+    session = G.GnubgSession(tmp_path / "gnubg-cli.exe", retries=2)
+    with pytest.raises(G.GnubgError) as exc:
+        session.run(["show board"])
+    assert "zaman asimi" in str(exc.value)
+    assert len(calls) == 3
+
+
+def test_run_without_retries_makes_single_attempt(monkeypatch, tmp_path: Path) -> None:
+    calls: list[int] = []
+
+    def fake_run(*args, **kwargs):
+        calls.append(1)
+        raise G.subprocess.TimeoutExpired(cmd="gnubg", timeout=1)
+
+    monkeypatch.setattr(G.subprocess, "run", fake_run)
+    monkeypatch.setattr(G.time, "sleep", lambda _s: None)
+    session = G.GnubgSession(tmp_path / "gnubg-cli.exe", retries=0)
+    with pytest.raises(G.GnubgError):
+        session.run(["show board"])
+    assert len(calls) == 1
+
+
+def test_default_retries_is_positive() -> None:
+    assert G.DEFAULT_RETRIES >= 1

@@ -7659,4 +7659,25 @@ Duzeltme:
   isaret etmez, `load_sl_corpus` ile ayrilmis sayilar, bos kume, CLI)
 - Uctan uca: `er_paths.py measure --limit 2` artik cokmuyor, guc tablosu
   `n/a` ile uretiliyor.
-- Toplam Python paketi **1750 test** (onceki 1739), genel toplam **2235**.
+- Toplam Python paketi **1754 test** (onceki 1739), genel toplam **2239**.
+
+### Ucuncu hata: gnubg-cli zaman asimi tum panel olcumunu dusuruyordu
+
+F8-04'un ilk kosusunda `mp100_2ply/seed0` panel olcumu 11 dakika calistiktan
+sonra `subprocess.TimeoutExpired` (180 sn) ile **exit=1** verdi. Tek bir
+`run()` cagrisi yanit vermeden takildi ve 229 vakalik panelin tamami bosa
+gitti. Ayni gun 28.11'den kalma sahipsiz bir `gnubg-cli` sureci de (63 954 s
+CPU) bulundu: gnubg-cli bu makinede takilmaya egilimli.
+
+Duzeltme (iki katmanli):
+
+- `GnubgSession.run` artik `retries` (varsayilan `DEFAULT_RETRIES = 2`) kez
+  tekrar dener. Her cagri **yeni** bir surec baslattigi icin (durum tasinmaz)
+  tekrar denemek guvenlidir. Tukenirse `GnubgError("gnubg zaman asimi ...")`.
+- `benchmarks.py measure --timeout` eklendi (varsayilan 180 sn); F8-04 kosusu
+  600 sn kullaniyor.
+- `run_train.ps1` **iki fazli** oldu: once 9 egitim + export, sonra 9 panel
+  olcumu. Tek fazli surumde gnubg-cli, 10 OMP thread'iyle CPU icin yarisiyordu.
+
+Dogrulama: `test_gnubg_er.py` 4 yeni test (tekrar dener, tukenince firlatir,
+`retries=0` tek deneme, varsayilan pozitif).

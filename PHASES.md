@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **100** | ~18 s | ✅ 100/100 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **88** | ~5 s | ✅ 88/88 |
-| Python | `ml/tests` | **1750** | ~10 dk | ✅ 1750/1750 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2235** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **1754** | ~10 dk | ✅ 1754/1754 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2239** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -5964,4 +5964,12 @@ kaydedip stderr'e uyari basiyor.
 
 Dogrulama: `test_corpus2.py` 2, `test_gnubg_distill.py` 2, `test_corpus_prep.py`
 7 yeni test; uctan uca `--limit 2` kosusu temiz. Toplam Python paketi
-**1750 test** (onceki 1739), genel toplam **2235**.
+**1754 test** (onceki 1739), genel toplam **2239**.
+
+Ucuncu hata: `mp100_2ply/seed0` panel olcumu 11 dk sonra `TimeoutExpired`
+(180 sn) ile exit=1 verdi; tek bir `run()` takilinca 229 vakalik panel bosa
+gitti. `GnubgSession.run` artik `DEFAULT_RETRIES = 2` kez tekrar dener (her
+cagri yeni surec baslatir, tekrar guvenli); `benchmarks.py measure --timeout`
+eklendi (F8-04 kosusu 600 sn); `run_train.ps1` iki fazli oldu (once 9 egitim,
+sonra 9 olcum) ki gnubg-cli 10 OMP thread'iyle CPU icin yarismasin.
+`test_gnubg_er.py` 4 yeni test. Toplam **1754 test**, genel toplam **2239**.

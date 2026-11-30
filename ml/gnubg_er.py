@@ -54,6 +54,7 @@ DEFAULT_PLIES = 2
 #: gnubg'nin ``eval`` komutunun basabildigi en derin sutun (F6-32).
 MAX_EVAL_PLIES = 2
 DEFAULT_TIMEOUT = 180
+DEFAULT_RETRIES = 2
 PIECES_PER_PLAYER = 15
 
 GNUBG_ENV = "GNUBG_CLI"
@@ -586,11 +587,13 @@ class GnubgSession:
         plies: int = DEFAULT_PLIES,
         timeout: int = DEFAULT_TIMEOUT,
         persistent: bool = False,
+        retries: int = DEFAULT_RETRIES,
     ) -> None:
         self.exe = Path(exe)
         self.plies = plies
         self.timeout = timeout
         self.persistent = persistent
+        self.retries = max(0, int(retries))
         self._proc: subprocess.Popen[bytes] | None = None
         self._queue: queue.Queue[bytes] | None = None
         self._reader: threading.Thread | None = None
@@ -696,18 +699,34 @@ class GnubgSession:
         self.close()
 
     def run(self, commands: Iterable[str]) -> str:
-        """Komutlari tek bir gnubg surecine besler ve stdout'u doner."""
+        """Komutlari tek bir gnubg surecine besler ve stdout'u doner.
+
+        Her cagri **yeni** bir surec baslatir (durum tasinmaz), bu yuzden
+        zaman asiminda tekrar denemek guvenlidir. gnubg-cli zaman zaman
+        (yuk altinda) yanit vermeden takilabiliyor; tek bir takilma tum
+        panel olcumunu dusurmemeli.
+        """
         script = "\n".join(list(commands) + ["quit"]) + "\n"
-        try:
-            proc = subprocess.run(
-                [str(self.exe), "-t"],
-                input=script.encode("ascii", "replace"),
-                capture_output=True,
-                timeout=self.timeout,
-                check=False,
-            )
-        except (OSError, subprocess.SubprocessError) as exc:  # pragma: no cover - ortam bagimli
-            raise GnubgError("gnubg calistirilamadi: %s" % exc) from exc
+        payload = script.encode("ascii", "replace")
+        for attempt in range(self.retries + 1):
+            try:
+                proc = subprocess.run(
+                    [str(self.exe), "-t"],
+                    input=payload,
+                    capture_output=True,
+                    timeout=self.timeout,
+                    check=False,
+                )
+            except subprocess.TimeoutExpired as exc:  # pragma: no cover - ortam bagimli
+                if attempt < self.retries:
+                    time.sleep(1.0 + attempt)
+                    continue
+                raise GnubgError(
+                    "gnubg zaman asimi (%d sn, %d deneme)" % (self.timeout, attempt + 1)
+                ) from exc
+            except (OSError, subprocess.SubprocessError) as exc:  # pragma: no cover - ortam bagimli
+                raise GnubgError("gnubg calistirilamadi: %s" % exc) from exc
+            break
 
         out = (proc.stdout or b"").decode("utf-8", "replace")
         err = (proc.stderr or b"").decode("utf-8", "replace")
