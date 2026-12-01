@@ -361,3 +361,54 @@ def test_f806_cli_train_policy_defaults_to_gnubg_target() -> None:
         ["train-policy", "--data", "d.npz", "--ckpt", "c.pt", "--out", "o.pt"]
     )
     assert args.target_source == "gnubg"
+
+
+# ----------------------------------------------------------------------
+# F8-10: hedef kaynagi gercekten sutun secer
+# ----------------------------------------------------------------------
+
+
+def test_f810_target_source_changes_training_loss() -> None:
+    """Ayni veri kumesi, iki farkli hedef sutunu -> iki farkli kayip.
+
+    F8-10'un sorusu "3T hedefi gnubg hedefinden iyi mi?"; bu test onun
+    **onkosulunu** kilitler: ``target_source`` sutunu gercekten degistiriyor,
+    yani 3T kolu sessizce gnubg sutununu egitmiyor.
+    """
+    pytest.importorskip("torch")
+    from model import build_model
+
+    positions = []
+    for _ in range(4):
+        item = _position(n=3)
+        # gnubg ve 3T hedefleri **kasitli olarak** zit siralama verir.
+        item.candidate_equities = [0.30, 0.10, -0.20]
+        item.candidate_3t = [-0.20, 0.10, 0.30]
+        positions.append(item)
+    ds = gd.build_policy_dataset(positions, meta={"kind": "policy"})
+    assert ds.masked_candidate_rate() == pytest.approx(0.0)
+
+    model = build_model(221, 32, 16, seed=0, output_version=2, profile="small")
+    gnubg = gd.train_policy_head(
+        model,
+        ds,
+        steps=1,
+        lr=0.0,
+        batch=4,
+        seed=0,
+        policy_temperature=0.1,
+        target_source="gnubg",
+    )
+    t3 = gd.train_policy_head(
+        model,
+        ds,
+        steps=1,
+        lr=0.0,
+        batch=4,
+        seed=0,
+        policy_temperature=0.1,
+        target_source="3t",
+    )
+    assert gnubg["targetSource"] == "gnubg"
+    assert t3["targetSource"] == "3t"
+    assert t3["trainCe"] != pytest.approx(gnubg["trainCe"], abs=1e-6)

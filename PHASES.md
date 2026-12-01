@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **100** | ~18 s | ✅ 100/100 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **88** | ~5 s | ✅ 88/88 |
-| Python | `ml/tests` | **1776** | ~10 dk | ✅ 1776/1776 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2261** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **1798** | ~10 dk | ✅ 1798/1798 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2283** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -6103,3 +6103,68 @@ yolu** olarak search1'in yerini almasinin gerekcesi yok.
 `test_rollout_refine.py` 29, `test_gnubg_er.py` 46, `test_er_paths_compare.py`
 +7 test. `gnubg_er`'e bagimli 16 modul: 569 passed, 1 skipped. Toplam
 **1776 test**, genel toplam **2261**.
+
+## 60. F8-11 — Kup agini TD dongusune entegre etme: iki birim hatasi ve **negatif** sonuc
+
+F8-08 kup agini yalnizca gnubg'nin cubeful equity etiketleriyle SL egitiyordu.
+F8-11 kup agini TD(lambda) dongusune sokmayi denedi. `ml/cube_td.py` (yeni)
+para oyunlarini deger agi (1-ply argmax) + kup agi (`decide`) ile oynar, her
+kup kararini kaydeder, gerceklesen sonuctan geriye TD(lambda) hedefleri
+hesaplar ve kup agini **alinan dalin** ciktisi uzerinde ince ayar eder.
+
+**Iki gercek hata bulundu ve duzeltildi.**
+
+1. *Kup sahipligi ters.* `owner == 0 or owner == cur_turn` kupu **sahibine**
+   ciftletiyordu; 20 oyunda 162 ciftleme uretti (`meanPoints = -218684,25`).
+   Dogrusu `owner == 0 or owner != cur_turn`.
+2. *Birim uyusmazligi.* gnubg'nin cubeful equity'leri **kup degerine gore
+   normalize**. Baslangic pozisyonunda `cubeValue` 1, 2, 4 icin
+   `noDouble=+0,0980`, `doublePass=+1,0000`, `doubleTake=-0,1710` — birebir
+   ayni, ve `doublePass` her zaman tam 1,0. `decide` normalize `doubleTake`'i
+   **ham** `cubeValue` ile karsilastiriyordu, bu yuzden `shouldTake` ve
+   `shouldDouble` her zaman True oluyordu. `cube_net.NORMALIZED_CUBE = 1.0`
+   eklendi ve `decide`'in varsayilan birimi yapildi.
+
+Duzeltmelerden sonra 20 oyun: 448 karar, 42 ciftleme, 7 pas, `meanPlies=38,05`,
+`meanPoints=-0,1`.
+
+**Olcum (200 oyun, 4863 ornek, lambda=0,7, 2000 adim).**
+
+| olcum | SL (F8-08) | TD ankrajsiz |
+|---|---|---|
+| etiket karar uyumu (n=8000) | **0,9726** | 0,5098 |
+| ortalama kup kaybi | **0,0018** | 0,3779 |
+| gnubg kup ER (n=400) | **0,0026** | 0,3167 |
+| gnubg karar uyumu (n=400) | **0,965** | 0,5425 |
+| panelde ciftleme (n=400) | 74 | 203 |
+
+Kup ER'si 0,0026 -> 0,3167: **120 kat kotulesme**.
+
+**Ankraj (SL onseli) monoton guvenlik egrisi.** `train_cube_td`'ye
+`anchor_weight` eklendi: kayip = TD MSE + karar hinge'i + `anchor_weight` *
+||ag - donmus SL agi||^2.
+
+| `anchor_weight` | etiket uyumu | ortalama kup kaybi |
+|---|---|---|
+| 0,0 | 0,5098 | 0,3779 |
+| 0,3 | 0,6113 | 0,2445 |
+| 1,0 | 0,6489 | 0,1994 |
+| 3,0 | 0,7180 | 0,1322 |
+| 10,0 | 0,8618 | 0,0300 |
+| **SL (TD yok)** | **0,9726** | **0,0018** |
+
+Monoton ve **hicbir agirlik SL'yi gecmiyor**. Bu deger agiyla TD sinyali,
+gnubg'nin uzman etiketlerinden kesinlikle daha kotu.
+
+**Karar.** Kup TD egitimi **kapali**. Kablolama, testler ve olcum altyapisi
+hazir; etkinlestirme kosulu olculebilir bir kapiya baglandi: *kup TD, ancak
+deger aginin self-play ppg'si gnubg etiket kalitesini gectiginde
+etkinlestirilmeli; o zamana kadar `anchor_weight = 0,0` kullanilmamali,
+varsayilan 1,0 güvenli tavandir.* Bu, F8-09'un bulgusunun kup tarafindaki
+karsiligi: zayif bir deger agindan gelen TD hedefi, uzman etiketinden daha
+gurultulu. F8-12 (deger kafasi hedefi) tam olarak bu kapiyi acmak icin var.
+
+`test_cube_td.py` **21 test** (19 yeni + 2 ankraj), `test_cube_net.py` +
+`test_cube_er.py` **41 test** gecti. `cube_net.py measure` CLI'deki
+`_Wrapper.parameters` hatasi da duzeltildi. Artefaktlar:
+`ml/artifacts/cube_td.json`, `ml/artifacts/cube_td_report.md`.

@@ -72,6 +72,10 @@ NET_TARGET_INDEX = tuple(TARGET_ORDER.index(name) for name in NET_TARGET_ORDER)
 #: tercih edilir (muhafazakar; gnubg de esitlikte no-double yazar).
 DECISION_EPS = 1e-9
 
+#: F8-11: cubeful equity'ler kup degerine gore normalize. ``decide`` bu birimde
+#: calisir; gercek puan icin sonuc ``cubeValue`` ile carpilir.
+NORMALIZED_CUBE = 1.0
+
 #: Karar kaybi agirligi ve marji. Olculen metrik **karar kaybi**, equity
 #: MSE'si degil; bu yuzden MSE'ye ek olarak marj uzerinde bir hinge terimi
 #: eklenir. Marj `min(cubeValue, doubleTake) - noDouble`; isaret hedef
@@ -557,7 +561,7 @@ def export_cube_net(net, out_path: Path, *, hidden: Sequence[int] = (256, 256, 1
 # ----------------------------------------------------------------------
 
 
-def decide(equities: Sequence[float], *, cube_value: int = 1) -> dict[str, Any]:
+def decide(equities: Sequence[float], *, cube_value: float = NORMALIZED_CUBE) -> dict[str, Any]:
     """Uc cubeful equity'den kup karari.
 
     ``shouldDouble``: ``min(doublePass, doubleTake) > noDouble``. **min**, cunku
@@ -573,6 +577,16 @@ def decide(equities: Sequence[float], *, cube_value: int = 1) -> dict[str, Any]:
       etiket/gnubg analizi bicimi.
     - **2 oge** (``NET_TARGET_ORDER``): ``noDouble, doubleTake`` — agin
       ciktisi. ``doublePass`` burada **analitik** olarak ``cubeValue``'dur.
+
+    **F8-11: birimler normalize.** gnubg'nin cubeful equity'leri kup degerine
+    gore **normalize**dir: ayni pozisyon ``cubeValue`` 1, 2 ve 4 icin birebir
+    ayni ``noDouble``/``doublePass``/``doubleTake`` verir (2-ply ile olculdu;
+    ``doublePass`` her zaman 1,0). Bu yuzden ``cube_value`` burada **normalize
+    birim**dir ve pratikte her zaman ``NORMALIZED_CUBE`` (1,0) olmalidir;
+    gercek puan icin sonuc ``cubeValue`` ile carpilir. F8-11 oncesi varsayilan
+    ``int = 1`` idi ve ``cubeValue > 1`` icin ``doublePass``/``shouldTake``
+    yanlis birimde karsilastiriliyordu (``|doubleTake| > 1`` olan nadir
+    vakalarda karar tersine donuyordu).
     """
     if len(equities) == NET_TARGET_COUNT:
         no_double, double_take = (float(v) for v in equities)
@@ -603,7 +617,8 @@ def measure_cube_net(net, dataset: CubeDataset) -> dict[str, Any]:
     import torch  # noqa: PLC0415
 
     net.eval()
-    device = next(net.parameters()).device
+    params = getattr(net, "parameters", None)
+    device = next(params()).device if params is not None else torch.device("cpu")
     x = torch.tensor(dataset.vectors, dtype=torch.float32)
     with torch.no_grad():
         pred = net(x.to(device)).to("cpu").tolist()

@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "phase": "F8-11",
+  "module": "ml/cube_td.py",
+  "valueModel": "ml/runs/capacity_rd/large/seed0/model.onnx",
+  "cubeModel": "ml/runs/cube/checkpoint.pt",
+  "games": {
+    "games": 200,
+    "aborted": 0,
+    "decisions": 4904,
+    "decisionsPerGame": 24.52,
+    "doubles": 471,
+    "passes": 41,
+    "meanPlies": 42.77,
+    "meanPoints": 0.06
+  },
+  "samples": 4863,
+  "lambda": 0.7,
+  "steps": 2000,
+  "slBaseline": {
+    "actionAgreement": 0.972625,
+    "meanCubeLoss": 0.0017713750000000008,
+    "cubeEr": 0.0025550000000000004,
+    "cubeErCi": [
+      0.0009425,
+      0.004562500000000001
+    ],
+    "cubeErAgreeRate": 0.965,
+    "cubeErCases": 400
+  },
+  "unanchored": {
+    "actionAgreement": 0.5098,
+    "meanCubeLoss": 0.3779,
+    "cubeEr": 0.31666750000000005,
+    "cubeErCi": [
+      0.26164,
+      0.37477749999999976
+    ],
+    "cubeErAgreeRate": 0.5425,
+    "cubeErCases": 400,
+    "doubleCount": 203,
+    "takeCount": 360
+  },
+  "anchorSweep": [
+    {
+      "anchorWeight": 0.0,
+      "actionAgreement": 0.5098,
+      "meanCubeLoss": 0.3779,
+      "note": "ankrajsiz (ilk kosu)"
+    },
+    {
+      "anchorWeight": 0.3,
+      "actionAgreement": 0.61125,
+      "meanCubeLoss": 0.24451512500000033,
+      "lastLoss": 0.23344220221042633,
+      "seconds": 1025.8
+    },
+    {
+      "anchorWeight": 1.0,
+      "actionAgreement": 0.648875,
+      "meanCubeLoss": 0.19938025000000012,
+      "lastLoss": 0.414951890707016,
+      "seconds": 871.8
+    },
+    {
+      "anchorWeight": 3.0,
+      "actionAgreement": 0.718,
+      "meanCubeLoss": 0.13217249999999947,
+      "lastLoss": 0.762084424495697,
+      "seconds": 727.0
+    },
+    {
+      "anchorWeight": 10.0,
+      "actionAgreement": 0.86175,
+      "meanCubeLoss": 0.030047999999999978,
+      "lastLoss": 1.2447468042373657,
+      "seconds": 1021.9
+    }
+  ],
+  "verdict": "td-disabled",
+  "reason": "Self-play TD hedefleri gnubg'nin uzman cubeful equity etiketlerinden daha gurultulu; ankraj agirligi arttikca sonuc monoton olarak SL'ye yaklasiyor ve hicbir agirlik SL'yi gecmiyor.",
+  "gate": "Kup TD ancak deger agi self-play ppg'si gnubg etiket kalitesini gectiginde etkinlestirilmeli; o zamana kadar anchor_weight=0.0 kullanilmamali (varsayilan 1.0 guvenli tavandir)."
+}

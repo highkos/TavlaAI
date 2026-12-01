@@ -7971,3 +7971,86 @@ gurultu tek bir karar yerine cok sayida hedef uzerinde ortalanir — ama
 - Artefaktlar: `ml/artifacts/er_paths_3t_panel100.json`,
   `ml/artifacts/er_paths_3t_paired100.json`, `.md`.
 - Toplam Python paketi **1776 test** (onceki 1763), genel toplam **2261**.
+
+## F8-11 — Kup agini TD dongusune entegre etme: iki birim hatasi ve **negatif** sonuc
+
+**Tarih:** 2026-12-05 · **Modul:** `ml/cube_td.py` (yeni) · **Durum:** kablolama
+tamam, TD egitimi **kapali**.
+
+### Soru
+
+F8-08 kup agini yalnizca gnubg'nin cubeful equity etiketleriyle SL egitiyordu.
+Kup agini TD(lambda) dongusune sokmak onu daha iyi yapar mi?
+
+### Yol boyunca bulunan iki gercek hata
+
+1. **Kup sahipligi ters.** `owner == 0 or owner == cur_turn` kupu **sahibine**
+   ciftletiyordu; 20 oyunda 162 ciftleme (`meanPoints = -218684,25`). Dogrusu
+   `owner == 0 or owner != cur_turn` — yalnizca sahip olmayan ciftler.
+2. **Birim uyusmazligi.** gnubg'nin cubeful equity'leri **kup degerine gore
+   normalize**. Dogrudan olculdu: baslangic pozisyonunda `cubeValue` 1, 2, 4
+   icin `noDouble=+0,0980`, `doublePass=+1,0000`, `doubleTake=-0,1710` —
+   birebir ayni, ve `doublePass` her zaman tam 1,0. `cube_net.decide` normalize
+   `doubleTake`'i **ham** `cubeValue` (2, 4, 8) ile karsilastiriyordu, bu yuzden
+   `shouldTake` ve `shouldDouble` her zaman True oluyordu. Duzeltme:
+   `cube_net.NORMALIZED_CUBE = 1.0` ve `decide`'in varsayilan birimi.
+
+Duzeltmelerden sonra 20 oyun: 448 karar, 42 ciftleme, 7 pas, `meanPlies=38,05`,
+`meanPoints=-0,1`. Makul.
+
+### Olcum
+
+200 oyun (4863 TD ornegi, lambda=0,7), 2000 adim, lr 3e-4, tohum 20261205.
+Deger agi `ml/runs/capacity_rd/large/seed0/model.onnx`, kup agi
+`ml/runs/cube/checkpoint.pt`.
+
+| olcum | SL (F8-08) | TD ankrajsiz |
+|---|---|---|
+| etiket karar uyumu (n=8000) | **0,9726** | 0,5098 |
+| ortalama kup kaybi | **0,0018** | 0,3779 |
+| gnubg kup ER (n=400) | **0,0026** | 0,3167 |
+| gnubg karar uyumu (n=400) | **0,965** | 0,5425 |
+| panelde ciftleme (n=400) | 74 | 203 |
+
+Kup ER'si 0,0026 -> 0,3167: **120 kat kotulesme**. Panelde ciftleme orani
+%18,5 -> %50,8'e firliyor.
+
+### Ankraj (SL onseli) monoton guvenlik egrisi
+
+`train_cube_td`'ye `anchor_weight` eklendi: kayip = TD MSE + karar hinge'i
++ `anchor_weight` * ||ag - donmus SL agi||^2. Ayni 4863 ornek uzerinde:
+
+| `anchor_weight` | etiket uyumu | ortalama kup kaybi |
+|---|---|---|
+| 0,0 | 0,5098 | 0,3779 |
+| 0,3 | 0,6113 | 0,2445 |
+| 1,0 | 0,6489 | 0,1994 |
+| 3,0 | 0,7180 | 0,1322 |
+| 10,0 | 0,8618 | 0,0300 |
+| **SL (TD yok)** | **0,9726** | **0,0018** |
+
+Monoton: ankraj arttikca sonuc SL'ye yaklasiyor ve **hicbir agirlik SL'yi
+gecmiyor**. Bu deger agiyla TD sinyali, gnubg'nin uzman etiketlerinden
+kesinlikle daha kotu.
+
+### Karar
+
+**Kup TD egitimi kapali.** Kablolama, testler ve olcum altyapisi hazir;
+etkinlestirme kosulu olculebilir bir kapiya baglandi:
+
+> Kup TD, ancak deger aginin self-play ppg'si gnubg etiket kalitesini
+> gectiginde etkinlestirilmeli. O zamana kadar `anchor_weight = 0,0`
+> **kullanilmamali**; varsayilan 1,0 güvenli tavandir.
+
+Bu, F8-09'un bulgusunun kup tarafindaki karsiligi: **zayif bir deger agindan
+gelen TD hedefi, uzman etiketinden daha gurultulu.** F8-12 (deger kafasi
+hedefi) tam olarak bu kapiyi acmak icin var.
+
+### Dogrulama
+
+- `ml/tests/test_cube_td.py` **21 test** (19 yeni + 2 ankraj testi), hepsi geciyor.
+- `test_cube_net.py` + `test_cube_er.py` **41 test** — `decide` imza degisikligi
+  mevcut testleri bozmadi.
+- `cube_net.py measure` CLI'de bulunan `_Wrapper.parameters` hatasi duzeltildi
+  (`measure_cube_net` artik `parameters()` olmayan cagrilabilirlerle calisiyor).
+- Artefaktlar: `ml/artifacts/cube_td.json`, `ml/artifacts/cube_td_report.md`.

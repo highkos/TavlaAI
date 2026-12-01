@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     1776/1776  (3 yavaş/koşullu test atlanır)
+ml/tests                     1798/1798  (3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   100/100
 Backgammon.UI.Tests           88/88
 ```
 
-Toplam **2261**.
+Toplam **2283**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -3973,3 +3973,58 @@ yolu** olarak search1'in yerini almasının gerekçesi yok.
 `test_er_paths_compare.py` +7 test. `gnubg_er`'e bağımlı 16 modül:
 569 passed, 1 skipped. Toplam Python paketi 1776, genel 2261. Gerekçe:
 `ASSUMPTIONS.md` F8-09, `PHASES.md` §59.
+
+## 65. F8-11 — Küp ağı + TD döngüsü (`ml/cube_td.py`)
+
+Küp kararlarını TD(λ) döngüsüne sokan modül. Değer ağı hamle seçimini
+(1-ply argmax), küp ağı `decide` küp kararını verir; her küp kararı kaydedilir,
+oyun sonundan geriye TD(λ) hedefleri hesaplanır ve küp ağı **alınan dalın**
+çıktısı üzerinde ince ayar edilir.
+
+```
+play_cube_game(scorer, cube, rng, max_plies, max_cube)
+        -> CubeGame(decisions=[CubeDecision...], result, plies)
+cube_td_targets(game, lam)      -> G[t] = (1-lam)*V[t+1] + lam*G[t+1]
+build_td_samples(games, lam)    -> [CubeTdSample]   (doublePass dislanir)
+train_cube_td(samples, init, anchor_weight, ...) -> (net, report)
+```
+
+### Birim sözleşmesi (kritik)
+
+gnubg'nin cubeful equity'leri **küp değerine göre normalize**dir: başlangıç
+pozisyonunda `cubeValue` 1, 2, 4 için `noDouble=+0,0980`, `doublePass=+1,0000`,
+`doubleTake=-0,1710` — birebir aynı, ve `doublePass` her zaman tam 1,0. Bu
+yüzden `cube_net.NORMALIZED_CUBE = 1.0` tanımlıdır ve `decide`'in varsayılan
+`cube_value` birimidir. Ham `cubeValue` ile karşılaştırma yapmak hatadır
+(F8-11'de bulundu: küp 20 oyunda 162 kez çiftleniyordu).
+
+### Sahiplik kuralı
+
+Yalnızca küpe **sahip olmayan** oyuncu çiftleyebilir. `owner == 0` (merkez)
+iki tarafa da açıktır. `owner == 0 or owner != cur_turn`.
+
+### Ankraj terimi
+
+`anchor_weight` (varsayılan 1,0) TD kaybına donmuş SL ağına L2 uzaklık ekler.
+Ölçülen güvenlik eğrisi (200 oyun, 4863 örnek):
+
+| `anchor_weight` | etiket uyumu | ortalama küp kaybı |
+|---|---|---|
+| 0,0 | 0,5098 | 0,3779 |
+| 0,3 | 0,6113 | 0,2445 |
+| 1,0 | 0,6489 | 0,1994 |
+| 3,0 | 0,7180 | 0,1322 |
+| 10,0 | 0,8618 | 0,0300 |
+| SL (TD yok) | **0,9726** | **0,0018** |
+
+Monoton ve hiçbir ağırlık SL'yi geçmiyor → **TD eğitimi kapalı**. Kapı: değer
+ağının self-play ppg'si gnubg etiket kalitesini geçtiğinde etkinleştir.
+
+### Testler
+
+`ml/tests/test_cube_td.py` — 21 test: TD hedef matematiği (λ=1, λ=0,5 elle
+hesap, tek karar, boş, iptal, geçersiz λ), örnek kurma (`doublePass` atlanır,
+iptal atlanır, `doubleTake` korunur), oyun (max_cube, sahiplik, normalize
+terminal, max_plies iptali, özet sayımları), eğitim (kayıp düşer, örnek
+zorunlu, ankraj ağı başlangıca yakın tutar, `init` yoksa ankraj kurulmaz) ve
+`decide` normalize birim testleri.
