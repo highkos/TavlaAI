@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     1798/1798  (3 yavaş/koşullu test atlanır)
+ml/tests                     1800/1800  (3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   100/100
 Backgammon.UI.Tests           88/88
 ```
 
-Toplam **2283**.
+Toplam **2285**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -4028,3 +4028,18 @@ iptal atlanır, `doubleTake` korunur), oyun (max_cube, sahiplik, normalize
 terminal, max_plies iptali, özet sayımları), eğitim (kayıp düşer, örnek
 zorunlu, ankraj ağı başlangıca yakın tutar, `init` yoksa ankraj kurulmaz) ve
 `decide` normalize birim testleri.
+
+## 66. `export_onnx --checkpoint --profile` girdi boyutu (F8-10 hazırlık)
+
+`BackgammonNetV2.__init__` imzası `(in_dim, *hidden)`. `CAPACITY_PROFILES`
+yalnızca **gizli** genişlikleri verir, bu yüzden `--checkpoint` yolu
+`BackgammonNetV2(VECTOR_SIZE, *CAPACITY_PROFILES[profile])` kurmalıdır. Eski
+kod `in_dim` yerine ilk gizli genişliği geçiriyordu: ilk katman `512x512`
+oluyor ve `221` girdili denetim noktası yüklenemiyordu
+(`size mismatch for backbone.net.0.weight`). Ayrıca `rank_head.*` anahtarları
+yüklemeden önce ayıklanır — ONNX sözleşmesi iki çıktı (`probs`,
+`policy_logit`) ve `capacity_train.export_profile` zaten böyle davranıyordu.
+
+Doğrulama: `test_export_onnx_checkpoint_uses_profile_hidden_widths`,
+`test_export_onnx_checkpoint_drops_rank_head`. Gerekçe: `ASSUMPTIONS.md`
+F8-10 (hazırlık), `PHASES.md` §61.

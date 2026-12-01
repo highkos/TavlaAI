@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -62,6 +63,56 @@ def test_wrappers_build_same_model_as_build_model():
         assert list(a.state_dict()) == list(b.state_dict())
         for key, tensor in a.state_dict().items():
             assert tensor.shape == b.state_dict()[key].shape
+
+
+def test_export_onnx_checkpoint_uses_profile_hidden_widths(tmp_path):
+    """``export_onnx --checkpoint --profile`` girdi boyutunu da gecirmeli.
+
+    ``BackgammonNetV2`` imzasi ``(in_dim, *hidden)``; profil listesi yalnizca
+    gizli katmanlari verir. Girdi boyutu dusurulurse ilk katman ``512x512``
+    olur ve denetim noktasi yuklenemez (regresyon: F8-10 pilotu).
+    """
+    import export_onnx
+
+    for profile in ("medium", "large"):
+        src = build_model(VECTOR_SIZE, output_version=2, profile=profile)
+        ckpt = tmp_path / f"{profile}.pt"
+        torch.save({"model": src.state_dict(), "profile": profile}, ckpt)
+        out = tmp_path / f"{profile}.onnx"
+        assert export_onnx.main([
+            "--checkpoint", str(ckpt),
+            "--out", str(out),
+            "--profile", profile,
+            "--output-version", "2",
+        ]) == 0
+        parity = json.loads(Path(str(out) + ".parity.json").read_text(encoding="utf-8"))
+        assert parity["vectorSize"] == VECTOR_SIZE
+        assert parity["maxAbsDeltaValue"] <= parity["tolerance"]
+        # Ilk MatMul agirligi [hidden0, VECTOR_SIZE] olmali; 512x512 olsaydi
+        # girdi boyutu dusurulmus demekti.
+        onnx = pytest.importorskip("onnx")
+        graph = onnx.load(str(out)).graph
+        w = next(t for t in graph.initializer if t.name.endswith("net.0.weight"))
+        assert list(w.dims) == [CAPACITY_PROFILES[profile][0], VECTOR_SIZE]
+
+
+def test_export_onnx_checkpoint_drops_rank_head(tmp_path):
+    """Siralama kafasi egitimde kalir; ONNX sozlesmesi iki cikti."""
+    import export_onnx
+
+    src = build_model(VECTOR_SIZE, output_version=2, profile="medium", rank_head=True)
+    state = dict(src.state_dict())
+    assert any(k.startswith("rank_head.") for k in state)
+    ckpt = tmp_path / "rank.pt"
+    torch.save({"model": state}, ckpt)
+    out = tmp_path / "rank.onnx"
+    assert export_onnx.main([
+        "--checkpoint", str(ckpt),
+        "--out", str(out),
+        "--profile", "medium",
+        "--output-version", "2",
+    ]) == 0
+    assert out.is_file()
 
 
 def test_wrapper_forward_contract_is_two_outputs():

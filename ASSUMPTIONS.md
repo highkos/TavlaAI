@@ -8054,3 +8054,38 @@ hedefi) tam olarak bu kapiyi acmak icin var.
 - `cube_net.py measure` CLI'de bulunan `_Wrapper.parameters` hatasi duzeltildi
   (`measure_cube_net` artik `parameters()` olmayan cagrilabilirlerle calisiyor).
 - Artefaktlar: `ml/artifacts/cube_td.json`, `ml/artifacts/cube_td_report.md`.
+
+## F8-10 (hazirlik) — `export_onnx --checkpoint --profile` girdi boyutu hatasi
+
+**Tarih:** 2026-12-05 · **Modul:** `ml/export_onnx.py` · **Durum:** duzeltildi.
+
+F8-10 pilotu (8 pozisyon, 2 shard) zinciri kurarken gercek bir hata cikti:
+`export_onnx.py --checkpoint ... --profile large` **her zaman** basarisiz
+oluyordu.
+
+```
+RuntimeError: Error(s) in loading state_dict for BackgammonNetV2:
+    size mismatch for backbone.net.0.weight: copying a param with shape
+    torch.Size([512, 221]) from checkpoint, the shape in current model is
+    torch.Size([512, 512]).
+```
+
+Sebep: `BackgammonNetV2.__init__` imzasi `(in_dim, *hidden)`. Profil listesi
+(`CAPACITY_PROFILES["large"] == (512, 512, 512)`) yalnizca **gizli** katmanlari
+verir; eski kod `BackgammonNetV2(*CAPACITY_PROFILES[args.profile])` diyerek
+`in_dim` yerine ilk gizli genisligi geciriyordu. Sonuc: ilk katman `512x512`
+oluyor ve `221` girdili denetim noktasi yuklenemiyordu.
+
+Duzeltme: `BackgammonNetV2(VECTOR_SIZE, *CAPACITY_PROFILES[args.profile])`.
+Ayrica siralama kafasi (`rank_head.*`) yuklemeden once ayiklanir; ONNX
+sozlesmesi iki cikti (`probs`, `policy_logit`) ve `capacity_train.export_profile`
+zaten ayni sekilde davraniyordu.
+
+Neden fark edilmemisti: `capacity_train.export_profile` `build_model(...)` ile
+dogru yolu kullaniyor; `export_onnx.py`'nin `--checkpoint` yolu ise yalnizca
+`--profile` verilmediginde (varsayilan `medium` + `h1/h2`) test ediliyordu.
+
+Dogrulama: `test_export_onnx_checkpoint_uses_profile_hidden_widths` (ilk
+`net.0.weight` ilk boyutu `[hidden0, 221]` olmali) ve
+`test_export_onnx_checkpoint_drops_rank_head`. Toplam Python paketi
+**1800 test** (onceki 1798), genel toplam **2285**.

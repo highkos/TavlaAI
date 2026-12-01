@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **100** | ~18 s | ✅ 100/100 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **88** | ~5 s | ✅ 88/88 |
-| Python | `ml/tests` | **1798** | ~10 dk | ✅ 1798/1798 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2283** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **1800** | ~10 dk | ✅ 1800/1800 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2285** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -6168,3 +6168,32 @@ gurultulu. F8-12 (deger kafasi hedefi) tam olarak bu kapiyi acmak icin var.
 `test_cube_er.py` **41 test** gecti. `cube_net.py measure` CLI'deki
 `_Wrapper.parameters` hatasi da duzeltildi. Artefaktlar:
 `ml/artifacts/cube_td.json`, `ml/artifacts/cube_td_report.md`.
+
+## 61. F8-10 (hazirlik) — `export_onnx --checkpoint --profile` girdi boyutu hatasi
+
+F8-10 pilot zinciri (8 pozisyon, 2 shard) kurulurken `export_onnx.py
+--checkpoint ... --profile large` **her zaman** basarisiz oldu:
+
+```
+size mismatch for backbone.net.0.weight: copying a param with shape
+torch.Size([512, 221]) from checkpoint, the shape in current model is
+torch.Size([512, 512]).
+```
+
+`BackgammonNetV2.__init__` imzasi `(in_dim, *hidden)`; `CAPACITY_PROFILES`
+listesi yalnizca **gizli** genislikleri verir. Eski kod
+`BackgammonNetV2(*CAPACITY_PROFILES[args.profile])` diyerek `in_dim` yerine ilk
+gizli genisligi geciriyordu. Duzeltme:
+`BackgammonNetV2(VECTOR_SIZE, *CAPACITY_PROFILES[args.profile])`. Ayrica
+`rank_head.*` anahtarlari yuklemeden once ayiklanir (ONNX sozlesmesi iki cikti;
+`capacity_train.export_profile` zaten boyle yapiyordu).
+
+Hata fark edilmemisti cunku `capacity_train.export_profile` `build_model(...)`
+kullaniyor; `export_onnx.py`'nin `--checkpoint` yolu ise yalnizca
+`--profile` verilmediginde (varsayilan `medium` + `h1/h2`) test ediliyordu.
+
+Dogrulama: `test_export_onnx_checkpoint_uses_profile_hidden_widths` (ilk
+`net.0.weight` boyutu `[hidden0, 221]`) ve
+`test_export_onnx_checkpoint_drops_rank_head`. `test_capacity_profiles.py` +
+`test_export_parity.py` **63 test** gecti. Toplam **1800 test**, genel toplam
+**2285**.

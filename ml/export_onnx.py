@@ -246,7 +246,9 @@ def main(argv: list[str] | None = None) -> int:
     version = args.output_version
     if args.checkpoint:
         if version >= 2:
-            model = BackgammonNetV2(*CAPACITY_PROFILES[args.profile])
+            # ``BackgammonNetV2`` imzasi ``(in_dim, *hidden)``; profil listesi
+            # yalnizca gizli katmanlari verir, girdi boyutu ayrica gecirilmelidir.
+            model = BackgammonNetV2(VECTOR_SIZE, *CAPACITY_PROFILES[args.profile])
         else:
             model = BackgammonNet(h1=args.h1, h2=args.h2)
         state = torch.load(args.checkpoint, map_location="cpu")
@@ -254,6 +256,8 @@ def main(argv: list[str] | None = None) -> int:
         # olarak sarar; duz state_dict de kabul edilir.
         if isinstance(state, dict) and "model" in state:
             state = state["model"]
+        # Siralama kafasi yalnizca egitimde kullanilir; ONNX sozlesmesi iki cikti.
+        state = {k: v for k, v in state.items() if not k.startswith("rank_head.")}
         model.load_state_dict(state)
         model.eval()
     else:
