@@ -1,0 +1,92 @@
+{
+  "id": "F8-12",
+  "title": "Deger kafasi hedefi: kalibre 3T vs gnubg 2-ply",
+  "writtenBefore": "measurement",
+  "question": "Deger kafasini gnubg 2-ply equity'si yerine **kalibre edilmis 3T** kesik rollout degeriyle egitmek deger ER'ini dusurur mu?",
+  "background": {
+    "f810": "3T hedefi politika listesinde kabul edildi (search1 ER 0.01991 -> 0.01687).",
+    "f812Discovery": "Ham 3T degeri gnubg 2-ply'ye gore sistematik olarak ~0.236 DUSUK. Sebep: deger kafasi afterstate'ler uzerinde egitilir (vektoru veren oyuncu sirada degildir), rollout yapragi ise onu 'sirada olan oyuncu' icin kullanir. Ply-parite sapmasi. Politika softmax'inda sabit ofset sadelestigi icin F8-10 etkilenmedi; deger hedefinde etkiler.",
+    "calibration": "cand_equity ~ alpha * cand_3t + beta; 8k veri kumesinde alpha=0.99782, beta=0.23588, rmse=0.1058."
+  },
+  "arms": {
+    "arm_v_gnubg": {
+      "valueTarget": "gnubg",
+      "targetSource": "3t"
+    },
+    "arm_v_3tcal": {
+      "valueTarget": "3t-cal",
+      "targetSource": "3t"
+    }
+  },
+  "heldConstant": [
+    "veri kumesi: ml/runs/f810_8k/policy_8k.npz (8000 pozisyon)",
+    "baslangic: ml/runs/capacity_rd/large/seed0/checkpoint.pt (initMode=checkpoint)",
+    "profil: large (221-512-512-512)",
+    "steps 5000, batch 64, lr 1e-3, distWeight 0.5, valueWeight 0.5, policyTemperature 0.1",
+    "targetSource=3t (F8-10 kabul edilen politika hedefi) -- tek degisken valueTarget"
+  ],
+  "primaryEndpoint": {
+    "path": "value",
+    "corpus": "ml/artifacts/reference_corpus_v2.json",
+    "limit": 1000,
+    "referee": "gnubg 2-ply equity",
+    "statistic": "mean ER (equity loss per decision)"
+  },
+  "guardEndpoints": [
+    "policy",
+    "search1"
+  ],
+  "decisionRule": {
+    "test": "paired bootstrap over cases",
+    "resamples": 10000,
+    "seed": 20261212,
+    "confidence": 0.95,
+    "accept": "CI(gnubg - 3t-cal) sifiri disliyor VE ortalama fark > 0 (3t-cal daha iyi)",
+    "reject": "aksi halde",
+    "guard": "policy veya search1'de 3t-cal anlamli sekilde kotulesirse verdict 'rejected-guard' olur",
+    "primary": "value ER"
+  },
+  "notes": [
+    "Tohum secimi ER'ye bakmadan yapildi (seed=0, F8-10 ile ayni).",
+    "Olcum seri kosulur: es zamanli iki gnubg olcumu 120 s'de zaman asimina ugruyor.",
+    "m=0.1115 esdegerlik marji bu kosuda kullanilmaz; F8-12 bir iyilestirme testidir, esdegerlik degil."
+  ],
+  "tempoDiscovery": {
+    "cause": "Deger agi afterstate uzerinde egitilir (vektorun oyuncusu sirada degil); rollout yapragi degeri sirada olan oyuncu icin sorar. HigginsNet antisimetrik oldugu icin bakis acisi cevirmek duzeltmez.",
+    "formula": "tempo = (mean(T2) - mean(T3)) / 2",
+    "tempo": 0.3205,
+    "meanEven": -0.0068,
+    "meanOdd": -0.6478,
+    "samples": 1061,
+    "trials": 64,
+    "seed": 1,
+    "probe": [
+      {
+        "plies": 1,
+        "raw": -0.0487,
+        "corrected": 0.2718
+      },
+      {
+        "plies": 2,
+        "raw": 0.5006,
+        "corrected": 0.1801
+      },
+      {
+        "plies": 3,
+        "raw": 0.0607,
+        "corrected": 0.3812
+      },
+      {
+        "plies": 4,
+        "raw": 0.4568,
+        "corrected": 0.1363
+      },
+      {
+        "plies": 5,
+        "raw": 0.0618,
+        "corrected": 0.3823
+      }
+    ],
+    "residualNote": "Duzeltme parite salinimini yaklasik yariya indirir; kalan sabit ofseti 3t-cal afin kalibrasyonu kaldirir."
+  }
+}

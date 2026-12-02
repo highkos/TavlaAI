@@ -157,12 +157,22 @@ def _dice_list(roll: tuple[int, int]) -> list[int]:
     return [d1, d1, d1, d1] if d1 == d2 else [d1, d2]
 
 
-def _net_leaf(scorer: Any) -> LeafValue:
-    """Varsayilan yaprak degeri: agin deger kafasi (oyuncunun bakisindan)."""
+def _net_leaf(scorer: Any, tempo: float = 0.0) -> LeafValue:
+    """Varsayilan yaprak degeri: agin deger kafasi (oyuncunun bakisindan).
+
+    ``tempo`` (F8-12) **sira avantaji** duzeltmesidir. Deger kafasi
+    afterstate'ler uzerinde egitilir; orada vektoru veren oyuncu **sirada
+    degildir**. Yaprakta ise ag "sirada olan oyuncunun" degeri icin
+    sorgulanir; ag bu iki durumu ayirt edemez (HigginsNet antisimetrik
+    oldugu icin bakis cevirmek de ise yaramaz). Sonuc, tek/cift ply'e gore
+    isaret degistiren sistematik bir sapmadir: 3-ply deger gnubg 2-ply'den
+    ~0,22 dusuk cikar. ``tempo`` bu sapmayi kapatir; ``estimate_tempo`` ile
+    olculur.
+    """
 
     def leaf(board: Sequence[int], white_off: int, black_off: int, turn: int) -> float:
         vector = gnubg_er.vectorize(board, white_off, black_off, perspective=turn)
-        return float(scorer.values([vector])[0])
+        return float(scorer.values([vector])[0]) + float(tempo)
 
     return leaf
 
@@ -176,6 +186,7 @@ def play_sequence(
     sequence: Sequence[tuple[int, int]],
     *,
     leaf_value: LeafValue | None = None,
+    tempo: float = 0.0,
 ) -> tuple[float, bool]:
     """Tek zar dizisini oynar; ``(kok_bakisindan_deger, terminal_mi)``.
 
@@ -183,7 +194,7 @@ def play_sequence(
     kapali) sira atlanir. Yaprakta once kesin terminal degeri denenir; oyun
     bitmemisse ``leaf_value`` (varsayilan: agin deger kafasi) kullanilir.
     """
-    leaf = leaf_value or _net_leaf(scorer)
+    leaf = leaf_value or _net_leaf(scorer, tempo)
     cur_turn = int(turn)
     sign = 1.0
     cur_board = list(board)
@@ -232,6 +243,7 @@ def play_sequences_batched(
     sequences: Sequence[Sequence[tuple[int, int]]],
     *,
     leaf_value: LeafValue | None = None,
+    tempo: float = 0.0,
 ) -> list[tuple[float, bool]]:
     """``play_sequence`` ile **ayni** sonucu veren, ama skoreri partileyen surum.
 
@@ -322,7 +334,7 @@ def play_sequences_batched(
             ]
             leaf_scores = scorer.values(leaf_vectors)
             for i, score in zip(leaves, leaf_scores):
-                value[i] = sign[i] * float(score)
+                value[i] = sign[i] * (float(score) + float(tempo))
                 terminal[i] = False
         else:
             for i in leaves:
@@ -353,6 +365,11 @@ class RolloutConfig:
     #: birlestir (F8-09). Sonuc bit-bazinda aynidir; skorer cagri sayisi
     #: ``trials`` yerine ``plies`` olur. ``False`` iken dizi-dizi (eski) yol.
     batched: bool = True
+    #: Yaprak degerine eklenen **sira avantaji** duzeltmesi (F8-12). Deger
+    #: kafasi "sirada olmayan oyuncunun" degeriyle egitildigi icin yaprakta
+    #: sistematik bir ply-parite sapmasi olusur; ``estimate_tempo`` bunu
+    #: olcer. ``0.0`` eski (sapmali) davranistir.
+    tempo: float = 0.0
 
     def validate(self) -> None:
         if self.trials < 1:
@@ -373,6 +390,7 @@ class RolloutConfig:
             "antithetic": bool(self.antithetic),
             "workers": int(self.workers),
             "batched": bool(self.batched),
+            "tempo": round(float(self.tempo), 6),
         }
 
 
@@ -431,13 +449,27 @@ def sequence_values(
 
     if cfg.batched:
         pairs = play_sequences_batched(
-            scorer, board, turn, white_off, black_off, seqs, leaf_value=leaf_value
+            scorer,
+            board,
+            turn,
+            white_off,
+            black_off,
+            seqs,
+            leaf_value=leaf_value,
+            tempo=cfg.tempo,
         )
         return [p[0] for p in pairs]
 
     def run(seq: Sequence[tuple[int, int]]) -> float:
         return play_sequence(
-            scorer, board, turn, white_off, black_off, seq, leaf_value=leaf_value
+            scorer,
+            board,
+            turn,
+            white_off,
+            black_off,
+            seq,
+            leaf_value=leaf_value,
+            tempo=cfg.tempo,
         )[0]
 
     if cfg.workers > 1 and len(seqs) > 1:
@@ -486,7 +518,14 @@ def rollout_value(
     )
     if cfg.batched:
         pairs = play_sequences_batched(
-            scorer, board, turn, white_off, black_off, seqs, leaf_value=leaf_value
+            scorer,
+            board,
+            turn,
+            white_off,
+            black_off,
+            seqs,
+            leaf_value=leaf_value,
+            tempo=cfg.tempo,
         )
         return _summarize([p[0] for p in pairs], [p[1] for p in pairs], cfg)
 
@@ -520,7 +559,7 @@ def refine_candidates(
         stratify=cfg.stratify,
         antithetic=cfg.antithetic,
     )
-    leaf = leaf_value or _net_leaf(scorer)
+    leaf = leaf_value or _net_leaf(scorer, cfg.tempo)
     out: list[RolloutResult] = []
     for after in case["afterStates"]:
         if cfg.batched:
@@ -532,6 +571,7 @@ def refine_candidates(
                 int(after.get("blackOff", 0) or 0),
                 seqs,
                 leaf_value=leaf_value,
+                tempo=cfg.tempo,
             )
         else:
             pairs = [
@@ -550,6 +590,51 @@ def refine_candidates(
         summary.value = -summary.value
         out.append(summary)
     return out
+
+
+def estimate_tempo(
+    scorer: Any,
+    cases: Sequence[dict[str, Any]],
+    *,
+    trials: int = 64,
+    seed: int = DEFAULT_SEED,
+) -> dict[str, Any]:
+    """Yaprak **sira avantaji** sapmasini olcer (F8-12).
+
+    Ayni adaylar 2 ve 3 ply ile oynatilir. Yaprakta sirada olan oyuncu
+    ply-paritesine gore degistigi icin sapma isaret degistirir; farkin
+    yarisi dogrudan ``tempo`` kestirimidir::
+
+        tempo = (mean(T2) - mean(T3)) / 2
+
+    Donen sozluk ``tempo`` ile birlikte ham ortalamalari ve ornek sayisini
+    da verir (rapor icin).
+    """
+    if not cases:
+        raise RolloutError("tempo kestirimi icin vaka gerekli")
+    even: list[float] = []
+    odd: list[float] = []
+    for case in cases:
+        turn = int(case["turn"])
+        for after in case["afterStates"]:
+            w = int(after.get("whiteOff", 0) or 0)
+            k = int(after.get("blackOff", 0) or 0)
+            for plies, bucket in ((2, even), (3, odd)):
+                cfg = RolloutConfig(
+                    trials=int(trials), truncate_plies=plies, seed=int(seed)
+                )
+                res = rollout_value(scorer, after["board"], -turn, w, k, cfg)
+                bucket.append(-res.value)
+    mean_even = math.fsum(even) / len(even)
+    mean_odd = math.fsum(odd) / len(odd)
+    return {
+        "tempo": (mean_even - mean_odd) / 2.0,
+        "meanEven": mean_even,
+        "meanOdd": mean_odd,
+        "samples": len(even),
+        "trials": int(trials),
+        "seed": int(seed),
+    }
 
 
 # ----------------------------------------------------------------------

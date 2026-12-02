@@ -937,6 +937,93 @@ def resolve_target_source(dataset, target_source: str) -> str:
     return "3t" if dataset.target_column("3t") is not None else "gnubg"
 
 
+VALUE_TARGETS = ("auto", "gnubg", "3t", "3t-cal")
+
+
+def resolve_value_target(dataset, value_target: str) -> str:
+    """Deger kafasi hedefini cozer (F8-12).
+
+    ``"gnubg"``   -> ``dataset.y`` (en iyi hamlenin 2-ply equity'si, eski davranis).
+    ``"3t"``      -> en iyi hamlenin **ham** 3T kesik rollout degeri.
+    ``"3t-cal"``  -> ayni 3T degeri, gnubg olcegine **afin kalibre** edilmis.
+    ``"auto"``    -> ``"gnubg"``.
+
+    ``"auto"`` neden ``"3t"`` degil? F8-12 olcumu (``ml/artifacts/f812_*``)
+    ham 3T degerinin gnubg 2-ply'ye gore sistematik olarak ~0,22 **dusuk**
+    oldugunu gosterdi: deger kafasi afterstate'ler uzerinde egitildigi icin
+    "sirada olmayan oyuncunun" degerini ogrenir, rollout yapragi ise onu
+    "sirada olan oyuncu" icin kullanir (ply-parite sapmasi). Ham 3T'yi deger
+    hedefi yapmak bu sapmayi aga yazar; bu yuzden varsayilan gnubg'de kalir
+    ve kalibre edilmis kol ayri bir bayrakla olculur.
+    """
+    if value_target not in VALUE_TARGETS:
+        raise ValueError("value_target 'auto', 'gnubg', '3t' veya '3t-cal' olmali")
+    if value_target != "auto":
+        return value_target
+    return "gnubg"
+
+
+def calibrate_3t(dataset) -> dict[str, float]:
+    """``cand_3t`` -> ``cand_equity`` afin kalibrasyonunu kestirir (F8-12).
+
+    Ham 3T degeri hem kaymis hem de sikismis oldugu icin tek bir ofset
+    yetmez; ``ce ~ alpha * c3 + beta`` en kucuk kareler uydurmasi yapilir.
+    Donen sozluk ``alpha``/``beta``/``pairs``/``rmse`` icerir. Karsilastirilabilir
+    cift yoksa ``alpha=1, beta=0`` (kimlik) doner.
+    """
+    c3 = dataset.target_column("3t")
+    ce = dataset.target_column("gnubg")
+    if c3 is None or ce is None:
+        return {"alpha": 1.0, "beta": 0.0, "pairs": 0, "rmse": float("nan")}
+    x = np.asarray(c3, dtype=np.float64)
+    y = np.asarray(ce, dtype=np.float64)
+    ok = np.isfinite(x) & np.isfinite(y)
+    n = int(ok.sum())
+    if n < 2:
+        return {"alpha": 1.0, "beta": 0.0, "pairs": n, "rmse": float("nan")}
+    xv, yv = x[ok], y[ok]
+    var = float(xv.var())
+    if var <= 1e-12:
+        return {"alpha": 1.0, "beta": float(yv.mean() - xv.mean()), "pairs": n,
+                "rmse": float(np.sqrt(((yv - xv) ** 2).mean()))}
+    alpha = float(((xv - xv.mean()) * (yv - yv.mean())).mean() / var)
+    beta = float(yv.mean() - alpha * xv.mean())
+    resid = yv - (alpha * xv + beta)
+    return {
+        "alpha": alpha,
+        "beta": beta,
+        "pairs": n,
+        "rmse": float(np.sqrt((resid ** 2).mean())),
+    }
+
+
+def _value_targets(dataset, value_target: str) -> "np.ndarray":
+    """``value_target`` icin pozisyon basina deger hedefi dondurur.
+
+    ``"3t"``/``"3t-cal"`` secildiginde ``cand_3t[best]`` kullanilir; ``nan``
+    olan pozisyonlarda ``dataset.y`` degerine duser (sessizce sifira cekmek
+    deger kafasini yanlis egitirdi).
+    """
+    base = np.asarray(dataset.y, dtype=np.float32)
+    if value_target not in ("3t", "3t-cal"):
+        return base
+    raw = dataset.target_column("3t")
+    if raw is None:
+        return base
+    offs = np.asarray(dataset.offsets, dtype=np.int64)
+    bests = np.asarray(dataset.best, dtype=np.int64)
+    picked = np.asarray(raw, dtype=np.float32)[offs[:-1] + bests]
+    if value_target == "3t-cal":
+        cal = calibrate_3t(dataset)
+        picked = (cal["alpha"] * picked.astype(np.float64) + cal["beta"]).astype(
+            np.float32
+        )
+    out = base.copy()
+    ok = np.isfinite(picked)
+    out[ok] = picked[ok]
+    return out
+
+
 def train_policy_head(
     model,
     dataset: PolicyDataset,
@@ -957,6 +1044,7 @@ def train_policy_head(
     lr_final_ratio: float = 0.1,
     policy_temperature: float = 0.0,
     target_source: str = "auto",
+    value_target: str = "auto",
     progress: Callable[[int, int, float], None] | None = None,
     checkpoint: Path | None = None,
     checkpoint_every: int = 0,
@@ -1000,6 +1088,13 @@ def train_policy_head(
     equity'sinden daha az gurultulu oldugu icin deger kafasinin ogrenme
     sinyalini guclendirir; politika top-1 etiketi degismez (o hala
     gnubg'nin en iyi hamlesidir).
+
+    ``value_target`` **deger kafasinin** hedefini secer (F8-12): ``"gnubg"``
+    -> ``dataset.y`` (2-ply hint equity'si, eski davranis), ``"3t"`` -> en iyi
+    hamlenin **ham** 3T kesik rollout degeri (``cand_3t[best]``), ``"3t-cal"``
+    -> ayni deger gnubg olcegine afin kalibre edilmis, ``"auto"`` (varsayilan)
+    -> ``"gnubg"``. Ham 3T degeri gnubg 2-ply'ye gore ~0,22 dusuktur (yaprak
+    sira-avantaji sapmasi); bu yuzden varsayilan gnubg'de kalir.
     """
     import torch  # noqa: PLC0415
     import torch.nn.functional as F  # noqa: PLC0415
@@ -1023,6 +1118,7 @@ def train_policy_head(
     if policy_temperature < 0:
         raise ValueError("policy_temperature >= 0 olmali")
     target_source = resolve_target_source(dataset, target_source)
+    value_target = resolve_value_target(dataset, value_target)
     if policy_temperature > 0 and dataset.target_column(target_source) is None:
         raise ValueError(
             "policy_temperature > 0 icin veri kumesinde aday basina hedef "
@@ -1052,7 +1148,7 @@ def train_policy_head(
     n_train = int(train_idx.size)
 
     bt = torch.from_numpy(np.asarray(dataset.best, dtype=np.int64))
-    yt = torch.from_numpy(np.asarray(dataset.y, dtype=np.float32))
+    yt = torch.from_numpy(_value_targets(dataset, value_target))
     dt = (
         torch.from_numpy(np.asarray(dataset.dist, dtype=np.float32))
         if dist_weight > 0
@@ -1319,6 +1415,10 @@ def train_policy_head(
         "lrFinalRatio": float(lr_final_ratio),
         "policyTemperature": float(policy_temperature),
         "targetSource": target_source,
+        "valueTarget": value_target,
+        "valueCalibration": (
+            calibrate_3t(dataset) if value_target == "3t-cal" else None
+        ),
         "maskedCandidateRate": dataset.masked_candidate_rate(),
         "hasDist": bool(dataset.has_dist()),
         "firstLoss": history[0] if history else None,
@@ -2387,6 +2487,17 @@ def build_parser() -> argparse.ArgumentParser:
             "'3t' = 3T kesik rollout degeri; 'gnubg' = 2-ply hint equity'si"
         ),
     )
+    tp.add_argument(
+        "--value-target",
+        default="auto",
+        choices=["auto", "gnubg", "3t", "3t-cal"],
+        help=(
+            "deger kafasi hedefi (F8-12): 'auto' (varsayilan) = 'gnubg'; "
+            "'gnubg' = 2-ply hint equity'si (eski davranis); '3t' = en iyi "
+            "hamlenin HAM 3T kesik rollout degeri (ply-parite sapmasi icerir); "
+            "'3t-cal' = ayni 3T degeri gnubg olcegine afin kalibre edilmis"
+        ),
+    )
     tp.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
     tp.add_argument("--seed", type=int, default=0)
     tp.add_argument("--json", type=Path, default=None)
@@ -2915,6 +3026,7 @@ def _cmd_train_policy(args: argparse.Namespace) -> int:
         lr_final_ratio=float(getattr(args, "lr_final_ratio", 0.1) or 0.1),
         policy_temperature=policy_temperature,
         target_source=str(getattr(args, "target_source", "auto") or "auto"),
+        value_target=str(getattr(args, "value_target", "auto") or "auto"),
         progress=progress,
     )
     report["profile"] = profile

@@ -1,0 +1,44 @@
+{
+  "id": "F8-12",
+  "armA": "runs\\f812\\arm_v_gnubg.er.json",
+  "armB": "runs\\f812\\arm_v_3tcal.er.json",
+  "resamples": 10000,
+  "seed": 20261212,
+  "confidence": 0.95,
+  "primary": "value",
+  "paths": {
+    "policy": {
+      "meanA": 0.016798,
+      "meanB": 0.016436999999999997,
+      "diff": 0.000361,
+      "ciLow": -0.0008650249999999998,
+      "ciHigh": 0.0015960249999999996,
+      "significant": false,
+      "favoursB": true,
+      "n": 1000
+    },
+    "value": {
+      "meanA": 0.02527,
+      "meanB": 0.021851,
+      "diff": 0.003419,
+      "ciLow": 0.0007239750000000001,
+      "ciHigh": 0.006603024999999999,
+      "significant": true,
+      "favoursB": true,
+      "n": 1000
+    },
+    "search1": {
+      "meanA": 0.016867999999999998,
+      "meanB": 0.016637,
+      "diff": 0.00023100000000000003,
+      "ciLow": -0.0016490250000000001,
+      "ciHigh": 0.002109025,
+      "significant": false,
+      "favoursB": true,
+      "n": 1000
+    }
+  },
+  "guardViolations": [],
+  "verdict": "3t-cal-accepted",
+  "caseCount": 1000
+}

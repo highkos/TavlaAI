@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     1804/1804  (3 yavaş/koşullu test atlanır)
+ml/tests                     1824/1824  (3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   100/100
 Backgammon.UI.Tests           88/88
 ```
 
-Toplam **2289**.
+Toplam **2309**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -4066,3 +4066,35 @@ ER'ini 0.01991 → 0.01687'ye düşürdüğünü gösterdi (fark +0.00304, %95 G
 [+0.00088; +0.00522]); `policy` ve `value` anlamlı kötüleşmedi. Ayrıntı:
 `ASSUMPTIONS.md` F8-10, `PHASES.md` §62,
 `ml/artifacts/f810_3t_target_report.md`.
+
+## 68. Deger hedefi çözümlemesi ve tempo düzeltmesi (F8-12)
+
+`gnubg_distill` içinde değer kafasının hedefi artık dört değer alır:
+`"auto"` (varsayılan), `"gnubg"`, `"3t"`, `"3t-cal"`.
+
+- `resolve_value_target(dataset, value_target)` — `"auto"` **`"gnubg"`** çözer.
+  Bu, `resolve_target_source`'un `"auto"` davranışından **bilinçli olarak
+  farklıdır**: ham 3T değeri ply-parite yanlılığı taşıdığı için sessizce
+  kullanılmamalıdır; `"3t-cal"` açık seçimle istenir.
+- `calibrate_3t(dataset)` — `cand_equity ≈ alpha * cand_3t + beta` afin
+  eşlemesini en küçük karelerle kestirir; eşleşmiş çift yoksa birim döner.
+- `_value_targets(dataset, value_target)` — `yt` vektörünü üretir; `nan`
+  hedefler `gnubg` sütunundan tamamlanır.
+
+`rollout_refine` tarafında `_net_leaf(scorer, tempo)` yaprak değerine sabit
+bir `tempo` ekler; `RolloutConfig.tempo` alanı `play_sequence`,
+`play_sequences_batched`, `sequence_values`, `rollout_value` ve
+`refine_candidates` boyunca taşınır. `estimate_tempo(scorer, cases, trials,
+seed)` yaprak **sıra avantajı** sapmasını ölçer:
+`tempo = (mean(T2) − mean(T3)) / 2`.
+
+Gerekçe: değer ağı **afterstate** üzerinde eğitilir (vektörün oyuncusu sırada
+değildir), rollout yaprağı ise değeri **sırada olan** oyuncu için sorar.
+HigginsNet antisimetrik olduğu için bakış açısını çevirmek bunu düzeltmez;
+sonuç `truncate_plies` ile salınan bir yanlılıktır (ölçülen tempo
+0.3205). Düzeltme salınımı yaklaşık yarıya indirir, kalan sabit ofseti
+`3t-cal` kaldırır (alpha 0.99782, beta 0.23588).
+
+F8-12 ölçümü (n=1000, eşleşmiş bootstrap): karar **`3t-cal-accepted`** — value eslesmis fark GA sifiri disliyor ve 3t-cal lehine; policy/search1 koruma kosulu saglandi
+Ayrıntı: `ASSUMPTIONS.md` F8-12, `PHASES.md` §63,
+`ml/artifacts/f812_value_target_report.md`.

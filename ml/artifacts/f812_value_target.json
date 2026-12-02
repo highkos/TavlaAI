@@ -1,0 +1,185 @@
+{
+  "phase": "F8-12",
+  "question": "Deger kafasinin hedefi gnubg 2-ply equity yerine tempo-duzeltmeli 3T rollout equity'si (3t-cal) olursa olculen ER duser mu?",
+  "dataset": {
+    "path": "ml/runs/f810_8k/policy_8k.npz",
+    "positions": 8000,
+    "candidates": 179173,
+    "maskedCandidateRate": 0.6291293889146244
+  },
+  "measurement": {
+    "corpus": "ml/artifacts/reference_corpus_v2.json",
+    "caseCount": 1000,
+    "referee": {
+      "command": "eval",
+      "column": "2",
+      "plies": 2,
+      "prob": "equity"
+    }
+  },
+  "training": {
+    "arm_v_gnubg": {
+      "finalLoss": 0.02750871703028679,
+      "steps": 5000,
+      "top1": 0.76525,
+      "valueMse": 0.005108773639425635,
+      "valueTarget": "gnubg",
+      "targetSource": "3t",
+      "valueCalibration": null
+    },
+    "arm_v_3tcal": {
+      "finalLoss": 0.02928435429930687,
+      "steps": 5000,
+      "top1": 0.7635,
+      "valueMse": 0.005097910014912486,
+      "valueTarget": "3t-cal",
+      "targetSource": "3t",
+      "valueCalibration": {
+        "alpha": 0.9978197090559355,
+        "beta": 0.23588471979426495,
+        "pairs": 66450,
+        "rmse": 0.10580489631549263
+      }
+    }
+  },
+  "controlReuse": {
+    "note": "arm_v_gnubg agirliklari F8-10 arm_3t ile bit-bit ayni (max |dw| = 0.0); olcum runs/f810_8k/arm_3t.er.json'dan yeniden kullanildi.",
+    "maxAbsWeightDiff": 0.0,
+    "sourceEr": "ml/runs/f810_8k/arm_3t.er.json"
+  },
+  "tempoDiscovery": {
+    "cause": "Deger agi afterstate uzerinde egitilir (vektorun oyuncusu sirada degil); rollout yapragi degeri sirada olan oyuncu icin sorar. HigginsNet antisimetrik oldugu icin bakis acisi cevirmek duzeltmez.",
+    "formula": "tempo = (mean(T2) - mean(T3)) / 2",
+    "tempo": 0.3205,
+    "meanEven": -0.0068,
+    "meanOdd": -0.6478,
+    "samples": 1061,
+    "trials": 64,
+    "seed": 1,
+    "probe": [
+      {
+        "plies": 1,
+        "raw": -0.0487,
+        "corrected": 0.2718
+      },
+      {
+        "plies": 2,
+        "raw": 0.5006,
+        "corrected": 0.1801
+      },
+      {
+        "plies": 3,
+        "raw": 0.0607,
+        "corrected": 0.3812
+      },
+      {
+        "plies": 4,
+        "raw": 0.4568,
+        "corrected": 0.1363
+      },
+      {
+        "plies": 5,
+        "raw": 0.0618,
+        "corrected": 0.3823
+      }
+    ],
+    "residualNote": "Duzeltme parite salinimini yaklasik yariya indirir; kalan sabit ofseti 3t-cal afin kalibrasyonu kaldirir."
+  },
+  "paths": {
+    "policy": {
+      "gnubg": {
+        "mean": 0.016798,
+        "se": 0.001452,
+        "ciLow": 0.014092,
+        "ciHigh": 0.019761,
+        "exactMatchRate": 0.624
+      },
+      "3tcal": {
+        "mean": 0.016437,
+        "se": 0.001414,
+        "ciLow": 0.013788,
+        "ciHigh": 0.019331,
+        "exactMatchRate": 0.628
+      },
+      "paired": {
+        "meanControl": 0.016798,
+        "meanTreatment": 0.016436999999999997,
+        "meanDiff": 0.000361,
+        "ciLowDiff": -0.0008650249999999998,
+        "ciHighDiff": 0.0015960249999999996,
+        "excludesZero": false,
+        "n": 1000,
+        "resamples": 10000,
+        "seed": 20261212
+      }
+    },
+    "value": {
+      "gnubg": {
+        "mean": 0.02527,
+        "se": 0.002559,
+        "ciLow": 0.020522,
+        "ciHigh": 0.030528,
+        "exactMatchRate": 0.598
+      },
+      "3tcal": {
+        "mean": 0.021851,
+        "se": 0.002279,
+        "ciLow": 0.017648,
+        "ciHigh": 0.02653,
+        "exactMatchRate": 0.619
+      },
+      "paired": {
+        "meanControl": 0.02527,
+        "meanTreatment": 0.021851,
+        "meanDiff": 0.003419,
+        "ciLowDiff": 0.0007239750000000001,
+        "ciHighDiff": 0.006603024999999999,
+        "excludesZero": true,
+        "n": 1000,
+        "resamples": 10000,
+        "seed": 20261212
+      }
+    },
+    "search1": {
+      "gnubg": {
+        "mean": 0.016868,
+        "se": 0.001569,
+        "ciLow": 0.013963,
+        "ciHigh": 0.020127,
+        "exactMatchRate": 0.647
+      },
+      "3tcal": {
+        "mean": 0.016637,
+        "se": 0.001564,
+        "ciLow": 0.013732,
+        "ciHigh": 0.019879,
+        "exactMatchRate": 0.653
+      },
+      "paired": {
+        "meanControl": 0.016867999999999998,
+        "meanTreatment": 0.016637,
+        "meanDiff": 0.00023100000000000003,
+        "ciLowDiff": -0.0016490250000000001,
+        "ciHighDiff": 0.002109025,
+        "excludesZero": false,
+        "n": 1000,
+        "resamples": 10000,
+        "seed": 20261212
+      }
+    }
+  },
+  "guardOk": true,
+  "guardViolations": [],
+  "preregistration": {
+    "test": "paired bootstrap over cases",
+    "resamples": 10000,
+    "seed": 20261212,
+    "confidence": 0.95,
+    "accept": "CI(gnubg - 3t-cal) sifiri disliyor VE ortalama fark > 0 (3t-cal daha iyi)",
+    "reject": "aksi halde",
+    "guard": "policy veya search1'de 3t-cal anlamli sekilde kotulesirse verdict 'rejected-guard' olur",
+    "primary": "value ER"
+  },
+  "verdict": "3t-cal-accepted",
+  "verdictReason": "value eslesmis fark GA sifiri disliyor ve 3t-cal lehine; policy/search1 koruma kosulu saglandi"
+}

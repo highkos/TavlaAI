@@ -442,3 +442,152 @@ def test_f810_target_source_changes_training_loss() -> None:
     assert gnubg["targetSource"] == "gnubg"
     assert t3["targetSource"] == "3t"
     assert t3["trainCe"] != pytest.approx(gnubg["trainCe"], abs=1e-6)
+
+# ----------------------------------------------------------------------
+# F8-12: deger kafasi hedefi (value_target)
+# ----------------------------------------------------------------------
+
+
+def test_f812_cli_train_policy_defaults_to_auto_value_target() -> None:
+    """F8-12: deger kafasi hedefi de 'auto' (3T varsa 3T)."""
+    args = gd.build_parser().parse_args(
+        ["train-policy", "--data", "d.npz", "--ckpt", "c.pt", "--out", "o.pt"]
+    )
+    assert args.value_target == "auto"
+
+
+def test_f812_cli_train_policy_accepts_explicit_value_target() -> None:
+    args = gd.build_parser().parse_args(
+        [
+            "train-policy",
+            "--data",
+            "d.npz",
+            "--ckpt",
+            "c.pt",
+            "--out",
+            "o.pt",
+            "--value-target",
+            "gnubg",
+        ]
+    )
+    assert args.value_target == "gnubg"
+
+
+def test_f812_train_policy_head_defaults_to_auto_value_target() -> None:
+    import inspect
+
+    sig = inspect.signature(gd.train_policy_head)
+    assert sig.parameters["value_target"].default == "auto"
+
+
+def test_f812_resolve_value_target_auto_stays_gnubg() -> None:
+    """F8-12: ham 3T degeri ply-parite sapmasi tasir; 'auto' gnubg'de kalir."""
+    ds = gd.build_policy_dataset([_position(), _position()])
+    assert gd.resolve_value_target(ds, "auto") == "gnubg"
+    assert gd.resolve_value_target(ds, "gnubg") == "gnubg"
+    assert gd.resolve_value_target(ds, "3t") == "3t"
+    assert gd.resolve_value_target(ds, "3t-cal") == "3t-cal"
+
+
+def test_f812_resolve_value_target_auto_without_3t() -> None:
+    ds = gd.build_policy_dataset([_position(with_3t=False)])
+    assert gd.resolve_value_target(ds, "auto") == "gnubg"
+
+
+def test_f812_resolve_value_target_rejects_unknown() -> None:
+    with pytest.raises(ValueError):
+        gd.resolve_value_target(gd.build_policy_dataset([]), "rollout")
+
+
+def test_f812_value_targets_picks_best_candidate_3t() -> None:
+    """``3t`` hedefi en iyi hamlenin 3T degerini alir, pozisyonun ilk adayini degil."""
+    pos = _position(n=3)
+    pos.best_index = 1
+    pos.candidate_3t = [0.31, 0.12, -0.18]
+    ds = gd.build_policy_dataset([pos, pos])
+    got = gd._value_targets(ds, "3t")
+    assert got.tolist() == pytest.approx([0.12, 0.12])
+
+
+def test_f812_value_targets_falls_back_on_nan() -> None:
+    """3T degeri olmayan pozisyon ``dataset.y`` degerine duser (sifira degil)."""
+    pos = _position(n=3)
+    pos.candidate_3t = [float("nan"), 0.12, -0.18]
+    ds = gd.build_policy_dataset([pos])
+    got = gd._value_targets(ds, "3t")
+    assert got.tolist() == pytest.approx([0.25])
+
+
+def test_f812_value_targets_gnubg_is_dataset_y() -> None:
+    ds = gd.build_policy_dataset([_position(), _position()])
+    assert gd._value_targets(ds, "gnubg").tolist() == pytest.approx([0.25, 0.25])
+
+
+def test_f812_calibrate_3t_recovers_affine_map() -> None:
+    """``cand_equity = 1.0 * cand_3t + 0.25`` -> kalibrasyon bunu bulmali."""
+    pos = _position(n=3)
+    pos.candidate_3t = [-0.75, -0.15, 0.05]
+    pos.candidate_equities = [-0.50, 0.10, 0.30]
+    ds = gd.build_policy_dataset([pos, pos])
+    cal = gd.calibrate_3t(ds)
+    assert cal["alpha"] == pytest.approx(1.0, abs=1e-5)
+    assert cal["beta"] == pytest.approx(0.25, abs=1e-5)
+    assert cal["pairs"] == 6
+
+
+def test_f812_calibrate_3t_identity_without_pairs() -> None:
+    ds = gd.build_policy_dataset([_position(with_equity=False)])
+    cal = gd.calibrate_3t(ds)
+    assert cal["alpha"] == 1.0
+    assert cal["beta"] == 0.0
+    assert cal["pairs"] == 0
+
+
+def test_f812_value_targets_3t_cal_applies_calibration() -> None:
+    pos = _position(n=3)
+    pos.best_index = 0
+    pos.candidate_3t = [-0.75, -0.15, 0.05]
+    pos.candidate_equities = [-0.50, 0.10, 0.30]
+    ds = gd.build_policy_dataset([pos, pos])
+    got = gd._value_targets(ds, "3t-cal")
+    assert got.tolist() == pytest.approx([-0.50, -0.50], abs=1e-5)
+
+
+def test_f812_value_target_changes_training_loss() -> None:
+    """``value_target`` gercekten deger kaybini degistiriyor (sessiz regresyon kilidi)."""
+    pytest.importorskip("torch")
+    from model import build_model
+
+    positions = []
+    for _ in range(4):
+        item = _position(n=3)
+        item.best_equity = 0.25
+        item.candidate_3t = [-0.60, 0.10, 0.30]
+        positions.append(item)
+    ds = gd.build_policy_dataset(positions, meta={"kind": "policy"})
+
+    model = build_model(221, 32, 16, seed=0, output_version=2, profile="small")
+    gnubg = gd.train_policy_head(
+        model,
+        ds,
+        steps=1,
+        lr=0.0,
+        batch=4,
+        seed=0,
+        policy_temperature=0.1,
+        value_target="gnubg",
+    )
+    t3 = gd.train_policy_head(
+        model,
+        ds,
+        steps=1,
+        lr=0.0,
+        batch=4,
+        seed=0,
+        policy_temperature=0.1,
+        value_target="3t",
+    )
+    assert gnubg["valueTarget"] == "gnubg"
+    assert t3["valueTarget"] == "3t"
+    assert t3["trainValueMse"] != pytest.approx(gnubg["trainValueMse"], abs=1e-6)
+

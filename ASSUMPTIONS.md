@@ -8151,3 +8151,85 @@ yapar ve `train_policy_head` ile `select_policy_temperature` ayni yolu kullanir.
 **Artefaktlar.** `ml/artifacts/f810_preregistration.json`,
 `f810_paired.json`, `f810_3t_target.json`, `f810_3t_target_report.md`.
 Toplam Python paketi **1804 test** (onceki 1800), genel toplam **2289**.
+
+## F8-12 — Deger kafasi hedefi: tempo yanliligi ve kalibre 3T (3t-cal-accepted)
+
+**Soru.** Deger kafasinin hedefi gnubg 2-ply equity yerine tempo-duzeltmeli
+3T rollout equity'si (`3t-cal`) olursa olculen ER duser mi?
+
+**Uygulama sirasinda bulunan kusur (bu bolumun asil bulgusu).** F8-12 ilk
+haliyle "3T equity'sini deger hedefi yap" idi. Uygulamada 3T hedefinin gnubg
+2-ply'ye gore **sistematik olarak ~0.24 DUSUK** oldugu olculdu (8000
+pozisyonun 66450 eslesmis aday cifti, fark ortalamasi -0.2362, std 0.1058;
+p5 -0.405, p50 -0.221, p95 -0.055 — yani **sapma, gurultu degil**).
+
+Kok neden **ply-parite (tempo) yanliligi**: deger agi **afterstate** uzerinde
+egitilir (vektorun oyuncusu sirada degildir), rollout yapragi ise degeri
+**sirada olan** oyuncu icin sorar. HigginsNet antisimetrik oldugu icin bakis
+acisini cevirmek bunu duzeltmez. Sonuc, ayni afterstate'te `truncate_plies`
+ile salinir:
+
+| derinlik | duzeltme oncesi | duzeltme sonrasi |
+|---|---|---|
+| T1 | -0.0487 | +0.2718 |
+| T2 | +0.5006 | +0.1801 |
+| T3 | +0.0607 | +0.3812 |
+| T4 | +0.4568 | +0.1363 |
+| T5 | +0.0618 | +0.3823 |
+
+`tempo = (mean(T2) - mean(T3)) / 2` olarak tanimlandi; `rollout_refine`
+yapragina eklendi. Olculen deger **0.3205** (1061 ornek, 64
+deneme, tohum 1). Duzeltme parite salinimini yaklasik yariya indirir;
+kalan sabit ofseti `3t-cal` afin kalibrasyonu kaldirir:
+`cand_equity ~ alpha * cand_3t + beta`, alpha **0.99782**, beta
+**0.23588**, 66450 cift, RMSE **0.10580**. Egim ~1.0 oldugu icin
+duzeltme pratikte sabit ofsettir — tempo teshisiyle tutarli.
+
+**Karar kurali olcumden ONCE sabitlendi** (`ml/artifacts/f812_preregistration.json`):
+birincil `value` ER; eslesmis bootstrap, 10000 yeniden ornekleme, tohum
+20261212, %95 GA; kabul = GA sifiri disliyor VE ortalama fark
+(gnubg - 3t-cal) > 0; koruma = `policy` ve `search1` anlamli kotulesmemeli.
+
+**Egitim.** Tek degisen parametre `--value-target`; `--target-source 3t`
+(F8-10 kabulu) sabit. `large` (221-512-512-512), 5000 adim, batch 64, lr 1e-3,
+`dist_weight` 0.5, `value_weight` 0.5, `policy_temperature` 0.1,
+`initMode=checkpoint`.
+
+| kol | deger hedefi | son kayip | top1 | deger MSE |
+|---|---|---|---|---|
+| `arm_v_gnubg` | gnubg 2-ply | 0.027509 | 0.7652 | 0.005109 |
+| `arm_v_3tcal` | 3t-cal | 0.029284 | 0.7635 | 0.005098 |
+
+`arm_v_gnubg` agirliklari F8-10 `arm_3t` ile **bit-bit ayni** (max |dw| = 0.0),
+bu yuzden kontrol olcumu `ml/runs/f810_8k/arm_3t.er.json`'dan yeniden
+kullanildi.
+
+**Olcum.** `ml/artifacts/reference_corpus_v2.json`, n=1000, hakem gnubg 2-ply
+equity, `--per-case --timeout 1800`, seri.
+
+| yol | gnubg hedefi | 3t-cal hedefi | fark (gnubg-3tcal) | %95 GA | anlamli |
+|---|---|---|---|---|---|
+| `policy` | 0.01680 | 0.01644 | +0.00036 | [-0.00087; +0.00160] | hayir |
+| `value` | 0.02527 | 0.02185 | +0.00342 | [+0.00072; +0.00660] | **evet** |
+| `search1` | 0.01687 | 0.01664 | +0.00023 | [-0.00165; +0.00211] | hayir |
+
+**Karar: `3t-cal-accepted`** — value eslesmis fark GA sifiri disliyor ve 3t-cal lehine; policy/search1 koruma kosulu saglandi
+
+**Sinirlar (kayitta).**
+1. Kalibrasyon **ornek-ici**: alpha/beta ayni 8000 pozisyonun ciftlerinden
+   kestirildi; yeni veri kumesinde yeniden kestirilmelidir.
+2. `tempo` **tek skaler**; ply-parite yanliligi faz/oyun evresine gore
+   degisebilir. Faz bazli tempo (bar/contact/race) sonraki iyilestirmedir.
+3. 3T hedefi ayni deger agindan uretiliyor — kendine referans; bu kosu deger
+   aginin tavanini olcer.
+4. Etiket seyrekligi: `arm_v_gnubg` adaylarin %37.1'inde, `arm_v_3tcal`
+   %100'unde egitildi (F8-10 ile ayni asimetri).
+
+**Uygulama.** `--value-target` dort deger alir: `auto` (varsayilan), `gnubg`,
+`3t`, `3t-cal`. `auto` **`gnubg`** cozer — ham 3T hedefi parite yanliligi
+tasidigi icin sessizce kullanilmaz; `3t-cal` acik secimle istenir. Yeni
+`resolve_value_target`, `calibrate_3t`, `_value_targets` yardimcilari ve
+`rollout_refine.estimate_tempo` olcum araci kalicidir.
+
+**Artefaktlar.** `ml/artifacts/f812_preregistration.json`, `f812_paired.json`,
+`f812_value_target.json`, `f812_value_target_report.md`.

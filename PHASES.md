@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **100** | ~18 s | ✅ 100/100 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **88** | ~5 s | ✅ 88/88 |
-| Python | `ml/tests` | **1804** | ~10 dk | ✅ 1804/1804 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2289** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **1824** | ~10 dk | ✅ 1824/1824 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2309** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -6230,3 +6230,45 @@ bu yuzden F8-12 (deger kafasi hedefi) bir sonraki adim.
 Artefaktlar: `ml/artifacts/f810_preregistration.json`, `f810_paired.json`,
 `f810_3t_target.json`, `f810_3t_target_report.md`. Toplam **1804 test**,
 genel toplam **2289**.
+
+## 63. F8-12 — Deger kafasi hedefi: tempo yanliligi ve kalibre 3T (3t-cal-accepted)
+
+F8-12 uygulanirken 3T hedefinin gnubg 2-ply'ye gore sistematik olarak ~0.24
+dusuk oldugu bulundu. Kok neden **ply-parite (tempo) yanliligi**: deger agi
+afterstate uzerinde egitilir, rollout yapragi ise degeri sirada olan oyuncu
+icin sorar; HigginsNet antisimetrik oldugu icin bakis acisi cevirmek
+duzeltmez. `rollout_refine` yapragina `tempo` duzeltmesi
+(`tempo = (mean(T2) - mean(T3)) / 2`, olculen 0.3205) ve `gnubg_distill`e
+`3t-cal` afin kalibrasyonu (alpha 0.99782, beta 0.23588) eklendi.
+
+Karar kurali olcumden once sabitlendi (`ml/artifacts/f812_preregistration.json`):
+birincil `value` ER, eslesmis bootstrap (10000, tohum 20261212), koruma
+`policy`/`search1`.
+
+Egitim (tek degisen: `--value-target`, `--target-source 3t` sabit, `large`,
+5000 adim): `arm_v_gnubg` kayip 0.027509 / top1 0.7652; `arm_v_3tcal` kayip
+0.029284 / top1 0.7635. `arm_v_gnubg` agirliklari F8-10 `arm_3t` ile
+bit-bit ayni oldugu icin kontrol olcumu yeniden kullanildi.
+
+Olcum (n=1000, hakem gnubg 2-ply):
+
+| yol | gnubg hedefi | 3t-cal hedefi | fark | %95 GA | anlamli |
+|---|---|---|---|---|---|
+| `policy` | 0.01680 | 0.01644 | +0.00036 | [-0.00087; +0.00160] | hayir |
+| `value` | 0.02527 | 0.02185 | +0.00342 | [+0.00072; +0.00660] | **evet** |
+| `search1` | 0.01687 | 0.01664 | +0.00023 | [-0.00165; +0.00211] | hayir |
+
+**Karar: `3t-cal-accepted`** — value eslesmis fark GA sifiri disliyor ve 3t-cal lehine; policy/search1 koruma kosulu saglandi
+
+`--value-target` varsayilani `auto` kalir ve `auto` **`gnubg`** cozer: ham 3T
+hedefi parite yanliligi tasidigi icin sessizce kullanilmaz, `3t-cal` acik
+secimle istenir. `tempo` duzeltmesi ve `estimate_tempo` kalici oldugu icin
+`search3t` yolunun yaprak degerlendirmesi de artik parite yanliligi tasimaz.
+
+Sinirlar: kalibrasyon ornek-ici; `tempo` tek skaler (faz bazli degil); 3T
+hedefi kendine referans; etiket seyrekligi asimetrisi F8-10 ile ayni.
+
+Artefaktlar: `ml/artifacts/f812_preregistration.json`, `f812_paired.json`,
+`f812_value_target.json`, `f812_value_target_report.md`.
+
+Toplam **1824 test**, genel toplam **2309**.

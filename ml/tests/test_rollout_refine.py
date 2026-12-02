@@ -397,3 +397,92 @@ def test_f805_parser_accepts_both_subcommands() -> None:
 def test_f805_parser_requires_subcommand() -> None:
     with pytest.raises(SystemExit):
         rr.build_parser().parse_args([])
+
+# ----------------------------------------------------------------------
+# F8-12: yaprak sira-avantaji (tempo) duzeltmesi
+# ----------------------------------------------------------------------
+
+
+def test_f812_config_defaults_to_zero_tempo() -> None:
+    assert rr.RolloutConfig().tempo == 0.0
+
+
+def test_f812_config_to_dict_reports_tempo() -> None:
+    payload = rr.RolloutConfig(tempo=0.25).to_dict()
+    assert payload["tempo"] == pytest.approx(0.25)
+
+
+def test_f812_tempo_shifts_leaf_value_by_sign() -> None:
+    """``tempo`` yaprak degerine **kok bakisindan** eklenir.
+
+    Yaprakta sirada olan oyuncu ply-paritesine gore degistigi icin duzeltme
+    isaret cevrimiyle birlikte uygulanir: tek ply'de kok oyuncusu sirada
+    degildir (``-tempo``), cift ply'de siradadir (``+tempo``).
+    """
+    board, turn, wo, bo = _start()
+    scorer = _FakeScorer()
+    one = [(3, 1)]
+    two = [(3, 1), (2, 5)]
+    d1 = rr.play_sequence(scorer, board, turn, wo, bo, one, tempo=0.4)[0] - (
+        rr.play_sequence(scorer, board, turn, wo, bo, one)[0]
+    )
+    d2 = rr.play_sequence(scorer, board, turn, wo, bo, two, tempo=0.4)[0] - (
+        rr.play_sequence(scorer, board, turn, wo, bo, two)[0]
+    )
+    assert d1 == pytest.approx(-0.4, abs=1e-9)
+    assert d2 == pytest.approx(0.4, abs=1e-9)
+
+
+def test_f812_tempo_reaches_batched_path() -> None:
+    """Partili yol (varsayilan) da tempo'yu uygulamali; iki yol ayni kalmali."""
+    board, turn, wo, bo = _start()
+    seqs = [[(3, 1), (2, 5)], [(6, 6), (1, 2)]]
+    scorer = _FakeScorer()
+    batched = rr.play_sequences_batched(
+        scorer, board, turn, wo, bo, seqs, tempo=0.3
+    )
+    serial = [
+        rr.play_sequence(scorer, board, turn, wo, bo, seq, tempo=0.3) for seq in seqs
+    ]
+    for got, want in zip(batched, serial):
+        assert got[0] == pytest.approx(want[0], abs=1e-9)
+        assert got[1] == want[1]
+
+
+def test_f812_sequence_values_honours_config_tempo() -> None:
+    board, turn, wo, bo = _start()
+    seqs = [[(3, 1), (2, 5)]]
+    scorer = _FakeScorer()
+    plain = rr.sequence_values(
+        scorer, board, turn, wo, bo, rr.RolloutConfig(trials=1, truncate_plies=2, seed=1),
+        sequences=seqs,
+    )
+    shifted = rr.sequence_values(
+        scorer,
+        board,
+        turn,
+        wo,
+        bo,
+        rr.RolloutConfig(trials=1, truncate_plies=2, seed=1, tempo=0.5),
+        sequences=seqs,
+    )
+    assert shifted[0] - plain[0] == pytest.approx(0.5, abs=1e-9)
+
+
+def test_f812_estimate_tempo_requires_cases() -> None:
+    with pytest.raises(rr.RolloutError):
+        rr.estimate_tempo(_FakeScorer(), [])
+
+
+def test_f812_estimate_tempo_returns_parity_half_difference() -> None:
+    """``tempo = (mean(T2) - mean(T3)) / 2``; sozlesme raporlanan anahtarlarla kilitli."""
+    board, turn, wo, bo = _start()
+    case = {
+        "turn": turn,
+        "afterStates": [{"board": board, "whiteOff": wo, "blackOff": bo}],
+    }
+    est = rr.estimate_tempo(_FakeScorer(), [case], trials=2, seed=1)
+    assert set(est) == {"tempo", "meanEven", "meanOdd", "samples", "trials", "seed"}
+    assert est["samples"] == 1
+    assert est["tempo"] == pytest.approx((est["meanEven"] - est["meanOdd"]) / 2.0)
+
