@@ -1,0 +1,136 @@
+{
+  "dataset": {
+    "candidates": 179173,
+    "candidatesMean": 22.396625,
+    "labelingSeconds": 45386.6,
+    "maskedCandidateRate": 0.6291293889146244,
+    "path": "ml/runs/f810_8k/policy_8k.npz",
+    "positions": 8000
+  },
+  "guardOk": true,
+  "measurement": {
+    "caseCount": 1000,
+    "corpus": "ml/artifacts/reference_corpus_v2.json",
+    "referee": {
+      "column": "2",
+      "command": "eval",
+      "plies": 2,
+      "prob": "equity"
+    }
+  },
+  "paths": {
+    "policy": {
+      "3t": {
+        "ciHigh": 0.019761,
+        "ciLow": 0.014092,
+        "exactMatchRate": 0.624,
+        "mean": 0.016798,
+        "se": 0.001452
+      },
+      "gnubg": {
+        "ciHigh": 0.021842,
+        "ciLow": 0.014611,
+        "exactMatchRate": 0.61,
+        "mean": 0.017913,
+        "se": 0.001844
+      },
+      "paired": {
+        "ciHighDiff": 0.005118999999999999,
+        "ciLowDiff": -0.0024590500000000004,
+        "excludesZero": false,
+        "meanControl": 0.017913000000000002,
+        "meanDiff": 0.001115,
+        "meanTreatment": 0.016798,
+        "n": 1000,
+        "resamples": 10000,
+        "sdDiff": 0.060800875993044054,
+        "seDiff": 0.0019226925187147115,
+        "seed": 20261205
+      }
+    },
+    "search1": {
+      "3t": {
+        "ciHigh": 0.020127,
+        "ciLow": 0.013963,
+        "exactMatchRate": 0.647,
+        "mean": 0.016868,
+        "se": 0.001569
+      },
+      "gnubg": {
+        "ciHigh": 0.023356,
+        "ciLow": 0.016852,
+        "exactMatchRate": 0.625,
+        "mean": 0.019907,
+        "se": 0.001668
+      },
+      "paired": {
+        "ciHighDiff": 0.0052221499999999975,
+        "ciLowDiff": 0.000878925,
+        "excludesZero": true,
+        "meanControl": 0.019907,
+        "meanDiff": 0.0030389999999999996,
+        "meanTreatment": 0.016867999999999998,
+        "n": 1000,
+        "resamples": 10000,
+        "sdDiff": 0.03479201004487903,
+        "seDiff": 0.001100219961172748,
+        "seed": 20261205
+      }
+    },
+    "value": {
+      "3t": {
+        "ciHigh": 0.030528,
+        "ciLow": 0.020522,
+        "exactMatchRate": 0.598,
+        "mean": 0.02527,
+        "se": 0.002559
+      },
+      "gnubg": {
+        "ciHigh": 0.033942,
+        "ciLow": 0.023079,
+        "exactMatchRate": 0.567,
+        "mean": 0.02823,
+        "se": 0.002776
+      },
+      "paired": {
+        "ciHighDiff": 0.006334224999999997,
+        "ciLowDiff": -9.807500000000003e-05,
+        "excludesZero": false,
+        "meanControl": 0.02823,
+        "meanDiff": 0.00296,
+        "meanTreatment": 0.02527,
+        "n": 1000,
+        "resamples": 10000,
+        "sdDiff": 0.05194305035787252,
+        "seDiff": 0.0016425834774770143,
+        "seed": 20261205
+      }
+    }
+  },
+  "phase": "F8-10",
+  "preregistration": {
+    "accept3t": "GA sifiri disliyor VE ortalama fark (gnubg - 3t) > 0",
+    "guard": "policy ve value ER'leri 3T kolunda anlamli sekilde kotulesmemeli",
+    "note": "Kural olcumden once sabitlendi; sonuc goruldukten sonra degistirilmez.",
+    "primary": "search1 ER",
+    "reject3t": "GA sifiri iceriyor VEYA ortalama fark <= 0",
+    "test": "eslesmis bootstrap, 10000 yeniden ornekleme, tohum 20261205, %95 GA"
+  },
+  "question": "Politika kafasinin liste-bazli hedefi gnubg 2-ply equity yerine 3T rollout equity'si olursa olculen ER duser mu?",
+  "training": {
+    "arm_3t": {
+      "finalLoss": 0.02750871703028679,
+      "steps": 5000,
+      "top1": 0.76525,
+      "valueMse": 0.005108773639425635
+    },
+    "arm_gnubg": {
+      "finalLoss": 0.06700266897678375,
+      "steps": 5000,
+      "top1": 0.884625,
+      "valueMse": 0.012327148415148257
+    }
+  },
+  "verdict": "3t-accepted",
+  "verdictReason": "search1 eslesmis fark GA sifiri disliyor ve 3T lehine; policy/value kotulesmedi"
+}

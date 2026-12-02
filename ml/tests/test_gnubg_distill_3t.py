@@ -356,11 +356,41 @@ def test_f806_cli_train_policy_accepts_target_source() -> None:
     assert args.target_source == "3t"
 
 
-def test_f806_cli_train_policy_defaults_to_gnubg_target() -> None:
+def test_f810_cli_train_policy_defaults_to_auto_target() -> None:
+    """F8-10 karari: 3T hedefi daha iyi olctu; varsayilan 'auto' (3T varsa 3T)."""
     args = gd.build_parser().parse_args(
         ["train-policy", "--data", "d.npz", "--ckpt", "c.pt", "--out", "o.pt"]
     )
-    assert args.target_source == "gnubg"
+    assert args.target_source == "auto"
+
+
+def test_f810_train_policy_head_defaults_to_auto_target() -> None:
+    """Kutuphane varsayilani CLI ile ayni olmali (ayni uretim yolu)."""
+    import inspect
+
+    sig = inspect.signature(gd.train_policy_head)
+    assert sig.parameters["target_source"].default == "auto"
+    sig = inspect.signature(gd.select_policy_temperature)
+    assert sig.parameters["target_source"].default == "auto"
+
+
+def test_f810_resolve_target_source_prefers_3t_when_available() -> None:
+    ds = gd.build_policy_dataset([_position(), _position()])
+    assert gd.resolve_target_source(ds, "auto") == "3t"
+    assert gd.resolve_target_source(ds, "gnubg") == "gnubg"
+    assert gd.resolve_target_source(ds, "3t") == "3t"
+
+
+def test_f810_resolve_target_source_falls_back_to_gnubg() -> None:
+    ds = gd.build_policy_dataset([])
+    assert gd.resolve_target_source(ds, "auto") == "gnubg"
+
+
+def test_f810_resolve_target_source_rejects_unknown() -> None:
+    import pytest
+
+    with pytest.raises(ValueError):
+        gd.resolve_target_source(gd.build_policy_dataset([]), "cube")
 
 
 # ----------------------------------------------------------------------

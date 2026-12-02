@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **100** | ~18 s | ✅ 100/100 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **88** | ~5 s | ✅ 88/88 |
-| Python | `ml/tests` | **1800** | ~10 dk | ✅ 1800/1800 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2285** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **1804** | ~10 dk | ✅ 1804/1804 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2289** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -6197,3 +6197,36 @@ Dogrulama: `test_export_onnx_checkpoint_uses_profile_hidden_widths` (ilk
 `test_export_onnx_checkpoint_drops_rank_head`. `test_capacity_profiles.py` +
 `test_export_parity.py` **63 test** gecti. Toplam **1800 test**, genel toplam
 **2285**.
+
+## 62. F8-10 — 3T rollout'u egitim hedefi olarak kullanma (KABUL)
+
+Karar kurali olcumden once sabitlendi (`ml/artifacts/f810_preregistration.json`):
+birincil `search1` ER, eslesmis bootstrap (10000, tohum 20261205), kabul = GA
+sifiri disliyor VE fark (gnubg - 3t) > 0, koruma = policy/value anlamli
+kotulesmemeli.
+
+Veri: `ml/runs/f810_8k/policy_8k.npz` — 8000 pozisyon, 179173 aday, 8 shard,
+12.6 saat. `cand_3t` yogun, `cand_equity` %62.9 `nan`.
+
+Egitim (tek degisen: `--target-source`, `large` 221-512-512-512, 5000 adim):
+`arm_gnubg` kayip 0.067003 / top1 0.8846; `arm_3t` kayip 0.027509 / top1 0.7652.
+
+Olcum (n=1000, hakem gnubg 2-ply, iki kol sirali):
+
+| yol | gnubg hedefi | 3T hedefi | fark | %95 GA | anlamli |
+|---|---|---|---|---|---|
+| `policy` | 0.01791 | 0.01680 | +0.00112 | [-0.00246; +0.00512] | hayir |
+| `value` | 0.02823 | 0.02527 | +0.00296 | [-0.00010; +0.00633] | hayir |
+| `search1` | 0.01991 | 0.01687 | +0.00304 | [+0.00088; +0.00522] | **evet** |
+
+**Karar: `3t-accepted`.** `--target-source` varsayilani `auto` yapildi
+(`cand_3t` varsa `3t`, yoksa `gnubg`); yeni `resolve_target_source()` yardimcisi
+`train_policy_head` ve `select_policy_temperature` icinde ayni cozumlemeyi
+yapar. Sinirlar: (1) `arm_gnubg` adaylarin %37.1'inde, `arm_3t` %100'unde
+egitildi — 3T lehine karisitirici, ama uretimde de ayni asimetri gecerli;
+(2) 3T hedefi ayni deger agindan uretiliyor, tavanini deger agi belirler —
+bu yuzden F8-12 (deger kafasi hedefi) bir sonraki adim.
+
+Artefaktlar: `ml/artifacts/f810_preregistration.json`, `f810_paired.json`,
+`f810_3t_target.json`, `f810_3t_target_report.md`. Toplam **1804 test**,
+genel toplam **2289**.

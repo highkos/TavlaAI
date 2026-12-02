@@ -8089,3 +8089,65 @@ Dogrulama: `test_export_onnx_checkpoint_uses_profile_hidden_widths` (ilk
 `net.0.weight` ilk boyutu `[hidden0, 221]` olmali) ve
 `test_export_onnx_checkpoint_drops_rank_head`. Toplam Python paketi
 **1800 test** (onceki 1798), genel toplam **2285**.
+
+## F8-10 — 3T rollout'u egitim hedefi olarak kullanma (KABUL)
+
+**Soru.** Politika kafasinin liste bazli hedefi gnubg 2-ply equity'si yerine
+3T kesik rollout equity'si olursa olculen ER duser mi?
+
+**Karar kurali olcumden ONCE sabitlendi** (`ml/artifacts/f810_preregistration.json`):
+birincil uc nokta `search1` ER; eslesmis bootstrap, 10000 yeniden ornekleme,
+tohum 20261205, %95 GA; kabul = GA sifiri disliyor VE ortalama fark
+(gnubg - 3t) > 0; koruma = `policy` ve `value` ER'leri 3T kolunda anlamli
+sekilde kotulesmemeli.
+
+**Veri.** `ml/runs/f810_8k/policy_8k.npz` — 8000 pozisyon, 179173 aday
+(ortalama 22.4), 8 shard paralel etiketleme, 12.6 saat. `cand_3t` yogun;
+`cand_equity` adaylarin %62.9'unda `nan` (gnubg `hint` her adayi listelemiyor).
+
+**Egitim.** Tek degisen parametre `--target-source`. `large` profil
+(221-512-512-512), 5000 adim, batch 64, lr 1e-3, `dist_weight` 0.5,
+`value_weight` 0.5, `policy_temperature` 0.1, `initMode=checkpoint`.
+
+| kol | hedef | son kayip | top1 | deger MSE |
+|---|---|---|---|---|
+| `arm_gnubg` | gnubg 2-ply equity | 0.067003 | 0.8846 | 0.012327 |
+| `arm_3t` | 3T rollout equity | 0.027509 | 0.7652 | 0.005109 |
+
+`arm_3t`'nin dusuk egitim kaybi **kanit degil**: 3T hedefi ayni deger agindan
+uretilir, dolayisiyla politika kafasinin erisebilecegi kadar tutarlidir;
+gnubg 2-ply etiketi daha yuksek varyansli ve kismen erisilemez.
+
+**Olcum.** `ml/artifacts/reference_corpus_v2.json`, n=1000, hakem gnubg 2-ply
+equity, `--per-case --timeout 1800`, iki kol **sirali** (paralel kosu gnubg'yi
+acliga sokup 120 sn zaman asimina yol aciyordu).
+
+| yol | gnubg hedefi | 3T hedefi | fark (gnubg-3t) | %95 GA | anlamli |
+|---|---|---|---|---|---|
+| `policy` | 0.01791 | 0.01680 | +0.00112 | [-0.00246; +0.00512] | hayir |
+| `value` | 0.02823 | 0.02527 | +0.00296 | [-0.00010; +0.00633] | hayir |
+| `search1` | 0.01991 | 0.01687 | +0.00304 | [+0.00088; +0.00522] | **evet** |
+
+**Karar: `3t-accepted`.** Birincil uc nokta anlamli ve 3T lehine; koruma
+kosulu saglandi (policy/value anlamli kotulesmedi, ikisi de sayisal olarak
+3T lehine).
+
+**Uygulama.** `--target-source` varsayilani `auto` yapildi: veri kumesinde
+`cand_3t` varsa `3t`, yoksa `gnubg`. `auto` secildi cunku yalnizca gnubg
+etiketi tasiyan eski veri kumeleri sessizce `gnubg` yoluna dusmeli; acik
+`--target-source 3t` istegi ise `cand_3t` yoksa hata verir. Yeni
+`resolve_target_source(dataset, target_source)` yardimcisi bu cozumlemeyi
+yapar ve `train_policy_head` ile `select_policy_temperature` ayni yolu kullanir.
+
+**Sinirlar (kayitta).**
+1. Iki kol ayni aday kumesini goruyor ama ayni sayida etiketi gormuyor:
+   `arm_gnubg` adaylarin %37.1'inde, `arm_3t` %100'unde egitildi. Bu 3T
+   lehine bir avantajdir; ancak uretimde de ayni asimetri gecerli oldugu icin
+   karar kurali bu kosulu oldugu gibi kabul eder.
+2. 3T hedefi ayni deger agindan uretiliyor — kendine referans dongusu. Deger
+   agi zayifsa 3T hedefi de zayiftir; F8-12 (deger kafasi hedefi) bu yuzden
+   bir sonraki adimdir.
+
+**Artefaktlar.** `ml/artifacts/f810_preregistration.json`,
+`f810_paired.json`, `f810_3t_target.json`, `f810_3t_target_report.md`.
+Toplam Python paketi **1804 test** (onceki 1800), genel toplam **2289**.

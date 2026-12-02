@@ -1,0 +1,43 @@
+{
+  "phase": "F8-10",
+  "title": "3T rollout'u egitim hedefi olarak kullanma",
+  "preregisteredAt": "2026-12-05 (olcumden ONCE yazildi)",
+  "question": "Politika kafasinin liste-bazli hedefi gnubg 2-ply equity yerine 3T rollout equity'si olursa olculen ER duser mu?",
+  "design": {
+    "data": "ml/runs/f810_8k/policy_8k.npz (8000 pozisyon, 179173 aday, 8 shard)",
+    "arms": ["arm_gnubg (target-source=gnubg)", "arm_3t (target-source=3t)"],
+    "singleChangedParameter": "target-source",
+    "fixed": {
+      "initCheckpoint": "ml/runs/capacity_rd/large/seed0/checkpoint.pt",
+      "profile": "large",
+      "steps": 5000,
+      "batch": 64,
+      "lr": 0.001,
+      "valueWeight": 0.5,
+      "distWeight": 0.5,
+      "policyTemperature": 0.1,
+      "device": "cuda",
+      "seed": 0
+    },
+    "measurement": {
+      "corpus": "ml/artifacts/reference_corpus_v2.json",
+      "limit": 1000,
+      "referee": "gnubg 2-ply equity",
+      "paths": ["policy", "value", "search1"],
+      "perCase": true
+    }
+  },
+  "decisionRule": {
+    "primary": "search1 ER",
+    "test": "eslesmis bootstrap, 10000 yeniden ornekleme, tohum 20261205, %95 GA",
+    "accept3t": "GA sifiri disliyor VE ortalama fark (gnubg - 3t) > 0",
+    "reject3t": "GA sifiri iceriyor VEYA ortalama fark <= 0",
+    "guard": "policy ve value ER'leri 3T kolunda anlamli sekilde kotulesmemeli",
+    "note": "Kural olcumden once sabitlendi; sonuc goruldukten sonra degistirilmez."
+  },
+  "branches": [
+    "3T kabul: target-source varsayilani '3t' olur, F8-12'ye 3T hedefiyle gidilir.",
+    "3T ret: varsayilan 'gnubg' kalir; 3T yalnizca arama yolu olarak kalir (F8-09 bulgusu korunur).",
+    "Belirsiz (GA genis ama isaret dogru): daha buyuk korpus (n=4337) ile tekrar olcum."
+  ]
+}

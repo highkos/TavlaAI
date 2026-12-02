@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     1800/1800  (3 yavaş/koşullu test atlanır)
+ml/tests                     1804/1804  (3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   100/100
 Backgammon.UI.Tests           88/88
 ```
 
-Toplam **2285**.
+Toplam **2289**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -4043,3 +4043,26 @@ yüklemeden önce ayıklanır — ONNX sözleşmesi iki çıktı (`probs`,
 Doğrulama: `test_export_onnx_checkpoint_uses_profile_hidden_widths`,
 `test_export_onnx_checkpoint_drops_rank_head`. Gerekçe: `ASSUMPTIONS.md`
 F8-10 (hazırlık), `PHASES.md` §61.
+
+## 67. Hedef kaynağı çözümlemesi — `resolve_target_source` (F8-10)
+
+`gnubg_distill` içinde liste bazlı politika kaybının hedefi artık üç değer
+alır: `"auto"` (varsayılan), `"gnubg"`, `"3t"`. `resolve_target_source(dataset,
+target_source)` şu sözleşmeyi uygular:
+
+- `"auto"` → veri kümesinde `cand_3t` sütunu varsa `"3t"`, yoksa `"gnubg"`.
+- `"gnubg"` / `"3t"` → olduğu gibi döner (açık istek).
+- Başka bir değer → `ValueError`.
+
+`train_policy_head` ve `select_policy_temperature` bu yardımcıyı **kendi
+gövdelerinde** çağırır, böylece CLI (`--target-source`) ile kütüphane yolu
+aynı çözümlemeyi kullanır ve `report["targetSource"]` çözümlenmiş değeri
+raporlar. `"auto"` seçildi çünkü yalnızca gnubg etiketi taşıyan eski veri
+kümeleri sessizce `"gnubg"` yoluna düşmeli; açık `"3t"` isteği ise `cand_3t`
+yoksa hata vermeli.
+
+Gerekçe: F8-10 ölçümü (n=1000, eşleşmiş bootstrap) 3T hedefinin `search1`
+ER'ini 0.01991 → 0.01687'ye düşürdüğünü gösterdi (fark +0.00304, %95 GA
+[+0.00088; +0.00522]); `policy` ve `value` anlamlı kötüleşmedi. Ayrıntı:
+`ASSUMPTIONS.md` F8-10, `PHASES.md` §62,
+`ml/artifacts/f810_3t_target_report.md`.

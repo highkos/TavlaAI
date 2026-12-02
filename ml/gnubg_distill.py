@@ -918,6 +918,25 @@ def _pad_policy(dataset: PolicyDataset) -> tuple[np.ndarray, np.ndarray, int]:
     return x, mask, width
 
 
+TARGET_SOURCES = ("auto", "gnubg", "3t")
+
+
+def resolve_target_source(dataset, target_source: str) -> str:
+    """``"auto"`` -> veri kumesinde ``cand_3t`` varsa ``"3t"``, yoksa ``"gnubg"``.
+
+    F8-10: 3T hedefi gnubg etiketinden daha iyi olctu (search1 ER
+    0.01991 -> 0.01687, eslesmis %95 GA [+0.00088; +0.00522]), bu yuzden
+    uretim varsayilani ``"auto"``. Yalnizca gnubg etiketi tasiyan eski veri
+    kumeleri sessizce ``"gnubg"`` yoluna duser; acik ``"3t"`` istegi ise
+    ``cand_3t`` yoksa hata verir.
+    """
+    if target_source not in TARGET_SOURCES:
+        raise ValueError("target_source 'auto', 'gnubg' veya '3t' olmali")
+    if target_source != "auto":
+        return target_source
+    return "3t" if dataset.target_column("3t") is not None else "gnubg"
+
+
 def train_policy_head(
     model,
     dataset: PolicyDataset,
@@ -937,7 +956,7 @@ def train_policy_head(
     lr_schedule: str = "none",
     lr_final_ratio: float = 0.1,
     policy_temperature: float = 0.0,
-    target_source: str = "gnubg",
+    target_source: str = "auto",
     progress: Callable[[int, int, float], None] | None = None,
     checkpoint: Path | None = None,
     checkpoint_every: int = 0,
@@ -973,12 +992,14 @@ def train_policy_head(
     ``hint`` en fazla 10 hamle bastigi icin etiketsiz adaylar **maskelenir**
     (R-17: negatif sayilmaz). Bu kip ``dataset.cand_equity`` gerektirir.
 
-    ``target_source`` liste bazli kaybin hedefini secer (F8-06):
-    ``"gnubg"`` -> 2-ply ``hint`` equity'si (varsayilan, eski davranis),
-    ``"3t"`` -> 3T kesik rollout degeri (``dataset.cand_3t``). 3T hedefi
-    gnubg'nin 2-ply equity'sinden daha az gurultulu oldugu icin deger
-    kafasinin ogrenme sinyalini guclendirir; politika top-1 etiketi
-    degismez (o hala gnubg'nin en iyi hamlesidir).
+    ``target_source`` liste bazli kaybin hedefini secer (F8-06/F8-10):
+    ``"3t"`` -> 3T kesik rollout degeri (``dataset.cand_3t``, **varsayilan**;
+    F8-10 olcumu 1000 vakada ``search1`` ER'ini 0.01991 -> 0.01687'ye
+    dusurdu, eslesmis %95 GA [+0.00088; +0.00522]), ``"gnubg"`` -> 2-ply
+    ``hint`` equity'si (eski davranis). 3T hedefi gnubg'nin 2-ply
+    equity'sinden daha az gurultulu oldugu icin deger kafasinin ogrenme
+    sinyalini guclendirir; politika top-1 etiketi degismez (o hala
+    gnubg'nin en iyi hamlesidir).
     """
     import torch  # noqa: PLC0415
     import torch.nn.functional as F  # noqa: PLC0415
@@ -1001,8 +1022,7 @@ def train_policy_head(
         raise ValueError("lr_final_ratio (0, 1] araliginda olmali")
     if policy_temperature < 0:
         raise ValueError("policy_temperature >= 0 olmali")
-    if target_source not in ("gnubg", "3t"):
-        raise ValueError("target_source 'gnubg' veya '3t' olmali")
+    target_source = resolve_target_source(dataset, target_source)
     if policy_temperature > 0 and dataset.target_column(target_source) is None:
         raise ValueError(
             "policy_temperature > 0 icin veri kumesinde aday basina hedef "
@@ -1330,7 +1350,7 @@ def select_policy_temperature(
     seed: int = 0,
     batch: int = 64,
     device: str = "cpu",
-    target_source: str = "gnubg",
+    target_source: str = "auto",
 ) -> dict[str, Any]:
     """Dogrulama kumesinde ``T``'yi secer (R-04: "T dogrulamada secilir").
 
@@ -1338,14 +1358,16 @@ def select_policy_temperature(
     dogrulama KL'sini veren ``T`` secilir. Bu bir *hedef keskinligi*
     kalibrasyonudur, egitim degil: model guncellenmez.
 
-    ``target_source`` (F8-06) hedef sutununu secer: ``"gnubg"`` (2-ply hint
-    equity'si) veya ``"3t"`` (3T kesik rollout degeri). Egitimde hangi hedef
+    ``target_source`` (F8-06/F8-10) hedef sutununu secer: ``"3t"`` (3T kesik
+    rollout degeri, varsayilan) veya ``"gnubg"`` (2-ply hint equity'si).
+    Egitimde hangi hedef
     kullaniliyorsa T de o hedefte secilmelidir; aksi halde T yanlis hedefin
     keskinligine gore kalibre edilir.
     """
     import torch  # noqa: PLC0415
     import torch.nn.functional as F  # noqa: PLC0415
 
+    target_source = resolve_target_source(dataset, target_source)
     if dataset.target_column(target_source) is None:
         raise ValueError(
             "T secimi icin aday basina hedef (%s) gerekli"
@@ -2357,11 +2379,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     tp.add_argument(
         "--target-source",
-        default="gnubg",
-        choices=["gnubg", "3t"],
+        default="auto",
+        choices=["auto", "gnubg", "3t"],
         help=(
-            "liste bazli kaybin hedefi (F8-06): 'gnubg' = 2-ply hint equity'si, "
-            "'3t' = 3T kesik rollout degeri (veri kumesinde cand_3t gerekir)"
+            "liste bazli kaybin hedefi (F8-06/F8-10): 'auto' (varsayilan) = "
+            "veri kumesinde cand_3t varsa '3t', yoksa 'gnubg'; "
+            "'3t' = 3T kesik rollout degeri; 'gnubg' = 2-ply hint equity'si"
         ),
     )
     tp.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
@@ -2860,7 +2883,7 @@ def _cmd_train_policy(args: argparse.Namespace) -> int:
             seed=args.seed,
             batch=args.batch,
             device=args.device,
-            target_source=str(getattr(args, "target_source", "gnubg") or "gnubg"),
+            target_source=str(getattr(args, "target_source", "auto") or "auto"),
         )
         policy_temperature = float(temperature_report["best"])
         if not args.quiet:
@@ -2891,7 +2914,7 @@ def _cmd_train_policy(args: argparse.Namespace) -> int:
         lr_schedule=str(getattr(args, "lr_schedule", "none") or "none"),
         lr_final_ratio=float(getattr(args, "lr_final_ratio", 0.1) or 0.1),
         policy_temperature=policy_temperature,
-        target_source=str(getattr(args, "target_source", "gnubg") or "gnubg"),
+        target_source=str(getattr(args, "target_source", "auto") or "auto"),
         progress=progress,
     )
     report["profile"] = profile

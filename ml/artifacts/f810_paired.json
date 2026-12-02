@@ -1,0 +1,46 @@
+{
+  "caseCount": 1000,
+  "control": "arm_gnubg",
+  "paths": {
+    "policy": {
+      "ciHighDiff": 0.005118999999999999,
+      "ciLowDiff": -0.0024590500000000004,
+      "excludesZero": false,
+      "meanControl": 0.017913000000000002,
+      "meanDiff": 0.001115,
+      "meanTreatment": 0.016798,
+      "n": 1000,
+      "resamples": 10000,
+      "sdDiff": 0.060800875993044054,
+      "seDiff": 0.0019226925187147115,
+      "seed": 20261205
+    },
+    "search1": {
+      "ciHighDiff": 0.0052221499999999975,
+      "ciLowDiff": 0.000878925,
+      "excludesZero": true,
+      "meanControl": 0.019907,
+      "meanDiff": 0.0030389999999999996,
+      "meanTreatment": 0.016867999999999998,
+      "n": 1000,
+      "resamples": 10000,
+      "sdDiff": 0.03479201004487903,
+      "seDiff": 0.001100219961172748,
+      "seed": 20261205
+    },
+    "value": {
+      "ciHighDiff": 0.006334224999999997,
+      "ciLowDiff": -9.807500000000003e-05,
+      "excludesZero": false,
+      "meanControl": 0.02823,
+      "meanDiff": 0.00296,
+      "meanTreatment": 0.02527,
+      "n": 1000,
+      "resamples": 10000,
+      "sdDiff": 0.05194305035787252,
+      "seDiff": 0.0016425834774770143,
+      "seed": 20261205
+    }
+  },
+  "treatment": "arm_3t"
+}
