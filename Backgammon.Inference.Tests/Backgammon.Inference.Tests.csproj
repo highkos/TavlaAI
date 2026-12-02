@@ -48,6 +48,9 @@
     <None Include="..\ml\artifacts\model_bad_output_version.onnx" Link="Models\model_bad_output_version.onnx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\ml\artifacts\model_output_version_2.onnx" Link="Models\model_output_version_2.onnx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\ml\artifacts\model_output_version_2.onnx.parity.json" Link="Models\model_output_version_2.onnx.parity.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- F8-13: Faz 7 kup agi + Python parite paneli. -->
+    <None Include="..\ml\artifacts\cube\model.onnx" Link="Models\cube_model.onnx" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\ml\artifacts\cube\cube_parity.json" Link="Models\cube_parity.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

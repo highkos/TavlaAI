@@ -51,7 +51,7 @@ namespace Backgammon.UI
         private IPolicyEvaluator _policyEvaluator;
         private IPositionEvaluator _moneyEvaluator;
         private IOutcomeDistributionEvaluator _distribution;
-        private EquityCubeAdvisor _cubeAdvisor;
+        private ICubeDecisionEvaluator _cubeAdvisor;
         private int _chainKey;
         private bool _chainReady;
 
@@ -1172,8 +1172,11 @@ namespace Backgammon.UI
 
             _positionEvaluator = outer;
             _policyEvaluator = outerPolicy;
-            _cubeAdvisor = new EquityCubeAdvisor(money, _options.Met ?? MatchEquityTable.Default,
-                                                 _distribution, CubeAdvisorOptions.Default);
+            // F8-13: ogrenilmis kup agi enjekte edildiyse o kullanilir; aksi halde kapali-form
+            // danisman (Faz 5 davranisi) kurulur. Iki yol da ICubeDecisionEvaluator sozlesmesine uyar.
+            _cubeAdvisor = _options.CubeEvaluator
+                           ?? new EquityCubeAdvisor(money, _options.Met ?? MatchEquityTable.Default,
+                                                    _distribution, CubeAdvisorOptions.Default);
             _chainKey = key;
             _chainReady = true;
 

@@ -95,7 +95,7 @@ namespace Backgammon.Core
     /// kırpmaz" kuralını <b>ihlal etmez</b> — danışman bir değerlendirici değildir.
     /// </para>
     /// </remarks>
-    public sealed class EquityCubeAdvisor : ICubeEvaluator
+    public sealed class EquityCubeAdvisor : ICubeDecisionEvaluator
     {
         /// <summary>
         /// Money game çiftleme <b>ve</b> kabul noktası: <c>2E = 1</c> ⇒ <c>E = 0.5</c>.

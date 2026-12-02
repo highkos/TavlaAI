@@ -130,6 +130,29 @@ namespace Backgammon.Core
         bool ShouldTake(BackgammonState state);
     }
 
+    /// <summary>
+    /// F8-13: <see cref="ICubeEvaluator"/>'un <b>tam karar</b> veren genişletmesi.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <see cref="ICubeEvaluator"/> yalnızca iki boolean döndürür; ürün (Unity) ise analiz panelinde
+    /// <see cref="CubeDecision"/> içindeki <c>noDouble</c>/<c>doubleTake</c>/<c>doublePass</c>
+    /// equity'lerini ve "çok iyi" bayrağını gösterir. Bu arayüz, kapalı-form
+    /// <see cref="EquityCubeAdvisor"/> ile öğrenilmiş ONNX küp ağını <b>aynı</b> sözleşme
+    /// üzerinden değiştirilebilir kılar (F8-13).
+    /// </para>
+    /// <para>
+    /// <b>Perspektif:</b> <c>perspective</c> küpü teklif eden oyuncudur (<c>state.turn</c>).
+    /// Dönen <see cref="CubeDecision.ShouldTake"/> ise <b>rakip</b> perspektifinden yorumlanır
+    /// (<see cref="EquityCubeAdvisor"/> ile aynı sözleşme).
+    /// </para>
+    /// </remarks>
+    public interface ICubeDecisionEvaluator : ICubeEvaluator
+    {
+        /// <summary>Küp kararını hesaplar.</summary>
+        CubeDecision Decide(BackgammonState state, int perspective);
+    }
+
     /// <summary>Hiç küp teklif etmeyen, her teklifi kabul eden sahte değerlendirici.</summary>
     public sealed class NullCubeEvaluator : ICubeEvaluator
     {

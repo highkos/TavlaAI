@@ -753,10 +753,10 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | Paket | Proje | Test | Süre | Durum |
 |---|---|---|---|---|
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
-| C# çıkarım | `Backgammon.Inference.Tests` (Release) | **100** | ~18 s | ✅ 100/100 (Test 61 CUDA yoksa `Inconclusive`) |
-| C# UI | `Backgammon.UI.Tests` (Release) | **88** | ~5 s | ✅ 88/88 |
-| Python | `ml/tests` | **1824** | ~10 dk | ✅ 1824/1824 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2309** | | **✅ 0 başarısız** |
+| C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
+| C# UI | `Backgammon.UI.Tests` (Release) | **91** | ~12 s | ✅ 91/91 |
+| Python | `ml/tests` | **1836** | ~10 dk | ✅ 1836/1836 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2344** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -6272,3 +6272,52 @@ Artefaktlar: `ml/artifacts/f812_preregistration.json`, `f812_paired.json`,
 `f812_value_target.json`, `f812_value_target_report.md`.
 
 Toplam **1824 test**, genel toplam **2309**.
+
+## 64. F8-13 — Kup agini urune baglama (`ICubeDecisionEvaluator`)
+
+F8-08'in denetimli kup agi (kup ER 0.002555, n=400, hedef 0.02; karar uyumu
+%96.5) yalnizca Python'daydi; urun hala kapali-form `EquityCubeAdvisor`'i
+kullaniyordu. F8-11 TD entegrasyonu negatif ciktigi icin ag **denetimli**
+haliyle baglandi.
+
+Eklenenler:
+
+- `ICubeDecisionEvaluator : ICubeEvaluator` (`Backgammon.Core/Search/IEvaluators.cs`)
+  — `CubeDecision Decide(BackgammonState, int perspective)`. `EquityCubeAdvisor`
+  bu arayuzu uygular, davranisi degismez.
+- `CubeNetHandle` (`Backgammon.Inference`) — kup agina ozel ONNX tutamaci;
+  `cube_net_version` ve `target_order` sozlesmesini dogrular, giris `[B,221]`,
+  cikis `cube_equity [B,2]`.
+- `OnnxCubeEvaluator` (`Backgammon.Inference`) — sifir allocation'li
+  `ICubeDecisionEvaluator`; F4-35 CUDA yeniden-baglama kuralini uygular.
+- `GameOrchestratorOptions.CubeEvaluator` — istege bagli enjeksiyon; `null` ise
+  `EquityCubeAdvisor`'a duser (Faz 5 davranisi korunur).
+
+Karar kurali `ml/cube_net.py:decide` ile birebir: `doublePass = 1.0`,
+`doubleValue = min(doublePass, doubleTake)`, `shouldDouble = doubleValue >
+noDouble + 1e-9`, `shouldTake = doubleTake < 1.0 - 1e-9`, `tooGood = noDouble >
+doubleValue + 1e-9`. Kapilar `EquityCubeAdvisor` ile ayni (`PreRoll` +
+`CanOffer`; Crawford veya olu kup -> ag calismaz).
+
+Birim kaniti: 400 etiketli vaka baglam bazinda gruplandiginda `doublePass`
+**her baglamda tam 1.0000** (para n=100, 5-away n=200, 9-away n=100; min =
+max = 1.0); 8000 vakalik `labels.json` icin de ayni (tumu para oyunu). Bu
+yuzden normalize birim para ve mac oyununda gecerlidir ve `doublePass`
+ogrenilmeden analitik kurulabilir.
+
+Parite: `ml/artifacts/cube/cube_parity.json` (24 vaka, 2'ser baglam) +
+`ml/artifacts/cube/model.onnx`. Uretici `ml/cube_parity.py` kalicidir ve
+`ml/tests/test_cube_parity.py` (12 test) ile korunur. Uc katman dogrulanir:
+vektorlestirici (<=1e-6), ag cikti (<=1e-5), karar kurali (boolean birebir).
+
+Testler: `CubeNetTests` 20, `CubeEvaluatorWiringTests` 3 = **23 yeni test**.
+
+Sinirlar: ag gnubg 2-ply yargisini miras alir; `doublePass` analitik; rekup
+modellenmez; `IsTooGood` ayrica kalibre edilmedi; urun varsayilani hala
+kapali-form danismandir.
+
+Ayrinti: `ASSUMPTIONS.md` F8-13, `ARCHITECTURE.md` §69.
+
+Testler: `Backgammon.Inference.Tests` 100 -> **120**, `Backgammon.UI.Tests`
+88 -> **91**, `Backgammon.Tests` **297** (degismedi). Python paketi 1824 ->
+**1836** (`test_cube_parity.py` 12 test). Genel toplam **2344**.

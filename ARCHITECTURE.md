@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     1824/1824  (3 yavaş/koşullu test atlanır)
+ml/tests                     1836/1836  (3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
-Backgammon.Inference.Tests   100/100
-Backgammon.UI.Tests           88/88
+Backgammon.Inference.Tests   120/120
+Backgammon.UI.Tests           91/91
 ```
 
-Toplam **2309**.
+Toplam **2344**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -4098,3 +4098,69 @@ sonuç `truncate_plies` ile salınan bir yanlılıktır (ölçülen tempo
 F8-12 ölçümü (n=1000, eşleşmiş bootstrap): karar **`3t-cal-accepted`** — value eslesmis fark GA sifiri disliyor ve 3t-cal lehine; policy/search1 koruma kosulu saglandi
 Ayrıntı: `ASSUMPTIONS.md` F8-12, `PHASES.md` §63,
 `ml/artifacts/f812_value_target_report.md`.
+
+## 69. Küp ağı köprüsü — `ICubeDecisionEvaluator` / `OnnxCubeEvaluator` (F8-13)
+
+F8-08'in denetimli küp ağı (`ml/cube_net.py`, `ml/runs/cube/model.onnx`) ürüne
+bağlandı. F8-11 küp ağını TD döngüsüne sokmayı denedi ve **negatif** sonuç
+verdi; bu yüzden ağ *denetimli* hâliyle, yani `cube_net.decide` kuralıyla
+kullanılır.
+
+**Arayüz.** `Backgammon.Core/Search/IEvaluators.cs` içine
+`ICubeDecisionEvaluator : ICubeEvaluator` eklendi:
+
+```csharp
+CubeDecision Decide(BackgammonState state, int perspective);
+```
+
+`EquityCubeAdvisor` artık bu arayüzü uygular; kapalı-form davranışı
+değişmediği için Faz 5 testleri aynen geçer.
+
+**Neden ayrı tutamaç.** `CubeNetHandle`, `OnnxModelHandle`'dan ayrıdır çünkü
+sözleşme farklı: küp ağında `model_version`, `policy_logit`, `probs` yoktur;
+tek çıktı `cube_equity [B,2]` ve metadata `cube_net_version` ile
+`target_order` taşır. `Load` şunları doğrular: `feature_version=1`,
+`vector_size=221`, `cube_net_version<=1`, `target_order="noDouble,doubleTake"`,
+giriş `[B,221]`, çıktı `[B,2]`.
+
+**Değerlendirici.** `OnnxCubeEvaluator` tek sabit bucket, `OrtIoBinding` ve
+çağrı başına sıfır allocation ile çalışır. F4-35'te bulunan CUDA tuzağı burada
+da geçerli: `BindInput` CPU→device kopyasını bağlama anında yapar, bu yüzden
+`UsesCuda` iken her `Run()` öncesi `ClearBoundInputs()` + `BindInput(...)`
+tekrarlanır.
+
+**Karar kuralı** (`cube_net.decide` ile birebir):
+
+```
+doublePass   = NormalizedCube = 1.0
+doubleValue  = min(doublePass, doubleTake)
+shouldDouble = doubleValue > noDouble + 1e-9
+shouldTake   = doubleTake  < 1.0 - 1e-9
+tooGood      = noDouble    > doubleValue + 1e-9
+```
+
+Kapılar `EquityCubeAdvisor` ile aynıdır: yalnızca `PreRoll` ve `CanOffer`;
+Crawford oyunu veya ölü küp durumunda `(false, true, 0, 0, 0, false, dead)`
+döner ve ağ hiç çalıştırılmaz.
+
+**Birim kanıtı.** 400 etiketli vaka bağlam bazında gruplandığında
+`doublePass` **her bağlamda tam 1.0000** (para n=100, 5-away n=200, 9-away
+n=100; min = max = 1.0000); 8000 vakalık `labels.json` için de aynı (tümü para
+oyunu). Normalize birim bu yüzden para oyununda da maç oyununda da geçerlidir ve
+`doublePass` öğrenilmeden analitik olarak kurulabilir — ağ yalnızca iki hedef
+tahmin eder.
+
+**Enjeksiyon.** `GameOrchestratorOptions.CubeEvaluator` alanı eklendi;
+`GameOrchestrator._cubeAdvisor` alanı `ICubeDecisionEvaluator`'a genişletildi
+ve kurulumda `_options.CubeEvaluator ?? new EquityCubeAdvisor(...)` kullanılır.
+Böylece enjeksiyon yoksa Faz 5 davranışı birebir korunur.
+
+**Parite.** `ml/artifacts/cube/cube_parity.json` 24 vaka (her
+`(matchLength, cubeOwner, turn)` bağlamından 2'şer) ve
+`ml/artifacts/cube/model.onnx` depoya işlendi. Üretici `ml/cube_parity.py`
+kalıcıdır (`--corpus --model --out --per-context`) ve
+`ml/tests/test_cube_parity.py` (12 test) ile korunur. Testler üç katmanı
+doğrular: vektörleştirici (<=1e-6), ağ çıktısı (<=1e-5), karar kuralı
+(boolean birebir).
+
+Ayrıntı: `ASSUMPTIONS.md` F8-13, `PHASES.md` §64.

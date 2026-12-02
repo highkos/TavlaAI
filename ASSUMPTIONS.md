@@ -8233,3 +8233,76 @@ tasidigi icin sessizce kullanilmaz; `3t-cal` acik secimle istenir. Yeni
 
 **Artefaktlar.** `ml/artifacts/f812_preregistration.json`, `f812_paired.json`,
 `f812_value_target.json`, `f812_value_target_report.md`.
+
+## F8-13 — Kup agini urune baglama: `ICubeDecisionEvaluator` ve `OnnxCubeEvaluator`
+
+**Sorun.** F8-08'de egitilen denetimli kup agi (kup ER 0.002555, n=400, hedef
+0.02; karar uyumu %96.5, take uyumu %93.4) yalnizca Python tarafinda
+(`ml/cube_net.py`) vardi. Urun (Unity/C#) hala Faz 5'in kapali-form
+`EquityCubeAdvisor`'ini kullaniyordu: MET + 6'li dagilim + para esikleri
+(`MoneyDoublePoint = 0.5`, `MoneyTooGoodPoint = 1.0`). F8-11 kup agini TD
+dongusune sokmayi denedi ve **negatif** sonuc verdi; F8-13 agi *denetimli*
+haliyle urune baglar.
+
+**Tasarim.**
+
+1. `ICubeDecisionEvaluator : ICubeEvaluator` (`Backgammon.Core/Search/IEvaluators.cs`)
+   — `CubeDecision Decide(BackgammonState state, int perspective)` ekler.
+   `EquityCubeAdvisor` bu arayuzu uygular; davranisi degismez.
+2. `CubeNetHandle` (`Backgammon.Inference`) — kup agi icin **ayri** ONNX
+   tutamaci. Politika/deger aginin sozlesmesinden farkli: `model_version`,
+   `policy_logit`, `probs` yok; tek cikti `cube_equity [B,2]`, metadata
+   `cube_net_version` + `target_order`. `Load` su alanlari dogrular:
+   `feature_version=1`, `vector_size=221`, `cube_net_version<=1`,
+   `target_order="noDouble,doubleTake"`, giris `[B,221]`, cikis `[B,2]`.
+3. `OnnxCubeEvaluator` (`Backgammon.Inference`) — `ICubeDecisionEvaluator`.
+   Tek sabit bucket, `OrtIoBinding`, cagri basina **sifir allocation**;
+   F4-35 CUDA yeniden-baglama kurali uygulanir.
+4. `GameOrchestratorOptions.CubeEvaluator` — istege bagli enjeksiyon;
+   `null` ise `EquityCubeAdvisor`'a duser, yani Faz 5 davranisi korunur.
+   `GameOrchestrator._cubeAdvisor` alani `ICubeDecisionEvaluator`'a genisletildi.
+
+**Karar kurali** (`ml/cube_net.py:decide` ile birebir):
+
+```
+doublePass  = NormalizedCube = 1.0
+doubleValue = min(doublePass, doubleTake)
+shouldDouble = doubleValue > noDouble + eps
+shouldTake   = doubleTake  < 1.0 - eps
+tooGood      = noDouble    > doubleValue + eps
+```
+
+`eps = 1e-9`. Kapilar `EquityCubeAdvisor` ile ayni: yalnizca `PreRoll` ve
+`CanOffer`; Crawford oyunu veya olu kup -> `(false, true, 0, 0, 0, false, dead)`.
+Bu durumlarda ag **hic calistirilmaz**.
+
+**Birim kaniti.** `ml/artifacts/cube_er.json` (400 etiketli vaka) baglam
+bazinda gruplandiginda `doublePass` **her baglamda tam 1.0000** (para n=100,
+5-away n=200, 9-away n=100; min = max = 1.0000). Ayni sonuc 8000 vakalik
+`ml/runs/cube/labels.json` icin de gecerli (tumu para oyunu, min = max =
+1.0000). Bu yuzden normalize birim `NORMALIZED_CUBE = 1.0` para oyununda da
+mac oyununda da gecerlidir ve `doublePass` ogrenilmeden analitik olarak yeniden
+kurulabilir — ag yalnizca iki hedef tahmin eder.
+
+**Parite.** `ml/artifacts/cube/cube_parity.json` — 24 vaka, her
+`(matchLength, cubeOwner, turn)` baglamindan 2'ser. Uretici kalicidir:
+`ml/cube_parity.py` (`--corpus --model --out --per-context`), korpus
+`ml/artifacts/cube_corpus.json`, model `ml/artifacts/cube/model.onnx`
+(`ml/runs/` gitignore'da oldugu icin depoya kopyalandi). C# testleri uc
+katmani dogrular: vektorlestirici paritesi (<=1e-6), ag cikti paritesi
+(<=1e-5), karar kurali paritesi (boolean birebir). Ureticinin kendisi
+`ml/tests/test_cube_parity.py` (12 test) ile korunur.
+
+**Testler.** `Backgammon.Inference.Tests/CubeNetTests.cs` 20 test,
+`Backgammon.UI.Tests/CubeEvaluatorWiringTests.cs` 3 test = **23 yeni test**.
+
+**Sinirlar (kayitta).**
+1. Ag gnubg 2-ply etiketleriyle egitildi; gnubg'nin kup yargisini miras alir,
+   daha guclu bir yargiyi degil.
+2. `doublePass` ogrenilmez, analitik kurulur — yalnizca normalize birim onu
+   sabit yaptigi icin dogrudur. Gercek puan etiketleri kullanilirsa degismeli.
+3. Ag **rekup** modellemez; kup canli ve bizim/merkezde varsayilir. Olu kup
+   kapisi kapali-form danismandan devralinir.
+4. `IsTooGood` ayni iki ciktidan turetilir; ayrica kalibre edilmedi.
+5. Urun varsayilani hala kapali-form danismandir; varsayilani degistirmek kod
+   degil urun kararidir.

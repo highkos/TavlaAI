@@ -33,6 +33,17 @@ namespace Backgammon.UI
         /// <summary>Zorunlu: determinizm icin enjekte edilen rastgelelik.</summary>
         public IRandom Random;
 
+        /// <summary>
+        /// F8-13: kup kararini veren degerlendirici. <c>null</c> ise kapali-form
+        /// <see cref="EquityCubeAdvisor"/> kurulur (Faz 5 davranisi aynen korunur).
+        /// </summary>
+        /// <remarks>
+        /// Ogrenilmis kup agini (<c>Backgammon.Inference.OnnxCubeEvaluator</c>) baglamak icin
+        /// buraya verin. Kapi/sozlesme <see cref="ICubeDecisionEvaluator"/> ile aynidir; arama
+        /// zinciri (<see cref="Evaluator"/>) <b>etkilenmez</b>.
+        /// </remarks>
+        public ICubeDecisionEvaluator CubeEvaluator;
+
         /// <summary>Guvenlik siniri: en fazla kac chance katmani. <c>0</c> ise <see cref="SearchWorkspace.MaxSupportedPly"/>.</summary>
         public int MaxPlies;
 
