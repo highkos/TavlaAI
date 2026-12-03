@@ -1,0 +1,193 @@
+{
+  "comparison": {
+    "contact": {
+      "control": {
+        "er": 0.003807954334862034,
+        "top1": 0.8443126921387791,
+        "valueMse": 0.008441739720339425
+      },
+      "controlSeeds": [
+        "seed0",
+        "seed1",
+        "seed2"
+      ],
+      "deltaEr": -3.1753566101808475e-06,
+      "deltaTop1": -0.0029644268774703386,
+      "deltaValueMse": 0.00031315601331852183,
+      "erRatio": 0.9991661253442274,
+      "expert": {
+        "er": 0.003804778978251853,
+        "top1": 0.8413482652613088,
+        "valueMse": 0.008754895733657947
+      },
+      "expertErStd": 7.96404390796649e-05,
+      "expertSeeds": [
+        "seed0",
+        "seed1",
+        "seed2"
+      ],
+      "positions": 3036
+    },
+    "other": {
+      "control": {
+        "er": 0.0029287234461906654,
+        "top1": 0.8728063814358231,
+        "valueMse": 0.010588685741185681
+      },
+      "controlSeeds": [
+        "seed0",
+        "seed1",
+        "seed2"
+      ],
+      "deltaEr": -3.0875007574378277e-06,
+      "deltaTop1": 0.0015470147449843097,
+      "deltaValueMse": 3.199506261072384e-05,
+      "erRatio": 0.9989457861712913,
+      "expert": {
+        "er": 0.0029256359454332276,
+        "top1": 0.8743533961808074,
+        "valueMse": 0.010620680803796405
+      },
+      "expertErStd": 7.807932606308775e-05,
+      "expertSeeds": [
+        "seed0",
+        "seed1",
+        "seed2"
+      ],
+      "positions": 6895
+    },
+    "race": {
+      "control": {
+        "er": 0.00479923298055241,
+        "top1": 0.5092592592592592,
+        "valueMse": 0.03627810461653603
+      },
+      "controlSeeds": [
+        "seed0",
+        "seed1",
+        "seed2"
+      ],
+      "deltaEr": 0.00031505416408512347,
+      "deltaTop1": 0.04629629629629639,
+      "deltaValueMse": -0.007164692713154681,
+      "erRatio": 1.065646774257844,
+      "expert": {
+        "er": 0.005114287144637533,
+        "top1": 0.5555555555555556,
+        "valueMse": 0.029113411903381348
+      },
+      "expertErStd": null,
+      "expertSeeds": [
+        "seed0"
+      ],
+      "positions": 72
+    }
+  },
+  "control": "control",
+  "experts": {
+    "contact": {
+      "contact": {
+        "control": {
+          "er": 0.003807954334862034,
+          "top1": 0.8443126921387791,
+          "valueMse": 0.008441739720339425
+        },
+        "controlSeeds": [
+          "seed0",
+          "seed1",
+          "seed2"
+        ],
+        "deltaEr": -3.1753566101808475e-06,
+        "deltaTop1": -0.0029644268774703386,
+        "deltaValueMse": 0.00031315601331852183,
+        "erRatio": 0.9991661253442274,
+        "expert": {
+          "er": 0.003804778978251853,
+          "top1": 0.8413482652613088,
+          "valueMse": 0.008754895733657947
+        },
+        "expertErStd": 7.96404390796649e-05,
+        "expertSeeds": [
+          "seed0",
+          "seed1",
+          "seed2"
+        ],
+        "positions": 3036
+      }
+    },
+    "other": {
+      "other": {
+        "control": {
+          "er": 0.0029287234461906654,
+          "top1": 0.8728063814358231,
+          "valueMse": 0.010588685741185681
+        },
+        "controlSeeds": [
+          "seed0",
+          "seed1",
+          "seed2"
+        ],
+        "deltaEr": -3.0875007574378277e-06,
+        "deltaTop1": 0.0015470147449843097,
+        "deltaValueMse": 3.199506261072384e-05,
+        "erRatio": 0.9989457861712913,
+        "expert": {
+          "er": 0.0029256359454332276,
+          "top1": 0.8743533961808074,
+          "valueMse": 0.010620680803796405
+        },
+        "expertErStd": 7.807932606308775e-05,
+        "expertSeeds": [
+          "seed0",
+          "seed1",
+          "seed2"
+        ],
+        "positions": 6895
+      }
+    },
+    "race_pre": {
+      "race": {
+        "control": {
+          "er": 0.00479923298055241,
+          "top1": 0.5092592592592592,
+          "valueMse": 0.03627810461653603
+        },
+        "controlSeeds": [
+          "seed0",
+          "seed1",
+          "seed2"
+        ],
+        "deltaEr": 0.00031505416408512347,
+        "deltaTop1": 0.04629629629629639,
+        "deltaValueMse": -0.007164692713154681,
+        "erRatio": 1.065646774257844,
+        "expert": {
+          "er": 0.005114287144637533,
+          "top1": 0.5555555555555556,
+          "valueMse": 0.029113411903381348
+        },
+        "expertErStd": null,
+        "expertSeeds": [
+          "seed0"
+        ],
+        "positions": 72
+      }
+    }
+  },
+  "runs": [
+    "contact",
+    "control",
+    "other",
+    "race_pre"
+  ],
+  "verdict": {
+    "decisions": {
+      "contact": "taban",
+      "other": "taban",
+      "race": "taban"
+    },
+    "minGain": 0.01,
+    "route": []
+  },
+  "version": 1
+}

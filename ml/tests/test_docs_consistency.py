@@ -27,7 +27,7 @@ COUNT_DOCS = [
 
 #: Belgenin iddia ettigi test sayilari (kaynak: gercek kosular).
 EXPECTED_COUNTS = {
-    "pytest": 1927,
+    "pytest": 2005,
     "inference": 120,
     "core": 297,
     "ui": 91,

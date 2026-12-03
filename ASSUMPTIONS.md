@@ -8532,3 +8532,115 @@ zaten ayri bir tam cozum moduluyle karsilaniyor (F7-105), bu yuzden
 3. Faz etiketi `er_harness.classify_phase` tanimini kullanir; bgsage'in
    `GamePlan` taksonomisi (`ml/opening_plan.py`) ayri bir eksendir ve
    acilis agina aittir. Iki eksen karistirilmamalidir.
+
+### F8-15.5 — Yaris pozisyonlari dogrudan orneklenir, oynatarak toplanmaz
+
+Rastgele oyun oynatmak yaris uretmez: 200 tam oyunun (5.122 pozisyon)
+yalnizca %1,4'u yaristir, cunku rastgele hamleler blot birakir ve temas
+surekli yeniden kurulur. 5.000 yaris pozisyonu icin ~14.000 oyun
+gerekirdi.
+
+`ml/race_corpus.py` bu yuzden yaris pozisyonlarini **dogrudan ornekler**:
+
+* Bir bolme noktasi `k` (2..24) secilir.
+* Beyaz 15 tasi `k..24` bolgesine, Siyah 15 tasi `1..k-1` bolgesine
+  dagitilir. Bolgeler **ayrik** olmak zorundadir: ortak nokta birakilirsa
+  iki tarafin taslari ayni noktada birbirini goturur ve tas sayisi
+  30'dan duser (ilk denemede yasanan hata).
+* Nokta basina en fazla 5 tas.
+* Toplam pip `[30, 150]` araliginda tutulur; cok kisa ve gercekci
+  olmayan pozisyonlar atilir.
+* Yalnizca `classify_phase == "race"` olan pozisyonlar kabul edilir;
+  `bearoff` ayri bir tam cozum moduluyle karsilaniyor (F7-105).
+
+Yaris tanimi: Beyaz 1'den 24'e, Siyah 24'ten 1'e oynar; yaris, Beyaz'in
+**en geri** tasinin Siyah'in **en ileri** tasindan onunde olmasidir, yani
+`min(beyaz noktalari) >= max(siyah noktalari)`. Bu,
+`gnubg_er`'deki `max_j_white <= min_j_white` kosulunun nokta
+karsiligidir. Ilk yazimda karsilastirma ters kuruldu ve hic pozisyon
+uretilmedi; `test_is_race_board_agrees_with_classify_phase` bunu kilitler.
+
+Uretim hizi: 5.000 benzersiz pozisyon 0,4 saniyede uretilir. Etiketleme
+gnubg 2-ply ile yapilir ve pozisyon basina ~2,4 s surer.
+
+### F8-15.6 — Yaris korpusu tek skor baglami (money) ile etiketlenir
+
+Yaris fazinda kup ve skor etkisi neredeyse yoktur (temas yok, geri
+donus yok); bu yuzden yaris korpusu yalnizca `money` baglamiyla
+etiketlenir. Acilis korpusundaki alti baglamin aksine burada skor
+duyarliligi olcülebilir bir fark uretmez.
+
+### F8-15.7 — Uzman yonlendirmesi **afterstate** fazina gore yapilir
+
+Ag afterstate degerlendirir, hamle degil. Bu yuzden faz, hamleden once
+degil **aday basina** belirlenir: bir bar pozisyonunun afterstate'leri
+temas pozisyonudur ve temas uzmanina gider. Hamle-oncesi faz bolumlemesi
+bar pozisyonlarini yanlis uzmana yollardi (100K'da pozisyon duzeyinde
+%32,9 bar, aday duzeyinde %48,1 bar -- fark tam olarak bu yuzden).
+
+Olculen aday dagilimi (2.239.253 aday): contact %50,8, bar %48,1,
+race %0,86, bearoff %0,23, closed 14.
+
+### F8-15.8 — `subset_candidates` en iyi adayi dusuren pozisyonu atar
+
+Bir pozisyonun en iyi adayi maskelenmisse pozitif etiket kalmaz. En iyi
+adayi sessizce kaydirmak etiketi bozardi; bu yuzden pozisyon **tamamen
+atilir** ve `best` yeni yerel indekse `np.searchsorted` ile tasinir.
+Kayip pozisyon sayisi `split.json`/`prepare.json` icindeki pozisyon
+sayilarindan gorulebilir.
+
+### F8-15.9 — Bos grup bos veri kumesi dondurur, hata degil
+
+Kucuk korpuslarda yaris veya bearoff adayi hic olmayabilir. Bu mesru bir
+durumdur; `split_candidates` bu gruplar icin `empty_dataset()` dondurur.
+Egitim tarafinda bos kume `PhaseExpertError` ile reddedilir -- bos veriyle
+egitim sessizce anlamsiz bir ag uretirdi.
+
+### F8-15.10 — Kontrol kosusu tek, uzmanlar ayni egitim kumesini gorur
+
+Uzman kazancini olcmek icin taban agi **ayni veriyle** egitilmis bir
+kontrolle karsilastirmak gerekir; hazir 30K agi 100K'nin %30'unu zaten
+gormustur ve bu yanli bir tabandir. Bu yuzden:
+
+1. 100K korpusu **pozisyon duzeyinde** bir kez egitim/dogrulama olarak
+   ayrilir (`prepare_splits`, tohum sabit). Boylece bir pozisyonun
+   adaylari iki tarafa birden dusmez.
+2. Kontrol = tum egitim kumesi; uzman = ayni kume, faz filtrelenmis.
+3. Degerlendirme her zaman `val_<grup>.npz` uzerinde, `--val-fraction 0`
+   ile (tum dosya) yapilir.
+
+`validation_indices` `train_policy_head`'in bolmesini birebir uretir
+(`default_rng(seed).permutation(n)`), boylece egitim raporundaki
+`valTop1` ile bagimsiz olcum ayni kumeye denk gelir.
+
+### F8-15.11 — 100K korpusunda faz uzmanlasmasi kazanc uretmedi (olculdu)
+
+Uc uzman, uc tohum, ayni egitim kumesi (90.027 pozisyon), ayni dogrulama
+dosyalari. Kontrol = tum kume; uzman = ayni kumenin faz filtrelenmis hali.
+
+| Grup | Kontrol ER | Uzman ER | Oran | Karar |
+|---|---|---|---|---|
+| contact | 0,003808 | 0,003805 | 0,9992 | taban |
+| other | 0,002929 | 0,002926 | 0,9989 | taban |
+| race | 0,004799 | 0,005114 | 1,0656 | taban |
+
+`contact` ve `other` farklari **gurultu duzeyinde** (binde 1). Yaris
+uzmani ise **daha kotu**, ama egitim kumesi yalnizca 672 pozisyon
+(15.570 aday) -- veri yoklugu, yontem yoklugu degil.
+
+Yorum: 100K korpusunda faz filtresi, ayni veriden ogrenilen taban agin
+zaten ogrendigi seyi tekrar ogretiyor. Uzmanlasmanin kazanc uretmesi icin
+fazin **kendi veri rejimine** sahip olmasi gerekir; 100K'da contact %50,8
+ve bar %48,1 ile iki faz baskin, yaris ise %0,86. Bu yuzden F8-15'in
+gercek sinavi yaris korpusudur (5.000 pozisyon, 7,4x artis).
+
+Karar kurali kosudan **once** sabitlendi: `min_gain = 0,01` (ER'de en az
+%1 iyilesme), aksi halde taban ag korunur. Sonuc: **yonlendirme yok**.
+
+### F8-15.12 — Uzman karsilastirmasi tohum ortalamasi ile yapilir
+
+Tek tohum secmek karsilastirmayi sansa baglar: `other` uzmaninda tohumlar
+0,002856 / 0,002911 / 0,003010 araliginda, yani tohumlar-arasi sacilma
+(0,000077) iki kol arasindaki farktan buyuk. `phase_report.collect` bu
+yuzden metrikleri **tohum ortalamasi** olarak raporlar ve ER standart
+sapmasini `erStd` alaninda tutar. Kontrol de en az 3 tohumla egitilir.

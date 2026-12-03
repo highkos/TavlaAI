@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **91** | ~12 s | ✅ 91/91 |
-| Python | `ml/tests` | **1927** | ~10 dk | ✅ 1927/1927 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2435** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **2005** | ~10 dk | ✅ 2005/2005 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2513** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -6384,7 +6384,7 @@ miras alir. (2) `purerace` ply < 10'da yapisal olarak olusamaz; o dilim ply
 henuz C# tarafina baglanmadi.
 
 Testler: `test_opening_parity.py` 18, `test_opening_v2.py` 52 = **70 yeni
-test**. Python paketi 1836 -> **1927**. Genel toplam **2435**.
+test**. Python paketi 1836 -> **1948**. Genel toplam **2456**.
 
 Ayrinti: `ASSUMPTIONS.md` F8-14, `ARCHITECTURE.md` §70.
 
@@ -6423,7 +6423,102 @@ dogrudan sonucudur.
 3. Faz bazli ER ve ppg olc; uzmanlarin taban agi gectigi fazlarda
    yonlendirme yap.
 
-Testler: `test_phase_split.py` 21. Python paketi 1906 -> **1927**.
-Genel toplam **2435**.
+Testler: `test_phase_split.py` 21. Python paketi 1906 -> **1948**.
+Genel toplam **2456**.
 
 Ayrinti: `ASSUMPTIONS.md` F8-15, `ARCHITECTURE.md` §71.
+
+### F8-15 adim 2 — yaris korpusu ureteci
+
+`ml/race_corpus.py` (283 satir) yaris pozisyonlarini dogrudan ornekler.
+Rastgele oyun oynatmak ise yaramaz: 200 tam oyunun yalnizca %1,4'u
+yaristir. Ornekleyici bolme noktasi `k` secip Beyaz'i `k..24`, Siyah'i
+`1..k-1` bolgesine dagitir (ayrik bolgeler zorunlu), pip'i `[30, 150]`
+araliginda tutar ve yalnizca `classify_phase == "race"` olanlari kabul
+eder. 5.000 benzersiz pozisyon 0,4 saniyede uretilir.
+
+`ml/tests/test_race_corpus.py` — **21 test**.
+
+Testler: `test_phase_split.py` 21 + `test_race_corpus.py` 21 = **42 yeni
+test**. Python paketi 1906 -> **1948**. Genel toplam **2456**.
+
+### F8-15 adim 3 — uzman egiticisi ve temiz karsilastirma
+
+`ml/phase_experts.py` (~700 satir) uc isi yapar:
+
+* **Toplu geri cozme** — `devectorize_batch` 221'lik vektoru parca parca
+  (varsayilan 200.000 aday) tahtaya cevirir; `phases_of_boards` /
+  `phases_of_vectors` fazi vektorize eder. Tek tek `devectorize`
+  cagirmak 2,2M aday icin dakikalar surerdi.
+* **Aday duzeyinde bolumleme** — `subset_candidates` / `split_candidates`
+  / `empty_dataset`. En iyi adayi maskelenen pozisyon atilir (F8-15.8).
+* **Egitim + olcum** — `train_expert` (warm-start, kosinus takvim,
+  sabirli erken durdurma), `evaluate_dataset` (top-1, deger MSE, ER).
+
+`prepare` alt komutu 100K'yi **bir kez** pozisyon duzeyinde egitim /
+dogrulama olarak ayirir, sonra her grubu kendi icinde boler:
+
+```
+all          90027 pozisyon  2017684 aday
+all_val      10003 pozisyon   221569 aday
+train_contact 27264 pozisyon   426489 aday   val_contact 3036 / 48446
+train_race      672 pozisyon    15570 aday   val_race      72 /  1957
+train_other   62091 pozisyon   917995 aday   val_other   6895 / 99207
+```
+
+Kontrol kosusu `all.npz` uzerinde, uzmanlar `train_<grup>.npz` uzerinde
+egitilir; ikisi de ayni 90.027 pozisyonu gorur, tek fark faz filtresidir.
+Bu, "uzmanlasma gercekten kazanc mi" sorusunun sizintisiz cevabidir
+(F8-15.10).
+
+`ml/tests/test_phase_experts.py` — **37 test**: toplu/tek geri cozme
+esitligi (iki perspektif), `classify_phase` ve `phase_split` ile faz
+esitligi, perspektif degismezligi, parca boyutu seffafligi, maske
+bolumlemesi, `subset_candidates` en-iyi tasima/atma semantigi,
+`split_candidates` kapsami, `phase_stats` tutarliligi, yaris korpusu ->
+`PolicyDataset`, warm-start yukleme, `train_expert` dumani,
+`validation_indices` egitim bolmesiyle esitligi, `evaluate_dataset`
+metrikleri, `prepare` CLI gidis-donusu.
+
+Testler: `test_phase_split.py` 21 + `test_race_corpus.py` 21 +
+`test_phase_experts.py` 37 = **79 yeni test**. Python paketi 1906 ->
+**1985**. Genel toplam **2493**.
+
+### F8-15 adim 4 — olcum ve karar
+
+`ml/phase_report.py` (215 satir) `ml/runs/f815_<kosu>/seed<N>/eval_<grup>.json`
+dosyalarini toplar, tohum ortalamasini alir ve kontrol kosusuyla
+karsilastirir. Karar kurali kosudan once sabit: ER'de en az %1 iyilesme
+(`--min-gain 0.01`), aksi halde taban ag korunur.
+
+Kosular (hepsi `large`, 30K R-D agindan warm-start, kosinus takvim,
+`policy_temperature 0.1`, `dist_weight 0.5`):
+
+| Kosu | Veri | Adim | Tohum |
+|---|---|---|---|
+| control | `all.npz` (90.027 poz.) | 15.000 | 3 |
+| contact | `train_contact.npz` (27.264) | 5.000 | 3 |
+| other | `train_other.npz` (62.091) | 10.000 | 3 |
+| race | `train_race.npz` (672) | 5.000 | 1 |
+
+Sonuc (`ml/artifacts/f815_phase_experts.md`):
+
+| Grup | Kontrol ER | Uzman ER | Oran | Karar |
+|---|---|---|---|---|
+| contact | 0,003808 | 0,003805 | 0,9992 | taban |
+| other | 0,002929 | 0,002926 | 0,9989 | taban |
+| race | 0,004799 | 0,005114 | 1,0656 | taban |
+
+**Yonlendirme yok.** 100K korpusunda faz uzmanlasmasi kazanc uretmedi
+(ASSUMPTIONS F8-15.11). `contact`/`other` farki gurultu duzeyinde; yaris
+uzmani veri yoklugundan (672 pozisyon) daha kotu. Gercek sinav 5.000
+pozisyonluk yaris korpusudur.
+
+`ml/tests/test_phase_report.py` — **20 test**: `eval_*.json` okuma ve
+dogrulama, tohum ortalamasi/sapmasi, kosu toplama, eksik grup atlama,
+delta/oran hesabi, karar kurali (kazanc/gurultu/kotu/olculemedi),
+rapor birlestirme, markdown satirlari, CLI gidis-donusu.
+
+Testler: `test_phase_split.py` 21 + `test_race_corpus.py` 21 +
+`test_phase_experts.py` 37 + `test_phase_report.py` 20 = **99 yeni test**.
+Python paketi 1906 -> **2005**. Genel toplam **2513**.

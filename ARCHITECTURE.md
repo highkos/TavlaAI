@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     1927/1927  (3 yavaş/koşullu test atlanır)
+ml/tests                     2005/2005  (3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   120/120
 Backgammon.UI.Tests           91/91
 ```
 
-Toplam **2435**.
+Toplam **2513**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -4282,3 +4282,67 @@ race %0,8. Yaris uzmani icin ayri korpus gerekir; bu F8-15'in acik
 isidir.
 
 Ayrinti: `ASSUMPTIONS.md` F8-15, `PHASES.md` §66.
+
+### 71.1 Yaris korpusu
+
+`ml/race_corpus.py` yaris pozisyonlarini dogrudan ornekler; rastgele
+oyun oynatma yalnizca %1,4 yaris uretir. Bolme noktasi `k` ile Beyaz
+`k..24`, Siyah `1..k-1` bolgesine dagitilir (ayrik), pip `[30, 150]`
+araliginda tutulur, yalnizca `classify_phase == "race"` kabul edilir.
+
+```
+generate_race_positions(count, *, seed, phases=("race",)) -> [pozisyon]
+is_race_board(board) -> bool
+pip_count(board, side) -> int
+check_corpus(corpus, *, min_count) -> [ihlal]
+build_corpus(count, *, seed, label, plies, gnubg) -> korpus
+```
+
+Etiketleme `opening_corpus.ScoreAwareHintReferee` + `label_position` ile
+yapilir; yaris fazinda skor etkisi olmadigi icin tek baglam (`money`)
+kullanilir.
+
+### 71.2 Uzman egiticisi
+
+`ml/phase_experts.py` faz bolumlemesini egitime ve olcume baglar.
+
+```
+devectorize_batch(block, perspective, *, chunk) -> (boards, white, black)
+phases_of_boards(boards) -> [faz]
+phases_of_vectors(block, perspective) -> [faz]
+candidate_masks(dataset, *, chunk) -> {grup: boolean maske}
+subset_candidates(dataset, mask) -> PolicyDataset
+split_candidates(dataset, *, chunk) -> {grup: PolicyDataset}
+prepare_splits(dataset, *, val_fraction, seed, extra_race) -> {trainAll, valAll, train, val}
+train_expert(dataset, *, profile, warm_start, ...) -> (model, report)
+evaluate_dataset(model, dataset, *, val_fraction, seed) -> {top1, valueMse, er}
+validation_indices(count, *, val_fraction, seed) -> [indeks]
+```
+
+Faz **aday** duzeyinde belirlenir, cunku ag afterstate degerlendirir
+(ASSUMPTIONS F8-15.7). `prepare` alt komutu global egitim/dogrulama
+ayrimini bir kez yapar; kontrol ve uzman kosulari ayni egitim kumesini
+gorur (F8-15.10). `evaluate` alt komutu `--val-fraction 0` ile tum
+dogrulama dosyasini olcer.
+
+CLI: `race-npz`, `stats`, `prepare`, `train`, `evaluate`.
+
+### 71.3 Faz uzmani raporu
+
+`ml/phase_report.py` kosulari toplayip kontrolle karsilastirir.
+
+```
+collect(runs) -> {kosu: {grup: {er, erStd, top1, valueMse, seeds}}}
+compare(control, expert) -> {grup: {deltaEr, erRatio, ...}}
+verdict(rows, *, min_gain) -> {decisions, route}
+build_report(runs, *, control, min_gain) -> rapor
+render_markdown(report) -> metin
+```
+
+Metrikler **tohum ortalamasi** olarak raporlanir (ASSUMPTIONS F8-15.12);
+tek tohum secmek karsilastirmayi sansa baglar. Karar kurali kosudan once
+sabittir: ER'de en az `min_gain` (varsayilan %1) iyilesme yoksa taban ag
+korunur.
+
+CLI: `python ml/phase_report.py --runs ml/runs --control control`.
+Cikti: `ml/artifacts/f815_phase_experts.json` + `.md`.
