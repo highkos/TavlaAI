@@ -110,12 +110,25 @@ def compare(
             continue
         row: dict[str, Any] = {
             "positions": int(cand["positions"]),
+            "controlPositions": int(base["positions"]),
             "control": {m: base.get(m) for m in METRICS},
             "expert": {m: cand.get(m) for m in METRICS},
             "controlSeeds": list(base.get("seeds") or []),
             "expertSeeds": list(cand.get("seeds") or []),
             "expertErStd": cand.get("erStd"),
         }
+        # Farkli dogrulama kumeleri karsilastirilamaz: 72 pozisyonluk
+        # val_race ile 1000 pozisyonluk yaris korpusu dogrulamasi ayni
+        # tablo satirina dusmemeli.
+        if row["controlPositions"] != row["positions"]:
+            row["comparable"] = False
+            row["reason"] = "dogrulama kumesi farkli (%d vs %d)" % (
+                row["controlPositions"],
+                row["positions"],
+            )
+            rows[group] = row
+            continue
+        row["comparable"] = True
         for metric in METRICS:
             a = base.get(metric)
             b = cand.get(metric)
@@ -140,7 +153,7 @@ def verdict(rows: dict[str, Any], *, min_gain: float = 0.01) -> dict[str, Any]:
     decisions: dict[str, str] = {}
     for group, row in rows.items():
         ratio = row.get("erRatio")
-        if ratio is None:
+        if row.get("comparable") is False or ratio is None:
             decisions[group] = "olculemedi"
         elif ratio <= 1.0 - min_gain:
             decisions[group] = "uzman"
@@ -158,7 +171,8 @@ def render_markdown(report: dict[str, Any]) -> str:
     lines = [
         "# F8-15 — Faz uzmanlari olcumu",
         "",
-        "Kontrol: tum egitim kumesi (`all.npz`). Uzmanlar ayni kumenin faz",
+        "Kontrol kosusu: `%s` (tum egitim kumesi). Uzmanlar ayni kumenin faz"
+        % (report.get("control") or "control",),
         "filtrelenmis hali. Olcum her zaman `val_<grup>.npz` uzerinde.",
         "",
         "| Grup | Pozisyon | Kontrol ER | Uzman ER | ER orani | Kontrol top-1 | Uzman top-1 | Tohum | Karar |",
@@ -190,7 +204,64 @@ def render_markdown(report: dict[str, Any]) -> str:
         "Yonlendirme: %s"
         % (", ".join(route) if route else "yok (taban ag korunur)",)
     )
+    lines.extend(_render_experts(report))
     return "\n".join(lines) + "\n"
+
+
+def _render_experts(report: dict[str, Any]) -> list[str]:
+    """Her uzman kosusunun grup bazinda ayri dokumu.
+
+    ``comparison`` grup basina tek satir gosterir (bkz. ``_rank``); adil
+    karsilastirma (ornegin ek yaris verisiyle egitilmis kontrol) icin tum
+    kosular ayri ayri listelenir.
+    """
+    experts = report.get("experts") or {}
+    if len(experts) < 2:
+        return []
+    lines = [
+        "",
+        "## Kosu bazinda dokum",
+        "",
+        "Her kosu, **kontrol** kosusuna karsi ayri ayri. Kontrolun kendisi de",
+        "listelenir: o satir iki kontrol arasindaki farki, yani **veri**",
+        "etkisini gosterir (uzmanlasma etkisi degil).",
+        "",
+        "| Kosu | Grup | Kontrol ER | Uzman ER | ER orani | Uzman top-1 | Tohum | Not |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for name in sorted(experts):
+        for group in GROUPS:
+            row = experts[name].get(group)
+            if row is None:
+                continue
+            ratio = row.get("erRatio")
+            lines.append(
+                "| %s | %s | %.6f | %.6f | %s | %.4f | %d | %s |"
+                % (
+                    name,
+                    group,
+                    row["control"]["er"] or 0.0,
+                    row["expert"]["er"] or 0.0,
+                    "-" if ratio is None else "%.4f" % (ratio,),
+                    row["expert"]["top1"] or 0.0,
+                    len(row.get("expertSeeds") or []),
+                    row.get("reason") or "",
+                )
+            )
+    return lines
+
+
+def _rank(row: dict[str, Any], group: str) -> tuple[int, int]:
+    """Baslik tablosu icin satir onceligi.
+
+    Once **adlandirilmis uzman** (kosu adi grup adiyla ayni, ornegin
+    ``race`` kosusu ``race`` grubu icin), sonra karsilastirilabilirlik.
+    Aksi halde alfabetik olarak once gelen bir kosu (ornegin taban
+    kontrolun kendisi) basligi gasp eder.
+    """
+    named = 1 if row.get("run") == group else 0
+    comparable = 0 if row.get("comparable") is False else 1
+    return (named, comparable)
 
 
 def build_report(runs: Path, *, control: str = "control", min_gain: float = 0.01) -> dict[str, Any]:
@@ -209,7 +280,10 @@ def build_report(runs: Path, *, control: str = "control", min_gain: float = 0.01
             continue
         experts[name] = rows
         for group, row in rows.items():
-            merged.setdefault(group, row)
+            row["run"] = name
+            current = merged.get(group)
+            if current is None or _rank(row, group) > _rank(current, group):
+                merged[group] = row
     if not merged:
         raise PhaseReportError("karsilastirilacak uzman kosusu yok")
     return {

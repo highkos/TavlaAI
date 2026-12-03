@@ -191,3 +191,65 @@ def test_main_writes_json_and_markdown(tmp_path):
     payload = json.loads(json_path.read_text(encoding="utf-8"))
     assert payload["version"] == phase_report.PHASE_REPORT_VERSION
     assert md_path.read_text(encoding="utf-8").startswith("# F8-15")
+
+
+def test_render_markdown_lists_every_expert_run(tmp_path):
+    _tree(tmp_path)
+    _write(tmp_path, "raceall", "race", _eval(er=0.0035))
+    report = phase_report.build_report(tmp_path)
+    text = phase_report.render_markdown(report)
+    assert "## Kosu bazinda dokum" in text
+    assert "| contact | contact |" in text
+    assert "| raceall | race |" in text
+
+
+def test_render_markdown_omits_breakdown_for_single_expert(tmp_path):
+    _tree(tmp_path)
+    report = phase_report.build_report(tmp_path)
+    text = phase_report.render_markdown(report)
+    assert "## Kosu bazinda dokum" not in text
+def test_compare_marks_matching_validation_sets(tmp_path):
+    _tree(tmp_path, control_er=0.004, expert_er=0.003)
+    collected = phase_report.collect(tmp_path)
+    rows = phase_report.compare(collected["control"], collected["contact"])
+    assert rows["contact"]["comparable"] is True
+    assert rows["contact"]["controlPositions"] == rows["contact"]["positions"]
+
+
+def test_compare_refuses_mismatched_validation_sets(tmp_path):
+    for group in phase_report.GROUPS:
+        _write(tmp_path, "control", group, _eval(positions=72, er=0.004))
+        _write(tmp_path, "contact", group, _eval(positions=1000, er=0.003))
+    collected = phase_report.collect(tmp_path)
+    rows = phase_report.compare(collected["control"], collected["contact"])
+    row = rows["contact"]
+    assert row["comparable"] is False
+    assert "erRatio" not in row
+    assert "72" in row["reason"] and "1000" in row["reason"]
+    result = phase_report.verdict(rows, min_gain=0.01)
+    assert result["decisions"]["contact"] == "olculemedi"
+    assert result["route"] == []
+def test_build_report_prefers_comparable_row(tmp_path):
+    # "arace" alfabetik olarak "zrace"ten once gelir ve farkli dogrulama
+    # kumesiyle olculmustur; baslik tablosu yine de karsilastirilabilir
+    # olani gostermelidir.
+    for group in phase_report.GROUPS:
+        _write(tmp_path, "control", group, _eval(positions=72, er=0.004))
+        _write(tmp_path, "arace", group, _eval(positions=1000, er=0.003))
+        _write(tmp_path, "zrace", group, _eval(positions=72, er=0.002))
+    report = phase_report.build_report(tmp_path)
+    assert report["experts"]["arace"]["contact"]["comparable"] is False
+    assert report["comparison"]["contact"]["comparable"] is True
+    assert report["comparison"]["contact"]["expert"]["er"] == pytest.approx(0.002)
+    assert report["verdict"]["decisions"]["contact"] == "uzman"
+def test_build_report_prefers_named_expert_over_alphabetical(tmp_path):
+    # "control" alfabetik olarak "race"ten once gelir; baslik tablosu yine
+    # de adlandirilmis uzmani (race kosusu, race grubu) gostermelidir.
+    for group in phase_report.GROUPS:
+        _write(tmp_path, "base", group, _eval(positions=1000, er=0.004))
+        _write(tmp_path, "control", group, _eval(positions=1000, er=0.0035))
+        _write(tmp_path, "race", group, _eval(positions=1000, er=0.003))
+    report = phase_report.build_report(tmp_path, control="base")
+    assert report["comparison"]["race"]["run"] == "race"
+    assert report["comparison"]["race"]["expert"]["er"] == pytest.approx(0.003)
+    assert report["comparison"]["contact"]["run"] == "control"

@@ -162,3 +162,20 @@ def test_build_corpus_without_labels():
     assert corpus["plies"] == 0
     assert len(corpus["positions"]) == 20
     assert "labels" not in corpus["positions"][0]
+def test_write_and_read_corpus_roundtrip_plain(tmp_path):
+    corpus = RC.build_corpus(6, seed=61, label=False)
+    path = tmp_path / "corpus.json"
+    RC.write_corpus(path, corpus)
+    assert RC.read_corpus(path) == corpus
+
+
+def test_write_and_read_corpus_roundtrip_gzip(tmp_path):
+    corpus = RC.build_corpus(6, seed=61, label=False)
+    path = tmp_path / "corpus.json.gz"
+    RC.write_corpus(path, corpus)
+    assert path.read_bytes()[:2] == b"\x1f\x8b"
+    assert RC.read_corpus(path) == corpus
+
+
+def test_default_out_is_gzipped():
+    assert RC.DEFAULT_OUT.endswith(".json.gz")

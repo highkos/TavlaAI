@@ -475,3 +475,74 @@ def test_prepare_splits_appends_extra_race():
     )
     assert len(merged["train"]["race"]) == len(base["train"]["race"]) + len(extra)
     assert len(merged["val"]["race"]) == len(base["val"]["race"])
+    # trainAll grup egitim kumelerinin birlesimi olmali (F8-15.13).
+    assert len(merged["trainAll"]) == len(base["trainAll"]) + len(extra)
+    assert len(merged["valAll"]) == len(base["valAll"])
+    assert sum(len(p) for p in merged["train"].values()) == len(merged["trainAll"])
+
+
+def test_split_dataset_partitions_positions():
+    dataset = _dataset(_random_positions(20), per_position=3)
+    train, val = phase_experts.split_dataset(dataset, val_fraction=0.25, seed=3)
+    assert len(train) + len(val) == len(dataset)
+    assert len(val) == 5
+    assert train.x.shape[0] + val.x.shape[0] == dataset.x.shape[0]
+
+
+def test_split_dataset_matches_prepare_splits():
+    dataset = _dataset(_random_positions(20), per_position=3)
+    train, val = phase_experts.split_dataset(dataset, val_fraction=0.2, seed=5)
+    splits = phase_experts.prepare_splits(dataset, val_fraction=0.2, seed=5)
+    assert len(val) == len(splits["valAll"])
+    assert len(train) == len(splits["trainAll"])
+    assert np.array_equal(val.best, splits["valAll"].best)
+    assert np.array_equal(train.best, splits["trainAll"].best)
+
+
+def test_split_dataset_rejects_full_split():
+    dataset = _dataset(_random_positions(4), per_position=2)
+    with pytest.raises(phase_experts.PhaseExpertError):
+        phase_experts.split_dataset(dataset, val_fraction=1.0, seed=0)
+
+
+def test_split_dataset_rejects_empty_dataset():
+    dataset = _dataset(_random_positions(2), per_position=2)
+    empty = phase_experts.empty_dataset(dataset)
+    with pytest.raises(phase_experts.PhaseExpertError):
+        phase_experts.split_dataset(empty, val_fraction=0.2, seed=0)
+
+
+def test_cli_race_npz_val_out(tmp_path):
+    corpus_path = tmp_path / "race.json"
+    corpus_path.write_text(json.dumps(_race_corpus(5)), encoding="utf-8")
+    train_npz = tmp_path / "race_train.npz"
+    val_npz = tmp_path / "race_val.npz"
+    assert (
+        phase_experts.main(
+            [
+                "race-npz",
+                "--corpus",
+                str(corpus_path),
+                "--out",
+                str(train_npz),
+                "--val-out",
+                str(val_npz),
+                "--val-fraction",
+                "0.4",
+                "--seed",
+                "0",
+            ]
+        )
+        == 0
+    )
+    train = gnubg_distill.load_policy_dataset(train_npz)
+    val = gnubg_distill.load_policy_dataset(val_npz)
+    assert len(train) == 3
+    assert len(val) == 2
+    assert len(train) + len(val) == 5
+def test_split_dataset_zero_fraction_returns_empty_val():
+    dataset = _dataset(_random_positions(8), per_position=2)
+    train, val = phase_experts.split_dataset(dataset, val_fraction=0.0, seed=0)
+    assert len(train) == len(dataset)
+    assert len(val) == 0
+    assert val.x.shape[1] == dataset.x.shape[1]

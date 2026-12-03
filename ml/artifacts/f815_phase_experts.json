@@ -1,176 +1,293 @@
 {
   "comparison": {
     "contact": {
+      "comparable": true,
       "control": {
-        "er": 0.003807954334862034,
-        "top1": 0.8443126921387791,
-        "valueMse": 0.008441739720339425
+        "er": 0.003500368756322834,
+        "top1": 0.8482652613087396,
+        "valueMse": 0.008686202261261527
       },
+      "controlPositions": 3036,
       "controlSeeds": [
         "seed0",
         "seed1",
         "seed2"
       ],
-      "deltaEr": -3.1753566101808475e-06,
-      "deltaTop1": -0.0029644268774703386,
-      "deltaValueMse": 0.00031315601331852183,
-      "erRatio": 0.9991661253442274,
+      "deltaEr": 0.00018500437158213605,
+      "deltaTop1": -0.002525252525252597,
+      "deltaValueMse": -0.000149917261585834,
+      "erRatio": 1.052852823362669,
       "expert": {
-        "er": 0.003804778978251853,
-        "top1": 0.8413482652613088,
-        "valueMse": 0.008754895733657947
+        "er": 0.00368537312790497,
+        "top1": 0.845740008783487,
+        "valueMse": 0.008536284999675693
       },
-      "expertErStd": 7.96404390796649e-05,
+      "expertErStd": 9.444837035028858e-05,
       "expertSeeds": [
         "seed0",
         "seed1",
         "seed2"
       ],
-      "positions": 3036
+      "positions": 3036,
+      "run": "contact"
     },
     "other": {
+      "comparable": true,
       "control": {
-        "er": 0.0029287234461906654,
-        "top1": 0.8728063814358231,
-        "valueMse": 0.010588685741185681
+        "er": 0.0026733716686454857,
+        "top1": 0.8776891467246797,
+        "valueMse": 0.011267383295411444
       },
+      "controlPositions": 6895,
       "controlSeeds": [
         "seed0",
         "seed1",
         "seed2"
       ],
-      "deltaEr": -3.0875007574378277e-06,
-      "deltaTop1": 0.0015470147449843097,
-      "deltaValueMse": 3.199506261072384e-05,
-      "erRatio": 0.9989457861712913,
+      "deltaEr": 7.66230216819922e-05,
+      "deltaTop1": 0.00014503263234233454,
+      "deltaValueMse": -0.0018236823938741955,
+      "erRatio": 1.0286615671814965,
       "expert": {
-        "er": 0.0029256359454332276,
-        "top1": 0.8743533961808074,
-        "valueMse": 0.010620680803796405
+        "er": 0.002749994690327478,
+        "top1": 0.877834179357022,
+        "valueMse": 0.009443700901537249
       },
-      "expertErStd": 7.807932606308775e-05,
+      "expertErStd": 9.70469104404436e-05,
       "expertSeeds": [
         "seed0",
         "seed1",
         "seed2"
       ],
-      "positions": 6895
+      "positions": 6895,
+      "run": "other"
     },
     "race": {
+      "comparable": true,
       "control": {
-        "er": 0.00479923298055241,
-        "top1": 0.5092592592592592,
-        "valueMse": 0.03627810461653603
+        "er": 0.003236193979889355,
+        "top1": 0.5283333333333333,
+        "valueMse": 0.004558789355059464
       },
+      "controlPositions": 1000,
       "controlSeeds": [
         "seed0",
         "seed1",
         "seed2"
       ],
-      "deltaEr": 0.00031505416408512347,
-      "deltaTop1": 0.04629629629629639,
-      "deltaValueMse": -0.007164692713154681,
-      "erRatio": 1.065646774257844,
+      "deltaEr": 0.0003667821238985741,
+      "deltaTop1": -0.0003333333333332966,
+      "deltaValueMse": -2.8877536455789582e-05,
+      "erRatio": 1.113337496509129,
       "expert": {
-        "er": 0.005114287144637533,
-        "top1": 0.5555555555555556,
-        "valueMse": 0.029113411903381348
+        "er": 0.003602976103787929,
+        "top1": 0.528,
+        "valueMse": 0.004529911818603675
       },
-      "expertErStd": null,
+      "expertErStd": 0.00019776270685043754,
       "expertSeeds": [
-        "seed0"
+        "seed0",
+        "seed1",
+        "seed2"
       ],
-      "positions": 72
+      "positions": 1000,
+      "run": "race"
     }
   },
-  "control": "control",
+  "control": "raceall",
   "experts": {
     "contact": {
       "contact": {
+        "comparable": true,
         "control": {
-          "er": 0.003807954334862034,
-          "top1": 0.8443126921387791,
-          "valueMse": 0.008441739720339425
+          "er": 0.003500368756322834,
+          "top1": 0.8482652613087396,
+          "valueMse": 0.008686202261261527
         },
+        "controlPositions": 3036,
         "controlSeeds": [
           "seed0",
           "seed1",
           "seed2"
         ],
-        "deltaEr": -3.1753566101808475e-06,
-        "deltaTop1": -0.0029644268774703386,
-        "deltaValueMse": 0.00031315601331852183,
-        "erRatio": 0.9991661253442274,
+        "deltaEr": 0.00018500437158213605,
+        "deltaTop1": -0.002525252525252597,
+        "deltaValueMse": -0.000149917261585834,
+        "erRatio": 1.052852823362669,
         "expert": {
-          "er": 0.003804778978251853,
-          "top1": 0.8413482652613088,
-          "valueMse": 0.008754895733657947
+          "er": 0.00368537312790497,
+          "top1": 0.845740008783487,
+          "valueMse": 0.008536284999675693
         },
-        "expertErStd": 7.96404390796649e-05,
+        "expertErStd": 9.444837035028858e-05,
         "expertSeeds": [
           "seed0",
           "seed1",
           "seed2"
         ],
-        "positions": 3036
+        "positions": 3036,
+        "run": "contact"
+      }
+    },
+    "control": {
+      "contact": {
+        "comparable": true,
+        "control": {
+          "er": 0.003500368756322834,
+          "top1": 0.8482652613087396,
+          "valueMse": 0.008686202261261527
+        },
+        "controlPositions": 3036,
+        "controlSeeds": [
+          "seed0",
+          "seed1",
+          "seed2"
+        ],
+        "deltaEr": -6.665550932983145e-05,
+        "deltaTop1": 0.005928853754940788,
+        "deltaValueMse": -7.66190415150917e-05,
+        "erRatio": 0.9809575750527914,
+        "expert": {
+          "er": 0.0034337132469930026,
+          "top1": 0.8541941150636804,
+          "valueMse": 0.008609583219746435
+        },
+        "expertErStd": 0.0001438777870593995,
+        "expertSeeds": [
+          "seed0",
+          "seed1",
+          "seed2"
+        ],
+        "positions": 3036,
+        "run": "control"
+      },
+      "other": {
+        "comparable": true,
+        "control": {
+          "er": 0.0026733716686454857,
+          "top1": 0.8776891467246797,
+          "valueMse": 0.011267383295411444
+        },
+        "controlPositions": 6895,
+        "controlSeeds": [
+          "seed0",
+          "seed1",
+          "seed2"
+        ],
+        "deltaEr": -8.239176026910008e-05,
+        "deltaTop1": 0.0020788010635727217,
+        "deltaValueMse": -0.0012434481024734927,
+        "erRatio": 0.9691805814973549,
+        "expert": {
+          "er": 0.0025909799083763856,
+          "top1": 0.8797679477882524,
+          "valueMse": 0.010023935192937952
+        },
+        "expertErStd": 4.8501985547041304e-05,
+        "expertSeeds": [
+          "seed0",
+          "seed1",
+          "seed2"
+        ],
+        "positions": 6895,
+        "run": "control"
+      },
+      "race": {
+        "comparable": true,
+        "control": {
+          "er": 0.003236193979889355,
+          "top1": 0.5283333333333333,
+          "valueMse": 0.004558789355059464
+        },
+        "controlPositions": 1000,
+        "controlSeeds": [
+          "seed0",
+          "seed1",
+          "seed2"
+        ],
+        "deltaEr": 0.003510436698808714,
+        "deltaTop1": -0.2683333333333333,
+        "deltaValueMse": 0.021724689744412898,
+        "erRatio": 2.0847423611265525,
+        "expert": {
+          "er": 0.006746630678698069,
+          "top1": 0.26,
+          "valueMse": 0.026283479099472363
+        },
+        "expertErStd": 0.0002630398269748022,
+        "expertSeeds": [
+          "seed0",
+          "seed1",
+          "seed2"
+        ],
+        "positions": 1000,
+        "run": "control"
       }
     },
     "other": {
       "other": {
+        "comparable": true,
         "control": {
-          "er": 0.0029287234461906654,
-          "top1": 0.8728063814358231,
-          "valueMse": 0.010588685741185681
+          "er": 0.0026733716686454857,
+          "top1": 0.8776891467246797,
+          "valueMse": 0.011267383295411444
         },
+        "controlPositions": 6895,
         "controlSeeds": [
           "seed0",
           "seed1",
           "seed2"
         ],
-        "deltaEr": -3.0875007574378277e-06,
-        "deltaTop1": 0.0015470147449843097,
-        "deltaValueMse": 3.199506261072384e-05,
-        "erRatio": 0.9989457861712913,
+        "deltaEr": 7.66230216819922e-05,
+        "deltaTop1": 0.00014503263234233454,
+        "deltaValueMse": -0.0018236823938741955,
+        "erRatio": 1.0286615671814965,
         "expert": {
-          "er": 0.0029256359454332276,
-          "top1": 0.8743533961808074,
-          "valueMse": 0.010620680803796405
+          "er": 0.002749994690327478,
+          "top1": 0.877834179357022,
+          "valueMse": 0.009443700901537249
         },
-        "expertErStd": 7.807932606308775e-05,
+        "expertErStd": 9.70469104404436e-05,
         "expertSeeds": [
           "seed0",
           "seed1",
           "seed2"
         ],
-        "positions": 6895
+        "positions": 6895,
+        "run": "other"
       }
     },
-    "race_pre": {
+    "race": {
       "race": {
+        "comparable": true,
         "control": {
-          "er": 0.00479923298055241,
-          "top1": 0.5092592592592592,
-          "valueMse": 0.03627810461653603
+          "er": 0.003236193979889355,
+          "top1": 0.5283333333333333,
+          "valueMse": 0.004558789355059464
         },
+        "controlPositions": 1000,
         "controlSeeds": [
           "seed0",
           "seed1",
           "seed2"
         ],
-        "deltaEr": 0.00031505416408512347,
-        "deltaTop1": 0.04629629629629639,
-        "deltaValueMse": -0.007164692713154681,
-        "erRatio": 1.065646774257844,
+        "deltaEr": 0.0003667821238985741,
+        "deltaTop1": -0.0003333333333332966,
+        "deltaValueMse": -2.8877536455789582e-05,
+        "erRatio": 1.113337496509129,
         "expert": {
-          "er": 0.005114287144637533,
-          "top1": 0.5555555555555556,
-          "valueMse": 0.029113411903381348
+          "er": 0.003602976103787929,
+          "top1": 0.528,
+          "valueMse": 0.004529911818603675
         },
-        "expertErStd": null,
+        "expertErStd": 0.00019776270685043754,
         "expertSeeds": [
-          "seed0"
+          "seed0",
+          "seed1",
+          "seed2"
         ],
-        "positions": 72
+        "positions": 1000,
+        "run": "race"
       }
     }
   },
@@ -178,7 +295,8 @@
     "contact",
     "control",
     "other",
-    "race_pre"
+    "race",
+    "raceall"
   ],
   "verdict": {
     "decisions": {

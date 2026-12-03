@@ -8644,3 +8644,98 @@ Tek tohum secmek karsilastirmayi sansa baglar: `other` uzmaninda tohumlar
 (0,000077) iki kol arasindaki farktan buyuk. `phase_report.collect` bu
 yuzden metrikleri **tohum ortalamasi** olarak raporlar ve ER standart
 sapmasini `erStd` alaninda tutar. Kontrol de en az 3 tohumla egitilir.
+
+### F8-15.13 — `trainAll` grup egitim kumelerinin birlesimi olmak zorundadir
+
+`prepare_splits` ek yaris verisini (`extra_race`) yalnizca
+`train["race"]`'e ekliyordu, `trainAll`'a eklemiyordu. Sonuc: kontrol
+kosusu ek yaris verisini **hic gormuyordu**, uzman ise goruyordu. Bu
+karsilastirmayi iki yerden birden bozar -- hem veri farkli, hem faz
+filtresi farkli -- ve "uzmanlasma kazanci" olarak yanlis okunur.
+
+Degismez kural: `len(trainAll) == sum(len(train[g]) for g in gruplar)`.
+`extra_race` artik hem `train["race"]`'e hem `trainAll`'a eklenir.
+`test_prepare_splits_appends_extra_race` bu iki esitligi dogrular.
+
+### F8-15.14 — Uzman karsilastirmasi esit epok butcesiyle yapilir
+
+F8-15.11'deki "uzmanlasma kazanc uretmedi" sonucu bir **egitim butcesi
+artefaktiydi**: kontrol 15.000 adimda, uzmanlar 5.000 adimda egitilmisti.
+Kontrol 40.000 adima cikarilinca her grupta daha iyi oldu:
+
+| Grup | Kontrol 15K | Kontrol 40K | Fark |
+|---|---|---|---|
+| contact | 0,003808 | 0,003360 | -%11,8 |
+| other | 0,002929 | 0,002579 | -%11,9 |
+| race | 0,004799 | 0,004099 | -%14,6 |
+
+Yani 15K kontrol **yetersiz egitilmis** bir tabandi ve uzmanlarla
+karsilastirmak icin gecersizdi. Kural: bir uzman, kontrolun gordugu
+**epok sayisi** kadar egitilir.
+
+Epok aritmetigi: kontrol 40.000 adim x 64 yigin / 90.027 pozisyon ~ 28
+epok. Buna gore `contact` (27.264 pozisyon) 12.000 adim, `other` (62.091
+pozisyon) 27.000 adim. Esit epokta sonuc:
+
+| Grup | Kontrol 40K ER | Uzman (esit epok) ER | Oran | Karar |
+|---|---|---|---|---|
+| contact | 0,003360 | 0,003685 | 1,0967 | taban |
+| other | 0,002579 | 0,002750 | 1,0663 | taban |
+
+Esit epokta da uzmanlar **daha kotu**. Bu, 100K korpusunda faz
+uzmanlasmasinin kazanc uretmedigi sonucunu **dogruluyor** -- artik
+butce artefakti degil, gercek bulgu. Sebep F8-15.11'deki gibi: contact
+ve bar fazlari korpusta baskin, uzmanin gordugu veri tabanin gordugunun
+alt kumesi, dolayisiyla uzman yalnizca **daha az veri** goruyor.
+
+Yaris farki bu tabloda yok, cunku 100K'da yaris verisi yok (F8-15.2).
+Yaris icin adil kontrol, ek yaris verisiyle egitilmis kontroldur
+(`f815_raceall`), cunku orada tek degisken faz filtresidir. Sonuc
+F8-15.15'te.
+
+### F8-15.15 — Faz kazanci uzmanlasmadan degil, faz **verisinden** gelir (olculdu)
+
+Yaris korpusu (5.000 pozisyon) egitime sokuldu: 4.000 egitim + 1.000
+dogrulama. Uc kol, hepsi `large`, 30K R-D agindan warm-start, uc tohum:
+
+| Kol | Veri | Adim | Yaris ER (1.000 poz.) |
+|---|---|---|---|
+| `control` | taban 100K | 40.000 | 0,006747 |
+| `raceall` | taban 100K + 4.000 yaris | 40.000 | **0,003236** |
+| `race` | yalniz yaris (4.672 poz.) | 2.000 | 0,003603 |
+
+Iki ayri soru, iki ayri cevap:
+
+1. **Veri eklemek ise yariyor mu?** Evet, hem de buyuk: 0,006747 ->
+   0,003236, yani **2,08x**. Ayni ag, ayni adim, ayni mimari; tek fark
+   4.000 yaris pozisyonu.
+2. **Uzmanlasmak veri eklemenin ustune bir sey katiyor mu?** Hayir.
+   `race` uzmani (0,003603) `raceall` kontrolunden (0,003236) **%11,3
+   daha kotu**. Ayni veriyi goren tek ag, o verinin yalniz yaris kismini
+   goren uzmandan daha iyi.
+
+Bedel: yaris verisi contact'i %2,0 (0,003434 -> 0,003500), other'i %3,2
+(0,002591 -> 0,002673) kotulestiriyor. En zayif faz buyuk kazaniyor,
+guclu fazlar kucuk kaybediyor -- net pozitif.
+
+**Karar:** yonlendirme katmani **kurulmaz**. Tek ag korunur ve yaris
+korpusu standart egitim recetesine girer. Faz uzmanligi bir mimari
+sorusu degil, bir **veri kapsamasi** sorusudur: 100K korpusunda yaris
+%0,8, bearoff %1,4 -- eksik olan sey ag degil, o fazlarin pozisyonlari.
+
+Bu, F8-15'in baslangic varsayimini (F8-15.3: "uzman gruplar ucudur")
+gecersiz kilmaz ama pratik sonucu degistirir: gruplar **olcum** icin
+faydali, **yol verme** icin degil.
+
+### F8-15.16 — Rapor farkli dogrulama kumelerini karsilastirmaz
+
+Bir kosunun `eval_race.json`'u 72 pozisyonluk `val_race.npz` uzerinde,
+bir digerininki 1.000 pozisyonluk yaris korpusu dogrulamasi uzerinde
+olabilir. Bunlari ayni tablo satirina koymak sessizce yanlis bir oran
+uretir. `compare` bu yuzden `positions` sayilarini karsilastirir ve
+esit degilse `comparable: false` + `reason` yazar; `verdict` o grubu
+`olculemedi` yapar.
+
+Baslik tablosu ayrica **adlandirilmis uzmani** tercih eder (kosu adi
+grup adiyla ayni). Aksi halde alfabetik olarak once gelen bir kosu
+(ornegin taban kontrolun kendisi) basligi gasp eder ve "uzman" sanilir.

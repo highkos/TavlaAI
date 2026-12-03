@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **91** | ~12 s | ✅ 91/91 |
-| Python | `ml/tests` | **2005** | ~10 dk | ✅ 2005/2005 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2513** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **2020** | ~10 dk | ✅ 2020/2020 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2528** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -6522,3 +6522,67 @@ rapor birlestirme, markdown satirlari, CLI gidis-donusu.
 Testler: `test_phase_split.py` 21 + `test_race_corpus.py` 21 +
 `test_phase_experts.py` 37 + `test_phase_report.py` 20 = **99 yeni test**.
 Python paketi 1906 -> **2005**. Genel toplam **2513**.
+
+### F8-15 adim 5 — esit epok, yaris korpusu ve nihai karar
+
+Adim 4'un "uzmanlasma kazanc uretmedi" sonucu **butce artefaktiydi**:
+kontrol 15.000 adimda, uzmanlar 5.000 adimda egitilmisti. Kontrol
+40.000 adima cikarilinca her grupta iyilesti (contact 0,003808 ->
+0,003360, other 0,002929 -> 0,002579, race 0,004799 -> 0,004099). Yani
+15K kontrol yetersiz egitilmis bir tabandi (ASSUMPTIONS F8-15.14).
+
+Bu yuzden karsilastirma **esit epok** ile yeniden kuruldu: kontrol
+40.000 adim x 64 yigin / 90.027 pozisyon ~ 28 epok; buna gore contact
+(27.264 pozisyon) 12.000, other (62.091) 27.000 adim.
+
+Ikinci duzeltme bir **adillik hatasiydi**: `prepare_splits` ek yaris
+verisini yalnizca `train["race"]`'e ekliyor, `trainAll`'a eklemiyordu;
+kontrol ek veriyi hic gormuyordu. `trainAll` artik grup egitim
+kumelerinin birlesimi (ASSUMPTIONS F8-15.13).
+
+Ucuncu adim yaris korpusunu (5.000 pozisyon, `ml/artifacts/race_corpus_v1.json.gz`)
+egitime sokmak: 4.000 egitim + 1.000 dogrulama, `--extra-race` ile.
+`train_race` 672 -> 4.672 pozisyon (251.525 aday), `all` 94.027 pozisyon.
+
+Adil kontrol `f815_raceall`: **ayni** veri (ek yaris dahil), **ayni**
+epok (40.000 adim), tek degisken faz filtresi.
+
+| Grup | Kontrol ER | Uzman ER | Oran | Karar |
+|---|---|---|---|---|
+| contact | 0,003500 | 0,003685 | 1,0529 | taban |
+| race | 0,003236 | 0,003603 | 1,1133 | taban |
+| other | 0,002673 | 0,002750 | 1,0287 | taban |
+
+**Yonlendirme yok** -- ve bu kez butce ya da adillik artefakti degil.
+Uzman her grupta tabandan **daha kotu**, cunku ayni veriyi daha az
+goruyor.
+
+Ama dokum tablosu asil bulguyu gosteriyor: yaris verisini **veri**
+olarak eklemek yarisi ikiye katliyor.
+
+| Kosu | Grup | Kontrol ER | Uzman ER | Oran |
+|---|---|---|---|---|
+| control (taban veri) | race | 0,003236 | 0,006747 | 2,0847 |
+| control (taban veri) | contact | 0,003500 | 0,003434 | 0,9810 |
+| control (taban veri) | other | 0,002673 | 0,002591 | 0,9692 |
+
+Yani 4.000 yaris pozisyonu eklemek yaris ER'sini **2,08x** iyilestiriyor
+(0,006747 -> 0,003236); bedeli contact'ta %2,0, other'da %3,2. En zayif
+faz buyuk kazandi, guclu fazlar kucuk kaybetti -- net pozitif.
+
+**Sonuc:** faz uzmanlasmasi degil, **faz verisi** kazandiriyor. Tek ag
+korunur, yonlendirme katmani kurulmaz; yaris korpusu standart egitim
+recetesine girer (ASSUMPTIONS F8-15.15).
+
+`ml/phase_report.py` bu adimda iki koruma kazandi: farkli dogrulama
+kumesiyle olculen iki kol artik karsilastirilmaz (`comparable: false`,
+karar `olculemedi`), ve baslik tablosu adlandirilmis uzmani tercih eder
+(alfabetik olarak once gelen taban kontrol basligi gasp etmez).
+
+Korpus depoda **gzip'li** tutulur (`race_corpus_v1.json.gz`, 2,3 MB;
+ham JSON 44 MB). `race_corpus.read_corpus` / `write_corpus` `.gz`
+uzantisini seffaf sekilde acar, cagiran taraf farki gormez.
+
+Testler: `test_phase_report.py` 20 -> **26**, `test_race_corpus.py`
+21 -> **24**, `test_phase_experts.py` 37 -> **43**. Python paketi
+2005 -> **2020**. Genel toplam 2513 -> **2528**.

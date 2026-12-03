@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     2005/2005  (3 yavaş/koşullu test atlanır)
+ml/tests                     2020/2020  (3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   120/120
 Backgammon.UI.Tests           91/91
 ```
 
-Toplam **2513**.
+Toplam **2528**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -4302,6 +4302,10 @@ Etiketleme `opening_corpus.ScoreAwareHintReferee` + `label_position` ile
 yapilir; yaris fazinda skor etkisi olmadigi icin tek baglam (`money`)
 kullanilir.
 
+Korpus depoda gzip'li tutulur (5.000 pozisyon: ham JSON 44 MB,
+`.json.gz` 2,3 MB). `read_corpus` / `write_corpus` `.gz` uzantisini
+seffaf sekilde acar.
+
 ### 71.2 Uzman egiticisi
 
 `ml/phase_experts.py` faz bolumlemesini egitime ve olcume baglar.
@@ -4314,6 +4318,7 @@ candidate_masks(dataset, *, chunk) -> {grup: boolean maske}
 subset_candidates(dataset, mask) -> PolicyDataset
 split_candidates(dataset, *, chunk) -> {grup: PolicyDataset}
 prepare_splits(dataset, *, val_fraction, seed, extra_race) -> {trainAll, valAll, train, val}
+split_dataset(dataset, *, val_fraction, seed) -> (train, val)
 train_expert(dataset, *, profile, warm_start, ...) -> (model, report)
 evaluate_dataset(model, dataset, *, val_fraction, seed) -> {top1, valueMse, er}
 validation_indices(count, *, val_fraction, seed) -> [indeks]
@@ -4325,7 +4330,19 @@ ayrimini bir kez yapar; kontrol ve uzman kosulari ayni egitim kumesini
 gorur (F8-15.10). `evaluate` alt komutu `--val-fraction 0` ile tum
 dogrulama dosyasini olcer.
 
-CLI: `race-npz`, `stats`, `prepare`, `train`, `evaluate`.
+`split_dataset` kucuk bir korpusu (yaris korpusu) tek komutta ikiye
+boler; `prepare_splits` ile **ayni** permutasyon formulunu kullanir, yani
+`race-npz --val-out` ile yazilan dosyalar `prepare`'in urettigi bolmeyle
+birebir aynidir.
+
+`prepare_splits` degismezi: `trainAll` grup egitim kumelerinin
+**birlesimidir** (`len(trainAll) == sum(len(train[g]))`). Ek yaris verisi
+hem `train["race"]`'e hem `trainAll`'a eklenir; aksi halde kontrol kosusu
+ek veriyi gormez ve karsilastirma iki degiskenli olur (ASSUMPTIONS
+F8-15.13).
+
+CLI: `race-npz` (`--val-out`, `--val-fraction`, `--seed`), `stats`,
+`prepare`, `train`, `evaluate`.
 
 ### 71.3 Faz uzmani raporu
 
@@ -4344,5 +4361,31 @@ tek tohum secmek karsilastirmayi sansa baglar. Karar kurali kosudan once
 sabittir: ER'de en az `min_gain` (varsayilan %1) iyilesme yoksa taban ag
 korunur.
 
+`comparison` tablosu her grupta **ilk** uzmani gosterir; ayni grupta
+birden fazla kosu varsa (ornegin 15K ve 40K kontrol, esit epok uzmani)
+`_render_experts` ek bir "Kosu bazinda dokum" tablosu uretir -- her
+kosu x grup satiri, tek tek. Boylece hicbir kosu raporda kaybolmaz.
+
 CLI: `python ml/phase_report.py --runs ml/runs --control control`.
 Cikti: `ml/artifacts/f815_phase_experts.json` + `.md`.
+### 71.4 Sonuc: veri kazanir, uzmanlasma kazanmaz
+
+Uc kol, ayni mimari (`large`, 642.567 parametre), ayni warm-start, uc
+tohum, ayni dogrulama dosyalari:
+
+| Kol | Veri | Adim | contact ER | other ER | race ER |
+|---|---|---|---|---|---|
+| `control` | taban 100K | 40.000 | 0,003434 | 0,002591 | 0,006747 |
+| `raceall` | taban + 4.000 yaris | 40.000 | 0,003500 | 0,002673 | **0,003236** |
+| `race` | yalniz yaris | 2.000 | - | - | 0,003603 |
+
+Yaris verisi yaris ER'sini **2,08x** iyilestiriyor; uzmanlasma ise ayni
+veriyi goren tek agin **%11,3 gerisinde** kaliyor. Contact/other
+uzmanlari da esit epokta tabanin gerisinde (1,0529 / 1,0287).
+
+Karar: **yonlendirme yok**. Tek ag korunur, yaris korpusu standart
+egitim recetesine girer. Eksik olan sey mimari degil, faz kapsamasi:
+100K'da yaris %0,8, bearoff %1,4.
+
+Ayrinti: `ASSUMPTIONS.md` F8-15.13 - F8-15.16, `PHASES.md` §66 adim 5,
+`ml/artifacts/f815_phase_experts.md`.

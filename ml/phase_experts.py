@@ -34,6 +34,7 @@ import numpy as np
 
 import gnubg_er
 import phase_split
+import race_corpus
 
 PHASE_EXPERTS_VERSION = 1
 
@@ -319,7 +320,9 @@ def prepare_splits(
     filtresi farklidir -- karsilastirma bu yuzden temizdir.
 
     ``extra_race`` verilirse yaris grubunun **egitim** tarafina eklenir;
-    dogrulama tarafi 100K korpusundan gelir (sizinti olmaz).
+    dogrulama tarafi 100K korpusundan gelir (sizinti olmaz). Ayni veri
+    ``trainAll``'a da eklenir, cunku ``trainAll`` grup egitim kumelerinin
+    birlesimidir ve kontrol kosusu da bu veriyi gormelidir (F8-15.13).
     """
     import gnubg_distill  # noqa: PLC0415
 
@@ -343,12 +346,40 @@ def prepare_splits(
         parts_train["race"] = gnubg_distill.concat_policy_datasets(
             [parts_train["race"], extra_race], meta={"extraRace": True}
         )
+        # ``trainAll`` grup egitim kumelerinin birlesimi olmak zorundadir;
+        # ek yaris verisi yalnizca yaris grubuna eklenirse bu degismez bozulur
+        # ve kontrol kosusu ayni veriyi gormez (F8-15.13).
+        train_all = gnubg_distill.concat_policy_datasets(
+            [train_all, extra_race], meta={"extraRace": True}
+        )
     return {
         "trainAll": train_all,
         "valAll": val_all,
         "train": parts_train,
         "val": parts_val,
     }
+
+
+def split_dataset(dataset, *, val_fraction: float = 0.2, seed: int = 0):
+    """Pozisyon duzeyinde egitim/dogrulama ayrimi; ``(train, val)`` dondurur.
+
+    ``prepare_splits`` ile ayni permutasyon formulunu kullanir, boylece ayni
+    tohum ayni ayrimi verir. Kucuk korpuslarda (yaris korpusu gibi) dogrulama
+    kumesini buyutmek icin kullanilir.
+    """
+    n = len(dataset)
+    if n == 0:
+        raise PhaseExpertError("veri kumesi bos")
+    n_val = int(round(n * val_fraction)) if val_fraction > 0 else 0
+    if n_val >= n:
+        raise PhaseExpertError("val_fraction tum veri kumesini ayiriyor")
+    perm = np.random.default_rng(seed).permutation(n)
+    train_idx = np.sort(perm[n_val:])
+    train = dataset.subset(train_idx)
+    # ``subset([])`` bos dizileri birlestirmeye calisip hata verir; bos
+    # taraf ``empty_dataset`` ile uretilir (F8-15.9).
+    val = empty_dataset(dataset) if n_val == 0 else dataset.subset(np.sort(perm[:n_val]))
+    return train, val
 
 
 # ----------------------------------------------------------------------
@@ -672,6 +703,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_race.add_argument("--corpus", type=Path, required=True)
     p_race.add_argument("--out", type=Path, required=True)
     p_race.add_argument("--context", default="money")
+    p_race.add_argument(
+        "--val-out",
+        type=Path,
+        default=None,
+        help="verilirse korpus egitim/dogrulama olarak ikiye ayrilir",
+    )
+    p_race.add_argument("--val-fraction", type=float, default=0.2)
+    p_race.add_argument("--seed", type=int, default=0)
 
     p_stats = sub.add_parser("stats", help="faz dagilimini yazdir")
     p_stats.add_argument("--data", type=Path, required=True)
@@ -734,12 +773,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "race-npz":
         import gnubg_distill  # noqa: PLC0415
 
-        corpus = json.loads(Path(args.corpus).read_text(encoding="utf-8"))
+        corpus = race_corpus.read_corpus(args.corpus)
         dataset = race_corpus_dataset(corpus, context=args.context)
-        gnubg_distill.save_policy_dataset(dataset, args.out)
+        if args.val_out is None:
+            gnubg_distill.save_policy_dataset(dataset, args.out)
+            print(
+                "yazildi %s (%d pozisyon, %d aday)"
+                % (args.out, len(dataset), dataset.x.shape[0])
+            )
+            return 0
+        train, val = split_dataset(
+            dataset, val_fraction=args.val_fraction, seed=args.seed
+        )
+        gnubg_distill.save_policy_dataset(train, args.out)
+        gnubg_distill.save_policy_dataset(val, args.val_out)
         print(
-            "yazildi %s (%d pozisyon, %d aday)"
-            % (args.out, len(dataset), dataset.x.shape[0])
+            "yazildi %s (%d pozisyon) + %s (%d pozisyon)"
+            % (args.out, len(train), args.val_out, len(val))
         )
         return 0
 

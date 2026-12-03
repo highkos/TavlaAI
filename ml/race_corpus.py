@@ -31,6 +31,7 @@ neredeyse yoktur), bu yuzden varsayilan tek baglam **money**'dir.
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import random
 import sys
@@ -54,12 +55,37 @@ MAX_PER_POINT = 5
 #: Varsayilan uretim ve etiketleme parametreleri.
 DEFAULT_COUNT = 2000
 DEFAULT_SEED = 7
-DEFAULT_OUT = "ml/artifacts/race_corpus_v1.json"
+DEFAULT_OUT = "ml/artifacts/race_corpus_v1.json.gz"
 DEFAULT_PLIES = 2
 
 
 class RaceCorpusError(ValueError):
     """Yaris korpusu girdisi gecersiz."""
+
+
+def read_corpus(path: str | Path) -> dict:
+    """Korpusu okur; ``.gz`` uzantisi seffaf sekilde acilir.
+
+    5.000 pozisyonluk korpus ham JSON olarak 44 MB, gzip'li 2,3 MB.
+    Depoda gzip'li tutulur, cagiran taraf farki gormez.
+    """
+    path = Path(path)
+    if path.suffix == ".gz":
+        with gzip.open(path, "rt", encoding="utf-8") as handle:
+            return json.load(handle)
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_corpus(path: str | Path, corpus: dict) -> None:
+    """Korpusu yazar; ``.gz`` uzantisinda gzip'ler."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(corpus, ensure_ascii=False)
+    if path.suffix == ".gz":
+        with gzip.open(path, "wt", encoding="utf-8", compresslevel=9) as handle:
+            handle.write(text)
+        return
+    path.write_text(text, encoding="utf-8")
 
 
 def pip_count(board: Sequence[int], side: int) -> int:
@@ -325,8 +351,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         for violation in violations[:20]:
             print("IHLAL:", violation, file=sys.stderr)
         return 1
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(corpus, ensure_ascii=False), encoding="utf-8")
+    write_corpus(args.out, corpus)
     print("yazildi %s (%d pozisyon)" % (args.out, len(corpus["positions"])))
     return 0
 
