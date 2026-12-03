@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     2020/2020  (3 yavaş/koşullu test atlanır)
+ml/tests                     2046/2046  (3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   120/120
 Backgammon.UI.Tests           91/91
 ```
 
-Toplam **2528**.
+Toplam **2554**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -4389,3 +4389,64 @@ egitim recetesine girer. Eksik olan sey mimari degil, faz kapsamasi:
 
 Ayrinti: `ASSUMPTIONS.md` F8-15.13 - F8-15.16, `PHASES.md` §66 adim 5,
 `ml/artifacts/f815_phase_experts.md`.
+
+## 72. Yaris korpusu recete olcumu (F8-16)
+
+`ml/race_recipe.py` iki kosuyu standart referans korpusunda karsilastirir
+ve faz kirilimini eslesmis bootstrap ile raporlar.
+
+```
+load_corpus(path) -> korpus
+select_cases(corpus, split) -> [vaka]
+measure_model(model, cases, *, gnubg, plies, persistent, hint) -> olcum
+compare(control, treatment, *, resamples, seed) -> {faz: {controlEr, treatmentEr, ratio, diff, ciLow, ciHigh, pTwoSided, significant}}
+verdict(rows, *, min_gain, race_min_gain) -> {decision, reason, ...}
+pip_window(case) -> (min_pip, max_pip)
+window_buckets(cases, *, low, high) -> {in, below, above}
+window_diagnosis(control, treatment, cases, *, low, high, phase) -> {low, high, phase, buckets}
+build_report(control_dir, treatment_dir, *, corpus, split, resamples, seed) -> rapor
+render_markdown(report) -> metin
+```
+
+Karar kurali kosudan once sabittir (`DECISION_RULE`): yaris korpusu
+receteye girer ancak ve ancak toplam ER anlamli kotulesmiyorsa **ve**
+yaris fazi ER'si en az %10 iyilerse. `verdict` bu iki dali uygular;
+`window_diagnosis` karar vermez, yalnizca "neden" sorusunu cevaplar.
+
+CLI: `python ml/race_recipe.py measure --model ... --out ... --split test`
+ve `python ml/race_recipe.py report --control <dir> --treatment <dir>`.
+Cikti: `ml/artifacts/f816_race_recipe.json` + `.md`.
+
+### 72.1 Olcum hatti — kalici gnubg sureci
+
+`gnubg_er.measure` / `measure_position` iki seçenek kazandi:
+
+| Seçenek | Varsayilan | Etki |
+|---|---|---|
+| `persistent` | `False` | tek gnubg sureci; surec baslatma ~9,9 s -> ~0,5 s |
+| `hint` | `True` | `False` ise yalnizca bilgi amacli 0-ply `hint` cagrisi atlanir |
+
+350 pozisyonluk bir bolunme **69 dk -> 3 dk** (21,7x). Olculen ER
+birebir ayni: `equity_loss` ve `model_afterstate_index` 5 pozisyonda
+karsilastirildi. Varsayilanlar degismedi, yani mevcut cagiranlarin
+davranisi korunur; hizli yolu `race_recipe.measure_model` kullanir.
+
+### 72.2 Sonuc: kazanc pencerenin icinde, disinda tersine
+
+| Pencere | Vaka | Kontrol ER | Tedavi ER | Oran |
+|---|---|---|---|---|
+| yaris, `[30, 150]` icinde | 11 | 0,006424 | 0,002182 | **0,3396** |
+| yaris, altinda (oyun sonu) | 48 | 0,004986 | 0,007215 | 1,4471 |
+| toplam (tum fazlar) | 350 | 0,006873 | 0,007822 | 1,1380 |
+
+Yaris korpusu gercek oyun yaris pozisyonlarina **2,94x** kazanc
+sagliyor -- ama yalnizca uretecin pip penceresinin icinde. Pencerenin
+altindaki oyun sonu yarilarinda %44,7 kaybettiriyor, cunku o bolge
+egitimde hic gorulmedi. Faz bazli regresyonun tamami tek bir vakadan
+(`v2-1618`, Beyaz 4 pip, zar 4-4-4-4) geliyor.
+
+Karar mevcut haliyle `receteye-girmez`; sonraki adim uretecin pip
+penceresini gercek oyun dagilimina genisletmek.
+
+Ayrinti: `ASSUMPTIONS.md` F8-16.1 - F8-16.7, `PHASES.md` §67,
+`ml/artifacts/f816_race_recipe.md`.

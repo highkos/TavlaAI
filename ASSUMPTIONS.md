@@ -8739,3 +8739,103 @@ esit degilse `comparable: false` + `reason` yazar; `verdict` o grubu
 Baslik tablosu ayrica **adlandirilmis uzmani** tercih eder (kosu adi
 grup adiyla ayni). Aksi halde alfabetik olarak once gelen bir kosu
 (ornegin taban kontrolun kendisi) basligi gasp eder ve "uzman" sanilir.
+
+### F8-16.1 — Karar kurali kosudan once sabittir
+
+F8-15.15 "yaris korpusu standart receteye girer" dedi ama bunu **genel**
+ER'de olcmedi; olctugu sey yaris korpusunun kendi dogrulama kumesiydi
+(yani egitim dagiliminin aynisi). F8-16 ayni soruyu standart referans
+korpusunda (`reference_corpus_v2.json`, `test` bolunmesi, 350 vaka)
+sorar. Kural kosudan once yazildi (`ml/race_recipe.py:DECISION_RULE`):
+
+> Yaris korpusu uretim recetesine girer ancak ve ancak (a) toplam ER
+> eslesmis bootstrap'ta anlamli kotulesmiyorsa (fark <= 0 veya %95 GA
+> sifiri iceriyorsa) VE (b) yaris fazi ER'si en az %10 iyilerse.
+
+Tohum secimi ER'ye bakmadan yapildi (F8-15 kosularinin tohumlari
+kullanildi), esik ve uc sonuc dali onceden yazildi.
+
+### F8-16.2 — Genel ER'de kazanc gorunmuyor (olculdu)
+
+Kontrol `f815_long` (taban 100K, 40.000 adim), tedavi
+`f815_matched/f815_raceall` (ayni + 4.000 yaris pozisyonu, ayni adim),
+ikisi de `large`, uc tohum, gnubg 2-ply, eslesmis bootstrap (10.000
+yeniden ornekleme):
+
+| Faz | Vaka | Kontrol ER | Tedavi ER | Oran | Fark | %95 GA | Anlamli |
+|---|---|---|---|---|---|---|---|
+| **toplam** | 350 | 0,006873 | 0,007822 | 1,1380 | +0,000949 | [-0,000672; +0,002926] | hayir |
+| contact | 208 | 0,007559 | 0,008814 | 1,1660 | +0,001255 | [-0,000252; +0,003107] | hayir |
+| bar | 83 | 0,006305 | 0,006434 | 1,0204 | +0,000129 | [-0,001032; +0,001743] | hayir |
+| race | 59 | 0,005254 | 0,006277 | 1,1946 | +0,001023 | [-0,005531; +0,011452] | hayir |
+
+Hicbir satir anlamli degil. Toplam ER %13,8 kotu gorunuyor ama GA
+sifiri iceriyor; yaris fazi %19,5 kotu gorunuyor ama GA cok genis
+(59 vaka). Yani "zarar veriyor" da denemez.
+
+### F8-16.3 — Yaris korpusu pip penceresi `[30, 150]` ile sinirlidir
+
+`ml/race_corpus.py` ureteci pip'i `MIN_PIPS = 30` ile `MAX_PIPS = 150`
+arasinda tutar. Bu, uretecin **kendi** kabul kosuludur ve korpustaki
+5.000 pozisyonun tamami bu pencerenin icindedir. Gercek oyunlardan
+gelen yaris pozisyonlari ise pencereye sigmaz: referans korpusun 59
+yaris vakasinin **48'inde** bir taraf 30 pip'in altindadir (oyun sonu
+yarisi). Bu pozisyonlar egitimde hic gorulmedi.
+
+### F8-16.4 — Kazanc pencerenin icinde transfer olur, disinda tersine doner (olculdu)
+
+Ayni 59 yaris vakasi pip penceresine gore ayrildiginda tablo netlesir:
+
+| Pencere | Vaka | Kontrol ER | Tedavi ER | Oran |
+|---|---|---|---|---|
+| icinde `[30, 150]` | 11 | 0,006424 | 0,002182 | **0,3396** |
+| altinda (oyun sonu) | 48 | 0,004986 | 0,007215 | 1,4471 |
+
+Yani yaris korpusu **gercek oyun** yaris pozisyonlarina da transfer
+oluyor -- hem de kendi dogrulama kumesindeki 2,08x'ten daha iyi:
+**2,94x**. Sorun korpusun kendisi degil, **kapsamadigi alt bolge**.
+
+Faz bazli regresyonun tamami **tek bir vakadan** geliyor: `v2-1618`
+(Beyaz 4 pip, Siyah 67 pip, zar 4-4-4-4). Kontrol uc tohumda da dogru
+hamleyi buluyor (kayip 0,000); tedavi uc tohumun ikisinde 0,393
+kaybediyor. Bu tek vaka cikarildiginda yaris fazi farki isaret
+degistirir (toplam delta +0,0603 -> -0,1177). Yani "yaris verisi yarisa
+zarar veriyor" cumlesi yanlis; dogrusu "yaris verisi **pencere disindaki**
+yarisa zarar veriyor".
+
+### F8-16.5 — Karar: mevcut haliyle `receteye-girmez`
+
+Kural uygulandi: (a) saglanir (toplam ER anlamli kotulesmiyor),
+(b) saglanmaz (yaris kazanci -%19,5, istenen +%10). Karar
+**`receteye-girmez`**. Kural kosudan once sabit oldugu icin sonuc
+degistirilmez.
+
+Ama tani karari **sonraki adimi** belirler: yaris korpusunu oldugu gibi
+birakmak da, tamamen atmak da yanlis. Yapilacak sey uretecin pip
+penceresini gercek oyun dagilimina genisletmek (alt sinir ~2 pip) ve
+olcumu tekrarlamak. Bu, F8-16'nin kapattigi degil **actigi** is.
+
+### F8-16.6 — Olcum hatti 21,7x hizlandi (yan bulgu)
+
+`gnubg_er.measure` artik `persistent=True` (tek gnubg sureci) ve
+`hint=False` (yalnizca bilgi amacli 0-ply `hint` cagrisini atla)
+seçeneklerini alir. Bu makinede gnubg surec baslatma ~9,9 s; kalici
+surecte ayni is ~0,5 s. 350 pozisyonluk bolunme **69 dk -> 3 dk**.
+Olculen ER birebir ayni (5 pozisyonda `equity_loss` ve
+`model_afterstate_index` esitligi dogrulandi). Varsayilanlar
+degismedi (`persistent=False`, `hint=True`), yalnizca `race_recipe`
+hizli yolu kullanir.
+
+### F8-16.7 — Sinirlar (kayitta)
+
+* Pencere ici oran (0,3396) **11 vakaya** dayanir; nokta tahmini guclu,
+  guven araligi genis.
+* Uc tohum kullanildi (EVREN kurali >=5 onerir); F8-15 ile ayni
+  tohumlar secildi ki karsilastirma eslesmis olsun.
+* Tedavi 40.000 adimda 94.027 pozisyon gordu, kontrol 90.027; yani
+  tedavi taban veri uzerinde %4,4 daha az epok gordu. Bu kucuk bir
+  dezavantajdir ve "tedavi kotu" yonundeki her farki buyutur.
+* `v2-1618` gibi tek-vaka baskinligi, 59 vakalik bir fazda medyan
+  yerine ortalama kullanmanin bilinen zayifligidir; rapor ortalamayi
+  korur (kural ortalamaya gore yazildi) ama tani tablosu bunu acikca
+  gosterir.

@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **91** | ~12 s | ✅ 91/91 |
-| Python | `ml/tests` | **2020** | ~10 dk | ✅ 2020/2020 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2528** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **2046** | ~10 dk | ✅ 2046/2046 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2554** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -6586,3 +6586,82 @@ uzantisini seffaf sekilde acar, cagiran taraf farki gormez.
 Testler: `test_phase_report.py` 20 -> **26**, `test_race_corpus.py`
 21 -> **24**, `test_phase_experts.py` 37 -> **43**. Python paketi
 2005 -> **2020**. Genel toplam 2513 -> **2528**.
+
+## §67 — F8-16: Yaris korpusu **genel** ER'yi iyilestiriyor mu?
+
+**Durum:** tamam. Karar `receteye-girmez`; tani sonraki adimi veriyor.
+
+F8-15.15 "yaris korpusu standart receteye girer" dedi, ama olctugu sey
+yaris korpusunun **kendi** dogrulama kumesiydi -- yani egitim
+dagiliminin aynisi. F8-16 ayni soruyu standart referans korpusunda
+sorar.
+
+### Ne yapildi
+
+* `ml/race_recipe.py` (425 satir) — `load_corpus`, `select_cases`,
+  `measure_model`, `compare` (eslesmis bootstrap), `verdict`,
+  `pip_window`, `window_buckets`, `window_diagnosis`, `render_markdown`,
+  `build_report`, `measure` / `report` CLI.
+* `ml/tests/test_race_recipe.py` — **26 test**, hepsi geciyor.
+* `ml/gnubg_er.py` — `measure` / `measure_position` artik
+  `persistent` ve `hint` seçeneklerini alir (varsayilanlar degismedi).
+
+### Karar kurali (kosudan once sabit)
+
+> Yaris korpusu uretim recetesine girer ancak ve ancak (a) toplam ER
+> eslesmis bootstrap'ta anlamli kotulesmiyorsa (fark <= 0 veya %95 GA
+> sifiri iceriyorsa) VE (b) yaris fazi ER'si en az %10 iyilerse.
+
+### Olcum
+
+Kontrol `f815_long`, tedavi `f815_matched/f815_raceall`; ikisi de
+`large`, 40.000 adim, uc tohum, `reference_corpus_v2.json` `test`
+bolunmesi (350 vaka), gnubg 2-ply, 10.000 yeniden ornekleme:
+
+| Faz | Vaka | Kontrol ER | Tedavi ER | Oran | %95 GA | Anlamli |
+|---|---|---|---|---|---|---|
+| **toplam** | 350 | 0,006873 | 0,007822 | 1,1380 | [-0,000672; +0,002926] | hayir |
+| contact | 208 | 0,007559 | 0,008814 | 1,1660 | [-0,000252; +0,003107] | hayir |
+| bar | 83 | 0,006305 | 0,006434 | 1,0204 | [-0,001032; +0,001743] | hayir |
+| race | 59 | 0,005254 | 0,006277 | 1,1946 | [-0,005531; +0,011452] | hayir |
+
+Hicbir satir anlamli degil. Kural uygulanir: (a) saglanir, (b)
+saglanmaz (yaris kazanci -%19,5). **Karar: `receteye-girmez`.**
+
+### Tani — sorun korpus degil, penceresi
+
+`ml/race_corpus.py` ureteci pip'i `[30, 150]` araliginda tutar. Gercek
+oyunlardan gelen 59 yaris vakasinin **48'inde** bir taraf 30 pip'in
+altinda. Ayni 59 vaka pencereye gore ayrildiginda:
+
+| Pencere | Vaka | Kontrol ER | Tedavi ER | Oran |
+|---|---|---|---|---|
+| icinde `[30, 150]` | 11 | 0,006424 | 0,002182 | **0,3396** |
+| altinda (oyun sonu) | 48 | 0,004986 | 0,007215 | 1,4471 |
+
+Yani yaris korpusu **gercek oyun** yaris pozisyonlarina da transfer
+oluyor -- kendi dogrulama kumesindeki 2,08x'ten daha iyi, **2,94x**.
+Sorun kapsamadigi alt bolge.
+
+Faz regresyonunun tamami tek vakadan geliyor: `v2-1618` (Beyaz 4 pip,
+Siyah 67 pip, zar 4-4-4-4). Kontrol uc tohumda da dogru (0,000);
+tedavi uc tohumun ikisinde 0,393 kaybediyor. Bu vaka cikarilinca yaris
+farki isaret degistiriyor (+0,0603 -> -0,1177).
+
+### Sonuc
+
+Mevcut haliyle yaris korpusu receteye **girmez** (kural geregi), ama
+atilmaz: uretecin pip penceresi gercek oyun dagilimina genisletilip
+(alt sinir ~2 pip) olcum tekrarlanir. F8-16'nin actigi is budur.
+
+### Yan bulgu — olcum hatti 21,7x hizlandi
+
+`gnubg_er.measure(persistent=True, hint=False)`: gnubg surec baslatma bu
+makinede ~9,9 s, kalici surecte ~0,5 s. 350 pozisyonluk bolunme
+**69 dk -> 3 dk**, ER birebir ayni. Varsayilanlar degismedi.
+
+Testler: `test_race_recipe.py` **26 yeni test**. Python paketi
+2020 -> **2046**. Genel toplam 2528 -> **2554**.
+
+Ayrinti: `ASSUMPTIONS.md` F8-16.1 - F8-16.7, `ARCHITECTURE.md` §72,
+`ml/artifacts/f816_race_recipe.md`.

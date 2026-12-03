@@ -1324,6 +1324,7 @@ def measure_position(
     *,
     plies: int = DEFAULT_PLIES,
     criterion: str = "policy",
+    hint: bool = True,
 ) -> PositionResult:
     """Tek bir referans pozisyonu için ER olcumunu yapar.
 
@@ -1351,13 +1352,14 @@ def measure_position(
     # ``hint`` her zaman 0-ply calisir; ``set evaluation ... plies`` sadece ``eval``'i etkiler).
     hint_move = ""
     hint_equity = 0.0
-    try:
-        hints, _ = session.hint(board, turn, dice)
-        if hints:
-            hint_move = hints[0].move
-            hint_equity = hints[0].equity
-    except GnubgError:
-        pass
+    if hint:
+        try:
+            hints, _ = session.hint(board, turn, dice)
+            if hints:
+                hint_move = hints[0].move
+                hint_equity = hints[0].equity
+        except GnubgError:
+            pass
 
     notes: list[str] = []
     if len(after_states) == 1:
@@ -1393,20 +1395,36 @@ def measure(
     timeout: int = DEFAULT_TIMEOUT,
     progress: bool = True,
     criterion: str = "policy",
+    persistent: bool = False,
+    hint: bool = True,
 ) -> tuple[list[PositionResult], list[str]]:
-    """Kullanilabilir tüm vakalar için ER olcumunu calistirir."""
+    """Kullanilabilir tüm vakalar için ER olcumunu calistirir.
+
+    ``persistent=True`` tek bir gnubg surecini acik tutar. Olculdu (F8-16):
+    surec baslatma bu makinede ~9,9 s, kalici surecte ayni is ~0,5 s; 350
+    pozisyonluk bir bolunme 69 dk yerine ~3 dk suruyor. ``hint=False``
+    yalnizca bilgi amacli olan 0-ply ``hint`` cagrisini atlar (ER'ye etkisi
+    yoktur) ve pozisyon basina ~1 s kazandirir.
+    """
     usable, skipped = split_cases(cases)
     if limit is not None:
         usable = usable[:max(limit, 0)]
 
-    session = GnubgSession(gnubg, plies=plies, timeout=timeout)
+    session = GnubgSession(gnubg, plies=plies, timeout=timeout, persistent=persistent)
     scorer = OnnxScorer(model_path)
 
     results: list[PositionResult] = []
-    for i, case in enumerate(usable, start=1):
-        if progress:
-            print("[%d/%d] %s" % (i, len(usable), case.get("name", "?")), file=sys.stderr)
-        results.append(measure_position(session, scorer, case, plies=plies, criterion=criterion))
+    try:
+        for i, case in enumerate(usable, start=1):
+            if progress:
+                print("[%d/%d] %s" % (i, len(usable), case.get("name", "?")), file=sys.stderr)
+            results.append(
+                measure_position(
+                    session, scorer, case, plies=plies, criterion=criterion, hint=hint
+                )
+            )
+    finally:
+        session.close()
     return results, skipped
 
 
