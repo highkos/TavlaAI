@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     1906/1906  (3 yavaş/koşullu test atlanır)
+ml/tests                     1927/1927  (3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   120/120
 Backgammon.UI.Tests           91/91
 ```
 
-Toplam **2414**.
+Toplam **2435**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -4255,3 +4255,30 @@ adayı, aksi halde taban ağı döndürür. `source_histogram` / `plan_histogram
 kaynak ve plan dağılımını verir. C# `OpeningAwareEvaluator` F8-15'te bağlanır.
 
 Ayrıntı: `ASSUMPTIONS.md` F8-14, `PHASES.md` §65.
+
+---
+
+## 71. Faz bolumlemesi (F8-15)
+
+`ml/phase_split.py` egitim korpusundaki pozisyonlari fazina gore ayirir.
+Faz, korpusta saklanmayan tahtadan turetilir: `devectorize` 221'lik
+ozellik vektorunu `(board, white_off, black_off)` ucluesune geri cozer.
+Bu, `gnubg_er.vectorize` fonksiyonunun tam tersidir ve 1000 rastgele
+pozisyonda bit-bazinda dogrulanmistir.
+
+```
+devectorize(vector, perspective) -> (board, white_off, black_off)
+phase_of_vector(vector, perspective) -> "bar" | "bearoff" | "closed" | "race" | "contact"
+group_of_phase(phase) -> "contact" | "race" | "other"
+group_masks(phases) -> {grup: boolean maske}
+split_dataset(dataset, phases) -> {grup: alt kume}
+```
+
+Uzman gruplar: `contact` (temas), `race` (yaris), `other` (bar + bearoff
++ closed). Bearoff zaten ayri bir tam cozum moduluyle karsilaniyor.
+
+Olculen korpus dagilimi (100K): contact %64,8, bar %32,9, bearoff %1,4,
+race %0,8. Yaris uzmani icin ayri korpus gerekir; bu F8-15'in acik
+isidir.
+
+Ayrinti: `ASSUMPTIONS.md` F8-15, `PHASES.md` §66.

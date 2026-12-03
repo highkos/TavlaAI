@@ -8464,3 +8464,71 @@ hedefi tuttugunu gormek gerekir. Kapi sozlesmesi (`route(ply)`: ply < 5 kitap,
 4. Rakip modellemesi `classify_opponent(board, turn)` ile **ozellik olarak**
    vardir (plan cifti kirilimi); ayri bir rakip modeli egitilmedi.
 5. Kapi C#'a baglanmadi; urun varsayilani hala taban agdir.
+
+---
+
+## F8-15 — Faz bazli uzman aglar (phase-specialized nets)
+
+Kullanici yonergesi: "`large` 30K taban agi faz bazli (temas pozisyonlari,
+yaris pozisyonlari ve ihtiyaca gore diger pozisyonlar icin) uzmanlasacak."
+Bu bolum o yonergenin **ilk adimini** (faz bolumlemesi) kaydeder.
+
+### F8-15.1 — Faz, ozellik vektorunden geri cozulerek bulunur
+
+Egitim korpuslari (`policy_30k_rd.npz`, `policy_100k_rd.npz`) tahtayi
+saklamaz; yalnizca 221'lik ozellik vektoru, aday ofsetleri ve etiketler
+vardir. Faz etiketi icin tahta gerekir. `ml/phase_split.devectorize`
+`gnubg_er.vectorize` fonksiyonunun **tam tersidir** ve 1000 rastgele
+pozisyonda (perspective +1 ve -1) bit-bazinda dogrulandi
+(`test_devectorize_round_trips_exactly`).
+
+Geri cozme kurallari (kaynak: `gnubg_er._vectorize_fast`):
+
+* Nokta slotlari `s0 = (n == 1)`, `s1 = (n >= 2)`, `s2 = (n >= 3)`,
+  `s3 = (n - 3) / 2`. Ters cozum: `s2` set ise `n = 3 + round(2*s3)`,
+  degilse `s1` set ise `n = 2`, degilse `s0` set ise `n = 1`, degilse `0`.
+  **`s0 + s1` yanlistir** (n=2 icin 1 verir); bu tuzak ilk denemede
+  yakalandi.
+* Aktif ve rakip eksenleri **ayni** `j` indeksini kullanir: `j`, aktif
+  oyuncunun kendi off noktasindan uzakliktir. `perspective > 0` icin
+  `point = 25 - j`, `perspective < 0` icin `point = j`.
+* Bar `x[192]`/`x[193]` **/2 olcekli**, borne-off `x[194]`/`x[195]`
+  **/15 olcekli**. Olcekler ters cevrilmezse bar taslari kaybolur.
+
+### F8-15.2 — 100K korpusu yapisal olarak yaris yoksunudur (olculdu)
+
+`ml/runs/capacity100k_rd/policy_100k_rd.npz` icindeki 100.030 pozisyonun
+faz dagilimi:
+
+| Faz | Adet | Oran |
+|---|---|---|
+| contact | 64.834 | %64,8 |
+| bar | 32.922 | %32,9 |
+| bearoff | 1.432 | %1,4 |
+| race | 841 | %0,8 |
+| closed | 1 | %0,0 |
+
+Bu, F8-14 raporundaki `purerace` top-1 = 0,4639 sonucunu **aciklar**:
+taban ag yaris pozisyonunu neredeyse hic gormemistir. Faz bazli uzman
+aglar ayni korpusla egitilirse `race` uzmani 841 ornekle egitilir; bu
+yetersizdir. **Sonuc: yaris uzmani icin ayri bir yaris korpusu gerekir.**
+
+Ayrica `bar` oraninin %32,9 olmasi korpus uretiminin kaotik pozisyonlara
+kaydigini gosterir; gercek oyunlarda bar orani tipik olarak %10-15'tir.
+
+### F8-15.3 — Uzman gruplar ucludur
+
+`PHASE_GROUPS = {"contact": ("contact",), "race": ("race",),
+"other": ("bar", "bearoff", "closed")}`. Kullanici yonergesindeki
+"ihtiyaca gore diger pozisyonlar" maddesi `other` grubudur. Bearoff
+zaten ayri bir tam cozum moduluyle karsilaniyor (F7-105), bu yuzden
+`other` grubu agirlikli olarak bar pozisyonlarindan olusur.
+
+### F8-15.4 — Sinirlar (kayitta)
+
+1. Bu adim yalnizca **bolumleme altyapisidir**; uzman aglar henuz
+   egitilmedi.
+2. Yaris korpusu henuz uretilmedi.
+3. Faz etiketi `er_harness.classify_phase` tanimini kullanir; bgsage'in
+   `GamePlan` taksonomisi (`ml/opening_plan.py`) ayri bir eksendir ve
+   acilis agina aittir. Iki eksen karistirilmamalidir.

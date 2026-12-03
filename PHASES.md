@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **91** | ~12 s | ✅ 91/91 |
-| Python | `ml/tests` | **1906** | ~10 dk | ✅ 1906/1906 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2414** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **1927** | ~10 dk | ✅ 1927/1927 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2435** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -6384,6 +6384,46 @@ miras alir. (2) `purerace` ply < 10'da yapisal olarak olusamaz; o dilim ply
 henuz C# tarafina baglanmadi.
 
 Testler: `test_opening_parity.py` 18, `test_opening_v2.py` 52 = **70 yeni
-test**. Python paketi 1836 -> **1906**. Genel toplam **2414**.
+test**. Python paketi 1836 -> **1927**. Genel toplam **2435**.
 
 Ayrinti: `ASSUMPTIONS.md` F8-14, `ARCHITECTURE.md` §70.
+
+---
+
+## §66 — F8-15: Faz bolumlemesi (phase split)
+
+**Durum:** altyapi tamam, uzman aglar bekliyor.
+
+Kullanici yonergesi geregi `large` taban agi faz bazli uzmanlasacak.
+Ilk adim, egitim korpusundaki her pozisyonu fazina gore ayirmaktir.
+
+### Ne yapildi
+
+* `ml/phase_split.py` (187 satir) — `devectorize`, `phase_of_vector`,
+  `group_of_phase`, `label_phases`, `group_masks`, `phase_histogram`,
+  `group_histogram`, `split_dataset`, `check_groups`.
+* `ml/tests/test_phase_split.py` — **21 test**, hepsi geciyor. Iki
+  yonlu (perspective +1/-1) bit-bazinda round-trip, tas sayisi korunumu,
+  faz/`classify_phase` esitligi, perspektif simetrisi, grup maskelerinin
+  bolumleme ozelligi, 100K korpus dagilim kilidi.
+
+### Olculen bulgu
+
+100K korpusunun faz dagilimi: contact %64,8, **bar %32,9**, bearoff
+%1,4, **race %0,8** (841 pozisyon), closed 1. Yaris verisi yok
+denecek kadar az. F8-14'te olculen `purerace` top-1 = 0,4639 bunun
+dogrudan sonucudur.
+
+### Sonraki adim
+
+1. Yaris korpusu uret (temas cozulmus pozisyonlardan oynatarak veya
+   bearoff sinirindan geriye), gnubg 2-ply ile etiketle.
+2. `contact` / `race` / `other` uzmanlarini `large` 30K'dan warm-start
+   ile egit (>=5 tohum).
+3. Faz bazli ER ve ppg olc; uzmanlarin taban agi gectigi fazlarda
+   yonlendirme yap.
+
+Testler: `test_phase_split.py` 21. Python paketi 1906 -> **1927**.
+Genel toplam **2435**.
+
+Ayrinti: `ASSUMPTIONS.md` F8-15, `ARCHITECTURE.md` §71.
