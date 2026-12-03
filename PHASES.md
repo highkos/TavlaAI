@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **91** | ~12 s | ✅ 91/91 |
-| Python | `ml/tests` | **1836** | ~10 dk | ✅ 1836/1836 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2344** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **1906** | ~10 dk | ✅ 1906/1906 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2414** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -6321,3 +6321,69 @@ Ayrinti: `ASSUMPTIONS.md` F8-13, `ARCHITECTURE.md` §69.
 Testler: `Backgammon.Inference.Tests` 100 -> **120**, `Backgammon.UI.Tests`
 88 -> **91**, `Backgammon.Tests` **297** (degismedi). Python paketi 1824 ->
 **1836** (`test_cube_parity.py` 12 test). Genel toplam **2344**.
+
+## 65. F8-14 — Acilis agi: skor duyarli, plan cesitli, rakip modelli
+
+Acilis (ply < 10) tum oyunun en yuksek belirsizlikli bolgesi ve taban agin en
+zayif oldugu yer. F8-14 bunun icin ayri bir ag, bir kitap ve bir kapi kurar.
+
+**Neden 100K korpusundan suzulmedi.** `ml/runs/capacity100k_rd/policy_100k_rd.npz`
+anahtarlari `x/offsets/best/y/dist/cand_equity/meta` — **ply ve skor yok**;
+tum veri para oyunu. Bu yuzden acilis pozisyonlari **sifirdan uretildi**
+(`ml/opening_corpus.py`), her biri 6 skor baglaminda etiketlendi.
+
+**Skor duyarliligi kanitlandi.** gnubg `hint` mac oyununda skora duyarlidir:
+`new match 5` + `set score 4 4` (DMP) en iyi hamleyi `24/18 13/9` ->
+`24/14` yapar; `set score 4 0` de `24/14`; `m5 0-0` ve `m9 0-0` ise
+`24/18 13/9`. Komut sirasi `ml/cube_er.py:_preamble` ile ayni; `set turn 1`
+`set board simple`den **once** zorunlu (F7-90 ayna tuzagi).
+
+**Plan taksonomisi bgsage'den (MPL-2.0) port edildi.** `ml/opening_plan.py`,
+`cpp/src/encoding.cpp::classify_game_plan` + `classify_contact_game_plan`in
+birebir cevirisi: `purerace/racing/attacking/priming/anchoring`,
+`NUM_CONTACT_PAIRS = 16`, `pair_index = (rank(p)-1)*4 + (rank(o)-1)`.
+Port sirasinda **gercek bir hata** yakalandi: son `else` dalinda bgsage
+`n_player_back >= 2 ? ANCHORING : PRIMING` dondurur; ilk yazimda `racing`
+yazilmisti. `test_opening_parity.py` bunu C++'in kelime kelime kopyasiyla
+karsilastirarak yakalar.
+
+**Olculen sonuc (held-out, sizintisiz).** 300 pozisyon x 6 baglam = 1800
+ornek; egitim 5 tohum, 1500 adim, `large` profil, 30K R-D tabanindan
+warm-start. Rapor `train_opening`in dogrulama bolmesini **birebir** yeniden
+uretir (`holdout_indices`), yani egitimin gormedigi %20 olculur:
+
+| Model | Held-out ER | Held-out top-1 |
+|---|---|---|
+| `base` (30K `large`) | 0.0083 | 0.7278 |
+| `opening` (F8-14, tohum 3) | **0.0007** | **0.9583** |
+
+Tum korpusta: `base` 0.0074 / 0.7106, `opening` 0.0003 / 0.9844. Yani acilis
+aginda ER **~12x** dusuyor, top-1 **+23 puan** artiyor. Plan kafasi dogrulama
+dogrulugu 0.947-0.989 (5 tohum).
+
+**Yan bulgu: bayat ONNX.** `ml/artifacts/capacity/model_large.onnx` egitimdeki
+`policy_logit`i **korumuyor** (ayni vektorlerde torch top-1 0.7450, o ONNX
+0.2250). Taban karsilastirmasi bu yuzden checkpoint'ten yeniden disa aktarilan
+`ml/artifacts/opening/base_large_30k.onnx` ile yapildi. `test_onnx_export_matches_torch_logits`
+bu regresyonu kalici olarak kilitler.
+
+**Bilesenler.**
+
+- `ml/opening_plan.py` — bgsage plan siniflandiricisi (375 satir).
+- `ml/opening_corpus.py` — skor duyarli etiketleyici + korpus ureteci.
+- `ml/opening_book.py` — kitap (ply < 5), 612 giris, kapsama %100.
+- `ml/opening_gate.py` — `route(ply)`: ply < 5 kitap, 5-9 ag, >= 10 taban.
+- `ml/train_opening_v2.py` — warm-start egitim, `CE + w_v*MSE + w_p*plan_CE`,
+  plan kafasi ayri cikis olarak ONNX'e yazilir.
+- `ml/opening_report.py` — held-out olcum + skor/plan/ply kirilimlari.
+
+**Sinirlar.** (1) Etiketler gnubg 2-ply'dir; ag gnubg'nin acilis yargisini
+miras alir. (2) `purerace` ply < 10'da yapisal olarak olusamaz; o dilim ply
+10-40'tan toplanir ve `opening=False` isaretlenir. (3) Kitap yalnizca uretilen
+300 pozisyonu kapsar; gercek urun kitabi cok daha genis olmali. (4) Kapi
+henuz C# tarafina baglanmadi.
+
+Testler: `test_opening_parity.py` 18, `test_opening_v2.py` 52 = **70 yeni
+test**. Python paketi 1836 -> **1906**. Genel toplam **2414**.
+
+Ayrinti: `ASSUMPTIONS.md` F8-14, `ARCHITECTURE.md` §70.

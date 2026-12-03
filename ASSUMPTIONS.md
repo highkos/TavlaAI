@@ -8306,3 +8306,161 @@ katmani dogrular: vektorlestirici paritesi (<=1e-6), ag cikti paritesi
 4. `IsTooGood` ayni iki ciktidan turetilir; ayrica kalibre edilmedi.
 5. Urun varsayilani hala kapali-form danismandir; varsayilani degistirmek kod
    degil urun kararidir.
+
+## F8-14 — Acilis agi (skor duyarli, plan cesitli, rakip modelli)
+
+**Amac.** Oyunun ilk 10 ply'i icin ayri bir ag + kitap + kapi. Taban ag butun
+fazlari tek agla kapsiyor ve acilista en zayif; acilis kararlari skora ve
+plana gore degisir.
+
+### F8-14.1 — Acilis pozisyonlari sifirdan uretilir (100K'dan suzulmez)
+
+**Karar.** Acilis korpusu `ml/opening_corpus.py` ile **uretilir**, mevcut 100K
+korpusundan suzulmez.
+
+**Gerekce.** `ml/runs/capacity100k_rd/policy_100k_rd.npz` anahtarlari
+`x/offsets/best/y/dist/cand_equity/meta`. **Ply yok, skor yok**; tum veri para
+oyunu (`matchLength = 0`). Istem belgesinin 2. adimi ("mevcut 100K korpusundan
+ply < 10 pozisyonlari suz") bu veriyle **uygulanamaz**. Ayrica skor duyarli
+etiket zaten yeniden uretilmek zorundaydi.
+
+**Sonuc.** 300 pozisyon (plan basina tam 60), 6 skor baglami, 1800 etiket.
+`check_corpus` gercek esiklerle (>= 100/baglam, >= 50/plan) **ihlal
+dondurmez**.
+
+### F8-14.2 — gnubg `hint` mac oyununda skora duyarlidir (olculdu)
+
+**Karar.** Etiketler skor baglamina gore **ayri ayri** uretilir.
+
+**Kanit.** `new match 5` + `set score 4 4` (DMP) ayni tahtada en iyi hamleyi
+`24/18 13/9` -> `24/14` yapar; `set score 4 0` de `24/14`; `m5 0-0` ve
+`m9 0-0` ise `24/18 13/9`. Yani skor gercekten hamle secimini degistirir.
+
+**Komut sirasi** (`ml/cube_er.py:_preamble` ile ayni, `hint` icin de gecerli):
+
+```
+set evaluation chequerplay evaluation plies 2
+set evaluation chequerplay evaluation cubeful off
+set cache 0
+set player 0 name gnubg
+set player 1 name MONSTER
+new match N            # veya: new game  (para)
+set score W B
+set crawford           # yalnizca Crawford oyununda
+set cube use off
+set turn 1             # MONSTER (X) once -- set board simple'dan ONCE zorunlu
+set board simple <26 int>
+set turn 0
+set dice d1 d2
+hint
+```
+
+`set turn 1` atlanirsa tahta sessizce aynalanir (F7-90).
+
+### F8-14.3 — Plan taksonomisi bgsage'den port edilir
+
+**Karar.** `ml/opening_plan.py`, bgsage'in (MPL-2.0, Mark Higgins)
+`cpp/src/encoding.cpp` dosyasindaki `classify_game_plan` +
+`classify_contact_game_plan` + `is_race` + `is_crashed` + `pip_counts`
+fonksiyonlarinin birebir cevirisidir.
+
+**Neden.** Mevcut `ml/er_harness.classify_phase` `bar|bearoff|closed|race|contact`
+dondurur; istem belgesinin istedigi `purerace/racing/attacking/priming/anchoring`
+taksonomisi **yoktu**. bgsage dunya sampiyonu seviyesinde bir motor ve bu
+taksonomiyi 17 cift-ag'lik mimarisinde kullaniyor.
+
+**Sabitler.** `PLANS = (purerace, racing, attacking, priming, anchoring)`,
+`CONTACT_PLANS` = son dordunun permutasyonu, `NUM_CONTACT_PAIRS = 16`,
+`PURERACE_PAIR = -1`, `pair_index = (rank(p)-1)*4 + (rank(o)-1)`.
+
+**Port hatasi (duzeltildi).** `classify_contact_game_plan`in son `else` dalinda
+bgsage `n_player_back >= 2 ? ANCHORING : PRIMING` dondurur. Ilk yazimda
+`racing` yazilmisti; `test_opening_parity.py` C++'in kelime kelime kopyasiyla
+400 rastgele tahtayi karsilastirarak bunu yakaladi.
+
+**Tahta donusumu.** bgsage bari **isaretsiz sayim** olarak tutar (`b[0]` =
+rakibin bari, `b[25]` = oyuncunun bari); proje bari **isaretli** tutar
+(`board[0]` = Beyaz bari pozitif, `board[25]` = Siyah bari negatif). Bu yuzden
+`to_plan_board` / `from_plan_board` / `flip_plan_board` ayri tutulur ve
+`to_plan_board(refgen.START_BOARD, +-1)` bgsage'in `STARTING_BOARD`ine
+**birebir** esit oldugu test edilir.
+
+### F8-14.4 — `purerace` ply < 10'da yapisal olarak olusamaz
+
+**Karar.** `purerace` dilimi ply 10-40 araligindan toplanir ve
+`opening = False` isaretlenir; egitim varsayilan olarak **tum** korpusu
+kullanir, `require_opening=True` ile yalnizca ply < 10.
+
+**Gerekce.** Baslangic tahtasinda iki taraf da temas halindedir; `is_race`
+ancak tum temas cozuldugunde dogru olur. 10 ply'de bu pratikte imkansiz.
+Istem belgesi "plan basina >= 50 pozisyon" ister; bu dilim olmadan
+`purerace` sinifi hic temsil edilmezdi.
+
+**Sonuc.** 60 `purerace` (ply 22-39), 240 acilis pozisyonu (ply 0-9).
+
+### F8-14.5 — Warm-start zorunlu, plan kafasi egitim-disi
+
+**Karar.** Ag her zaman 30K R-D `large` tabanindan warm-start edilir
+(`ml/runs/capacity30k_rd_sweep/large/seed0/checkpoint.pt`). Plan kafasi
+`nn.Linear(backbone.out_dim, 5)` ayri bir kafadir ve ONNX'e **ucuncu cikis**
+(`plan_logits`) olarak eklenir.
+
+**Gerekce.** 1800 ornek `large` (642K parametre) bir agi sifirdan egitmek icin
+az; warm-start olmadan ag ezberler. Plan kafasi ana kaybi degistirmez
+(`w_p = 0.25`), yalnizca govdenin plan bilgisini kodlamasini tesvik eder.
+
+**Checkpoint bicimi.** `{"model": state_dict, "planHead": state_dict}`.
+`capacity_train` `{"model": ...}` yazar; yukleyici `state_dict` ve `model`
+anahtarlarini da kabul eder.
+
+### F8-14.6 — Olcum held-out bolmede yapilir
+
+**Karar.** `ml/opening_report.py --holdout-seed N`, `train_opening`in
+dogrulama bolmesini **birebir** yeniden uretir (`np.random.default_rng(seed)`
++ `permutation(n)`), yani egitimin gormedigi %20 olculur.
+
+**Gerekce.** 1800 ornekte egitim setinde olcmek sizinti olurdu; acilis agi
+`large` oldugu icin ezberleme riski yuksek.
+
+**Sonuc (held-out, 360 ornek).**
+
+| Model | ER | top-1 |
+|---|---|---|
+| `base` (30K `large`) | 0.0083 | 0.7278 |
+| `opening` (tohum 3) | **0.0007** | **0.9583** |
+
+Tum korpusta `base` 0.0074 / 0.7106, `opening` 0.0003 / 0.9844. Plan kafasi
+dogrulama dogrulugu 5 tohumda 0.947-0.989.
+
+### F8-14.7 — `ml/artifacts/capacity/model_large.onnx` bayat (yan bulgu)
+
+**Bulgu.** O ONNX dosyasi egitimdeki `policy_logit`i **korumuyor**: ayni
+vektorlerde torch top-1 0.7450 iken o dosya 0.2250 veriyor; logit degerleri
+~0.003 mertebesinde. Checkpoint'ten `export_opening_onnx` ile yeniden disa
+aktarilan model torch ile **birebir** ayni (0.7450).
+
+**Karar.** Taban karsilastirmasi `ml/artifacts/opening/base_large_30k.onnx`
+ile yapilir. `test_onnx_export_matches_torch_logits` bu regresyonu kilitler.
+Bayat dosya **silinmedi** (baska yerlerde referans olabilir) ama acilis
+olcumunde kullanilmaz.
+
+### F8-14.8 — Kapi henuz C# tarafina baglanmadi
+
+**Karar.** `ml/opening_gate.py` Python'da calisir ve test edilir; C#
+`OpeningAwareEvaluator` bu fazin kapsami **disindadir**.
+
+**Gerekce.** F8-13'te kup agi urune baglandi; acilis agi icin once olcumun
+hedefi tuttugunu gormek gerekir. Kapi sozlesmesi (`route(ply)`: ply < 5 kitap,
+5-9 ag, >= 10 taban) sabitlendi ve test edildi; C# baglama F8-15'e kalir.
+
+### F8-14.9 — Sinirlar (kayitta)
+
+1. Etiketler gnubg 2-ply'dir; ag gnubg'nin acilis yargisini miras alir, daha
+   guclu bir yargiyi degil.
+2. Kitap yalnizca uretilen 300 pozisyonu kapsar (612 giris, ply < 5). Gercek
+   urun kitabi binlerce pozisyon olmali.
+3. `purerace` dilimi ply 10-40'tan gelir; acilis aginin `purerace` performansi
+   acilis performansi **degildir**.
+4. Rakip modellemesi `classify_opponent(board, turn)` ile **ozellik olarak**
+   vardir (plan cifti kirilimi); ayri bir rakip modeli egitilmedi.
+5. Kapi C#'a baglanmadi; urun varsayilani hala taban agdir.

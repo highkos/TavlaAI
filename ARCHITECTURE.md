@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     1836/1836  (3 yavaş/koşullu test atlanır)
+ml/tests                     1906/1906  (3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   120/120
 Backgammon.UI.Tests           91/91
 ```
 
-Toplam **2344**.
+Toplam **2414**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -4164,3 +4164,94 @@ doğrular: vektörleştirici (<=1e-6), ağ çıktısı (<=1e-5), karar kuralı
 (boolean birebir).
 
 Ayrıntı: `ASSUMPTIONS.md` F8-13, `PHASES.md` §64.
+
+## 70. Açılış ağı köprüsü — plan sınıflandırıcı, kitap, kapı (F8-14)
+
+Açılış (ply < 10) oyunun en yüksek belirsizlikli bölgesi ve taban ağın en zayıf
+olduğu yer. F8-14 bunun için ayrı bir ağ, bir kitap ve bir kapı kurar. Bu
+bölüm **Python tarafını** anlatır; C# bağlaması F8-15'e kaldı.
+
+### 70.1 Katmanlar
+
+```
+ml/opening_plan.py     bgsage plan sınıflandırıcısı (purerace/racing/attacking/priming/anchoring)
+ml/opening_corpus.py   skor duyarlı etiketleyici + korpus üreteci
+ml/train_opening_v2.py warm-start eğitim (CE + w_v*MSE + w_p*plan_CE)
+ml/opening_book.py     kitap (ply < 5), 612 giriş
+ml/opening_gate.py     route(ply): <5 kitap, 5-9 ağ, >=10 taban
+ml/opening_report.py   held-out ölçüm + skor/plan/ply kırılımları
+```
+
+### 70.2 Plan sınıflandırıcı
+
+`ml/opening_plan.py`, bgsage'in (MPL-2.0) `cpp/src/encoding.cpp` dosyasındaki
+`classify_game_plan` / `classify_contact_game_plan` / `is_race` / `is_crashed`
+fonksiyonlarının birebir çevirisidir. `PLANS` beş sınıf, `NUM_CONTACT_PAIRS = 16`,
+`pair_index = (rank(p)-1)*4 + (rank(o)-1)`.
+
+Tahta dönüşümü ayrı tutulur: bgsage barı **işaretsiz sayım** (`b[0]` = rakibin
+barı, `b[25]` = oyuncunun barı), proje barı **işaretli** tutar. `to_plan_board`
+/ `from_plan_board` / `flip_plan_board` bu farkı kapatır ve
+`to_plan_board(refgen.START_BOARD, ±1)` bgsage'in `STARTING_BOARD`ine birebir
+eşit olduğu test edilir.
+
+### 70.3 Skor duyarlı korpus
+
+`ml/opening_corpus.py` altı skor bağlamı tanımlar: `money`, `m5_0_0`,
+`m5_2_2`, `m5_4_4` (DMP), `m5_crawford`, `m5_postcrawford`. Her pozisyon **her
+bağlamda ayrı** etiketlenir; gnubg `hint` komut sırası `ml/cube_er.py:_preamble`
+ile aynıdır ve `set turn 1` `set board simple`dan **önce** zorunludur (F7-90
+ayna tuzağı).
+
+Üretim: 300 pozisyon (plan başına tam 60), 1800 etiket. `purerace` ply < 10'da
+yapısal olarak oluşamadığı için o dilim ply 10-40'tan toplanır ve
+`opening = False` işaretlenir.
+
+### 70.4 Eğitim ve dışa aktarma
+
+`ml/train_opening_v2.py` her zaman 30K R-D `large` tabanından warm-start eder
+(1800 örnek 642K parametreli ağı sıfırdan eğitmek için az). Kayıp
+`CE + w_v*MSE + w_p*plan_CE`; plan kafası `nn.Linear(backbone.out_dim, 5)`
+ayrı bir kafadır ve ONNX'e **üçüncü çıkış** (`plan_logits`) olarak eklenir.
+Checkpoint biçimi `{"model": ..., "planHead": ...}`.
+
+`HigginsNet.forward` 2-B `[B, 221]` giriş bekler (`flip_index` son eksende
+indeksler); düzensiz aday partileri `_flatten` ile `[B*W, 221]`e açılır ve
+maskeyle geri katlanır. ONNX dışa aktarımı CPU'da yapılır.
+
+### 70.5 Ölçüm
+
+`ml/opening_report.py` hakem olarak **korpustaki gnubg etiketlerini** kullanır
+(yeniden gnubg çalıştırmaz; etiketler zaten skor duyarlıdır). `--holdout-seed N`
+`train_opening`in doğrulama bölmesini birebir yeniden üretir, yani eğitimin
+görmediği %20 ölçülür.
+
+| Model | Held-out ER | Held-out top-1 |
+|---|---|---|
+| `base` (30K `large`) | 0.0083 | 0.7278 |
+| `opening` (F8-14, tohum 3) | **0.0007** | **0.9583** |
+
+Tüm korpusta `base` 0.0074 / 0.7106, `opening` 0.0003 / 0.9844. Plan kafası
+doğrulama doğruluğu 5 tohumda 0.947-0.989.
+
+**Yan bulgu.** `ml/artifacts/capacity/model_large.onnx` eğitimdeki
+`policy_logit`i korumuyor (aynı vektörlerde torch top-1 0.7450, o dosya
+0.2250). Taban karşılaştırması checkpoint'ten yeniden dışa aktarılan
+`ml/artifacts/opening/base_large_30k.onnx` ile yapıldı;
+`test_onnx_export_matches_torch_logits` bu regresyonu kilitler.
+
+### 70.6 Kapı sözleşmesi
+
+`route(ply, book_plies=5, opening_plies=10)`:
+
+| ply | kaynak |
+|---|---|
+| < 5 | `book` |
+| 5 - 9 | `net` |
+| >= 10 | `base` |
+
+`OpeningGate.decide` kitap isabetinde kitabı, ağ yolunda en yüksek logit'li
+adayı, aksi halde taban ağı döndürür. `source_histogram` / `plan_histogram`
+kaynak ve plan dağılımını verir. C# `OpeningAwareEvaluator` F8-15'te bağlanır.
+
+Ayrıntı: `ASSUMPTIONS.md` F8-14, `PHASES.md` §65.
