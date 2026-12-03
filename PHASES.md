@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **91** | ~12 s | ✅ 91/91 |
-| Python | `ml/tests` | **2046** | ~10 dk | ✅ 2046/2046 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2554** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **2060** | ~10 dk | ✅ 2060/2060 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2568** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -6665,3 +6665,99 @@ Testler: `test_race_recipe.py` **26 yeni test**. Python paketi
 
 Ayrinti: `ASSUMPTIONS.md` F8-16.1 - F8-16.7, `ARCHITECTURE.md` §72,
 `ml/artifacts/f816_race_recipe.md`.
+
+## 68. F8-17 — Oyun sonu yaris korpusu (olumsuz)
+
+F8-16'nin tanisi netti: yaris korpusu pip penceresi `[30, 150]` icinde
+2,94x kazanc sagliyor, altinda (oyun sonu) 1,45x kaybettiriyor. Sorun
+kapsamadir. F8-17 bu boslugu kapatmak icin ureticiye tas toplamayi
+ekler.
+
+### Yapisal alt sinir
+
+15 tasla en dusuk pip sayisi 30'dur (5x24 + 5x23 + 5x22). `MIN_PIPS = 30`
+ayarlanabilir bir esik degil, yapisal bir alt sinirdir. Pip'i 30'un
+altina indirmenin tek yolu tas toplamayi modellemektir.
+
+`sample_endgame_board` eklendi: `white_low` (Beyaz'in en geri noktasi) ve
+`black_high` (Siyah'in en ileri noktasi) `white_low > black_high` olacak
+sekilde secilir; Beyaz yalnizca `white_low >= 19` ise, Siyah yalnizca
+`black_high <= 6` ise tas toplayabilir. `endgame_share` uretimin ne
+kadarini bu ureticiye ayirir.
+
+`endgame_share` taramasi (2.000 pozisyon, tohum 7): 0,50 -> %24'u 30 pip
+alti; 0,70 -> %38; **0,85 -> %58**; 1,00 -> %82. Referans korpusun yaris
+vakalarinin %81'i 30 pip altinda oldugu icin `0,85` secildi.
+
+### Etiketleme hatti
+
+Etiketleme maliyetinin tamami gnubg `hint` cagrisidir (0,48-2,06 s).
+gnubg sureci tek is parcacigi kullandigi icin is parcacigi paralelligi
+kazanc vermez; `build_corpus(..., workers=n)` **surec** havuzu kullanir.
+Zarlar havuzdan once uretilir, her isci kendi
+`ScoreAwareHintReferee`'sini kurar; `workers=1` ile `workers=4` ciktisi
+birebir aynidir. Etiketleme hatasi artik korpusu dusurmez: basarisiz
+pozisyon atlanir ve `labelFailures` sayilir.
+
+5.000 pozisyon, 8 isci, 120 s zaman asimi: ~50 dk.
+
+### Iki basarisiz duzeltme
+
+**v2 -> v3 (renk aynalamasi).** Uretici tek yonluydu: `black_high` her
+zaman `white_low`'un altinda secildigi icin Beyaz sistematik olarak
+geride kaliyordu. Tahta %50 olasilikla `mirror_board` ile aynalandi
+(`new[p] = -board[25-p]`, involusyon, pip sayilarini yer degistirir).
+Renk dengesi duzeldi (Beyaz onde %50,1 / Siyah onde %49,6) ama deger
+kaymasi duzelmedi: v3 ortalama y -1,224 (v2: -1,210).
+
+**v4 (pip farki siniri).** Kok neden bulundu: tas toplamis bir pozisyonda
+tas toplayan taraf zorunlu olarak evindedir, yani `classify_phase` onu
+`bearoff` sayar. `race` fazinda kalan tek taraf tas toplamamis taraftir
+ve daima geridedir. Olculen: 1.188 `race` fazli oyun sonu pozisyonunda
+**1.163 geride, 22 onde**. Bu faz taniminin sonucudur; toplama
+sayilarini dengelemek, pip farkini sinirlamak veya aynalamak degistirmez
+(fark <= 20 ile kabul orani %0,34'e duser, "onde" orani %2,0'da kalir).
+v4 geri alindi, korpus v3'te kaldi.
+
+### Olcum
+
+On kayitli kural (F8-16.6) degistirilmedi. Kontrol `f816/long`, tedavi
+`f817/raceall_v2` (94.027 pozisyon, +4.000 oyun sonu yarisi), uc tohum,
+350 vaka, gnubg 2-ply, 10.000 eslesmis bootstrap:
+
+| Faz | Vaka | Kontrol ER | Tedavi ER | Oran | %95 GA | Anlamli |
+|---|---|---|---|---|---|---|
+| **toplam** | 350 | 0,006873 | 0,013270 | 1,9306 | [+0,003488; +0,009913] | evet |
+| contact | 208 | 0,007559 | 0,012125 | 1,6040 | [+0,001466; +0,007583] | evet |
+| bar | 83 | 0,006305 | 0,014538 | 2,3057 | [+0,004004; +0,013056] | evet |
+| race | 59 | 0,005254 | 0,015520 | 2,9538 | [-0,001079; +0,024910] | hayir |
+
+Pip penceresi: 30 pip alti 48 vaka 0,004986 -> 0,017944 (3,60x kotu;
+F8-16'da ayni hucre 1,45x idi). v1'e karsi dogrudan karsilastirma
+(`raceall` -> `raceall_v2`): 0,007822 -> 0,013270 (1,6965, anlamli).
+
+**Karar: `receteye-girmez`.**
+
+### Mekanizma
+
+Yaris satirlarinin politika CE'si 1,98, taban satirlarinin 0,51 (3,9
+kat). Sebep etiket gurultusudur: yaris satirlarinda etiketli adaylarin
+equity yayilimi (max - medyan) 0,025, taban satirlarinda 0,233. Yani
+"en iyi hamle" etiketi ogrenilebilir bir sinyal tasimiyor. 4.000 satir
+(%4,3) gradyanin ~%31'ini kaplar ve taban satirlarin ogrenmesini
+yavaslatir: 1.000 adimda taban CE'si 0,1099 (kontrol) yerine 0,5516.
+Deger agirligi sifirlandiginda sonuc degismez (0,5523), yani sorun
+deger hedeflerinde degil politika etiketlerindedir. Erken durdurma
+40.000 yerine 3.000. adimda tetiklenir.
+
+### Sonuc
+
+Oyun sonu yaris korpusu **uretim recetesine girmez**. "Hamle yapan onde"
+oyun sonu pozisyonu uretmenin tek yolu `bearoff` fazini da kabul
+etmektir; bu ayri bir deneydir (F8-18) ve bu korpusun kapsami disinda.
+
+Testler: `test_race_corpus.py` 24 -> **38 test**. Python paketi
+2046 -> **2060**. Genel toplam 2554 -> **2568**.
+
+Ayrinti: `ASSUMPTIONS.md` F8-17.1 - F8-17.8, `ARCHITECTURE.md` §73,
+`ml/artifacts/f817_race_recipe.md`, `ml/artifacts/f817_vs_f816.md`.

@@ -29,7 +29,9 @@ DEFAULT_MD = Path("ml/artifacts/f816_race_recipe.md")
 PHASES = ("contact", "bar", "race")
 MIN_GAIN = 0.01
 RACE_MIN_GAIN = 0.10
-#: Yaris korpusu uretecinin pip penceresi (``race_corpus`` ile ayni).
+#: Yayilmis yaris uretecinin **yapisal** pip siniri (``race_corpus`` ile
+#: ayni). 15 tasla en dusuk pip 30'dur; bu sinirin altindaki yaris
+#: pozisyonlari ancak tas toplanmissa olusur (F8-17).
 WINDOW_LOW = race_corpus.MIN_PIPS
 WINDOW_HIGH = race_corpus.MAX_PIPS
 

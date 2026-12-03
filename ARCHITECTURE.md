@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     2046/2046  (3 yavaş/koşullu test atlanır)
+ml/tests                     2060/2060  (3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   120/120
 Backgammon.UI.Tests           91/91
 ```
 
-Toplam **2554**.
+Toplam **2568**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -4450,3 +4450,76 @@ penceresini gercek oyun dagilimina genisletmek.
 
 Ayrinti: `ASSUMPTIONS.md` F8-16.1 - F8-16.7, `PHASES.md` §67,
 `ml/artifacts/f816_race_recipe.md`.
+
+## 73. Oyun sonu yaris korpusu (F8-17)
+
+### 73.1 Tas toplama modeli
+
+`ml/race_corpus.py` ureteci iki ornekleyici tasir:
+
+| Fonksiyon | Taraf basina tas | Pip araligi | Faz |
+|---|---|---|---|
+| `sample_race_board` | 15 (toplama yok) | `[30, 150]` | `race` |
+| `sample_endgame_board` | 1-15 (toplama var) | `[1, 150]` | `race` / `bearoff` |
+
+`MIN_PIPS = 30` yapisal bir alt sinirdir: 15 tasla en dusuk pip
+5x24 + 5x23 + 5x22 = 30. Pip'i 30'un altina indirmenin tek yolu tas
+toplamayi modellemektir. `endgame_share` uretimin ne kadarini
+`sample_endgame_board`'a ayirir (varsayilan `0.0` = F8-15 davranisi).
+
+`mirror_board(board)` = `new[p] = -board[25-p]`. Involusyondur ve pip
+sayilarini yer degistirir. `sample_endgame_board` tahtayi %50 olasilikla
+aynalar; boylece uretim renk bakimindan simetrik olur.
+
+### 73.2 Yapisal sinir — "hamle yapan daima geride"
+
+`is_bear_off_mode(board, turn)` yalnizca **tum** taslari evinde olan
+taraf icin dogrudur ve `classify_phase` o tarafi `bearoff` sayar. Tas
+toplamis bir pozisyonda tas toplayan taraf zorunlu olarak evindedir.
+Yani `race` fazinda kalan tek taraf tas toplamamis taraftir ve daima
+geridedir.
+
+Olculen: 1.188 `race` fazli oyun sonu pozisyonunda 1.163 geride, 22
+onde, 3 esit. Referans korpusun 115 oyun sonu yaris vakasi da ayni
+ozelligi tasir (0 onde / 115 geride) -- yanlilik yon bakimindan
+gercekci, buyukluk bakimindan asiri.
+
+Bu, ornekleyicinin degil **faz taniminin** sonucudur. Denenen
+duzeltmeler (toplama sayilarini dengelemek, pip farkini sinirlamak)
+buyuklugu dusurur ama isareti degistirmez ve kabul oranini kullanilamaz
+hale getirir (fark <= 20 -> %0,34). "Hamle yapan onde" oyun sonu
+pozisyonu uretmenin tek yolu `bearoff` fazini da kabul etmektir.
+
+### 73.3 Etiketleme hatti
+
+`build_corpus(..., workers=n)` **surec** havuzu kullanir: gnubg sureci tek
+is parcacigi kullandigi icin is parcacigi paralelligi kazanc vermez.
+Zarlar havuzdan once uretilir (`dice_list`), her isci kendi
+`ScoreAwareHintReferee`'sini kurar ve yalnizca kendi dilimini etiketler;
+`workers=1` ile `workers=4` ciktisi birebir aynidir. Etiketleme hatasi
+korpusu dusurmez: pozisyon atlanir ve `labelFailures` sayilir.
+
+`DEFAULT_OUT` mutlak yola baglandi (`ML_DIR / "artifacts" / ...`);
+goreli yol `ml/` icinden calistirildiginda `ml/ml/artifacts/` yaziyordu.
+
+### 73.4 Sonuc
+
+| Faz | Vaka | Kontrol ER | Tedavi ER | Oran | Anlamli |
+|---|---|---|---|---|---|
+| **toplam** | 350 | 0,006873 | 0,013270 | 1,9306 | evet |
+| contact | 208 | 0,007559 | 0,012125 | 1,6040 | evet |
+| bar | 83 | 0,006305 | 0,014538 | 2,3057 | evet |
+| race | 59 | 0,005254 | 0,015520 | 2,9538 | hayir |
+
+30 pip alti 48 vaka: 0,004986 -> 0,017944 (3,60x kotu; F8-16'da 1,45x).
+Karar: **`receteye-girmez`**.
+
+Mekanizma: yaris satirlarinin politika CE'si 1,98, taban satirlarinin
+0,51. Etiketli adaylarin equity yayilimi yaris satirlarinda 0,025,
+taban satirlarinda 0,233 -- yani "en iyi hamle" etiketi ogrenilebilir
+sinyal tasimiyor. %4,3'luk satir grubu gradyanin ~%31'ini kaplar ve
+taban ogrenmesini yavaslatir (1.000 adimda taban CE'si 0,1099 -> 0,5516).
+Deger agirligi sifirlandiginda sonuc degismez (0,5523).
+
+Ayrinti: `ASSUMPTIONS.md` F8-17.1 - F8-17.8, `PHASES.md` §68,
+`ml/artifacts/f817_race_recipe.md`, `ml/artifacts/f817_vs_f816.md`.

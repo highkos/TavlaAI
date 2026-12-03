@@ -8839,3 +8839,182 @@ hizli yolu kullanir.
   yerine ortalama kullanmanin bilinen zayifligidir; rapor ortalamayi
   korur (kural ortalamaya gore yazildi) ama tani tablosu bunu acikca
   gosterir.
+
+### F8-17.1 -- 30 pip bir esik degil, yapisal bir tabandir
+
+F8-16.5 "uretecin pip penceresini genislet" dedi. Ilk bakista
+`MIN_PIPS = 30` degerini dusurmek yeterli gorunur. Degildir:
+`sample_race_board` her tarafa **her zaman 15 tas** yerlestirir, ve 15
+tasin tahtada ulasabilecegi en dusuk pip toplami
+
+    5 x 24 + 5 x 23 + 5 x 22 = 30
+
+olur. Yani 30, ayarlanabilir bir esik degil, "tum taslar tahtada"
+varsayiminin **zorunlu sonucudur**. `MIN_PIPS`'i 1 yapmak tek bir
+pozisyon bile uretmez.
+
+Gercek oyun sonu yarislari bu tabanin altindadir cunku taslar
+**toplanmistir**. Bu yuzden F8-17 onceki ureteci genisletmek yerine
+ikinci bir uretici ekler: `sample_endgame_board`, taslari toplayarak
+(ve `whiteOff`/`blackOff` alanlarini doldurarak) 1 pip'e kadar iner.
+
+### F8-17.2 -- gnubg toplanmis taslarla da etiketler (dogrulandi)
+
+Toplanmis tas modelinin tek riski gnubg'nin bu pozisyonlari reddetmesi
+veya pip sayimini yanlis okumasidir. Uc katman ayri ayri dogrulandi:
+
+* `HintReferee.hint` -- Beyaz 21'de 1 tas (4 pip, 14 toplanmis), Siyah
+  1..6'da 15 tas (66 pip): 1 hamle (`4/off`), equity 2,0.
+* `gnubg_er.GnubgSession._verify_pips` -- `show pipcount` ciktisi
+  `gnubg 4, MONSTER 66`; `pip_count` zaten toplanmis taslari saymaz,
+  karsilastirma gecer.
+* `opening_corpus.label_position` -- `bestIndex 0`, `bestMove 4/off`,
+  `bestEquity 2,0`, `mappingFailures []`, 1 aday, `whiteOff 15`.
+
+Yani uctan uca etiketleme degisiklik gerektirmeden calisir.
+
+### F8-17.3 -- `endgame_share` bir oran, bir esik degil
+
+`generate_race_positions(..., endgame_share=s)` pozisyonlarin yaklasik
+`s` kadarini oyun sonu uretecinden alir. Olculen kapsama (2.000
+pozisyon, tohum 7):
+
+| `endgame_share` | 30 pip alti | 10 pip alti |
+|---|---|---|
+| 0,50 | %24 | 193 |
+| 0,70 | %38 | -- |
+| **0,85** | **%58** | **479** |
+| 1,00 | %82 | -- |
+
+Referans korpusun yaris vakalarinin %81'i 30 pip altindadir (48/59).
+`0,85` bunu yakalar; `1,00` yayilmis yarisi tamamen kaybeder ve
+F8-16.4'un gosterdigi pencere ici kazanci (0,3396) riske atar. Bu
+yuzden v2 korpusu `endgame_share = 0,85` ile uretilir.
+
+### F8-17.4 -- Etiketleme surec duzeyinde paraleldir, sonuc tohumdan bagimsizdir
+
+Seri etiketleme 2,6 s/pozisyon (100 pozisyon = 258,5 s); 5.000
+pozisyon ~3,6 saat. Profil cikardi ki maliyetin tamami gnubg `hint`
+cagrisidir (0,48-2,06 s); `_candidate_afterstates` ~0,001 s. gnubg
+sureci tek is parcacigi kullandigi icin is parcacigi paralelligi
+kazanc vermez; `build_corpus(..., workers=n)` **surec** havuzu kullanir.
+
+Sonucun `workers`'a bagli olmamasi icin zarlar havuzdan **once**
+uretilip pozisyonlara yazilir (`dice_list`); her isci kendi
+`ScoreAwareHintReferee`'sini kurar ve yalnizca kendi dilimini
+etiketler. `workers=1` ile `workers=4` ciktisi birebir aynidir
+(12 pozisyon, `json.dumps(sort_keys=True)` esitligi; ayrica
+`test_build_corpus_parallel_matches_serial`).
+
+### F8-17.5 -- Oyun sonu ureteci aynalanmadan renk bakimindan yanlidir
+
+`sample_endgame_board` tek yonlu kuruluyordu: `white_low` (Beyaz'in en geri
+noktasi) `[2,24]` araliginda, `black_high` (Siyah'in en ileri noktasi)
+`[1, white_low-1]` araliginda seciliyor. `black_high` her zaman
+`white_low`'un altinda kaldigi icin Siyah'in taslari sistematik olarak
+kendi evine daha yakin, yani Beyaz sistematik olarak geride kaliyordu.
+
+Olculen sonuc (v2 korpusu, 3.483 oyun sonu pozisyonu): deger hedefleri
+ortalamasi **-1,200**, |y| = 2 olan 946 satir. v1 korpusunda ayni
+buyuklukler -0,148 ve 0. Bu kayma, agin "hamle yapan geride" onyargisini
+ogrenmesine yol acti ve seed0 ER'ini 0,006994'ten 0,012460'a cikardi
+(1,78 kat kotu). Ayrica `bestValCe` 0,1125'ten 0,5768'e firladi ve erken
+durdurma 40.000 adim yerine 3.000. adimda tetiklendi.
+
+Duzeltme: tahta %50 olasilikla :func:`mirror_board` ile aynalanir
+(`new[p] = -board[25-p]`). Aynalama bir involusyondur ve pip sayilarini
+yer degistirir, yani `pip_count(mirror(b), 1) == pip_count(b, -1)`.
+Olculen sonuc (9.330 ornek): Beyaz onde %50,1, Siyah onde %49,6, esit
+%0,3; 30 pip alti oran %84,7. Bu degisiklik `RACE_CORPUS_VERSION`'i
+2'den 3'e cikarir; v2 ile v3 birbirinin yerine kullanilamaz.
+
+`sample_race_board` aynalamaya ihtiyac duymaz: `split` duzgun dagilir ve
+iki taraf da 15 tas tutar, bu yuzden uretim zaten renk bakimindan
+simetriktir (v1 ortalama degeri -0,148 ~ 0).
+
+### F8-17.6 -- Deger hedefi kaymasi erken durdurmayi bozar, esik degil
+
+F8-17.5'in ikinci belirtisi `bestValCe`'nin 5 katina cikmasidir. Dogrulama
+kumesi `validation_indices` ile tum veri kumesinden **rastgele** %10
+alindigi icin (9403 satir, ~400'u yaris) tek tek asiri hedefler
+(|y| = 2) ortalama CE'yi yukari ceker. Erken durdurma bu gurultuyu
+"genelleme bozuldu" diye okur.
+
+Bu yuzden karar kurali **degismez**: ayni `patience`, ayni `eval_every`,
+ayni 40.000 adim. Duzeltme veride yapilir (F8-17.5), esikte degil. Esigi
+gevsetmek v2'nin kusurunu gizlerdi.
+
+### F8-17.7 -- Oyun sonu yarisinda "hamle yapan daima geride" **yapisaldir**
+
+F8-17.5'in aynalama duzeltmesi renk yanliligini giderdi ama deger
+kaymasini gidermedi: v3 korpusunda ortalama y **-1,224** (v2: -1,210),
+|y| = 2 olan 1.515 satir (v2: 1.496). Kok neden aynalamada degil, faz
+tanimindadir.
+
+`is_bear_off_mode(board, turn)` yalnizca **tum** taslari evinde olan
+taraf icin dogrudur. `classify_phase` bu tarafi `bearoff` sayar. Tas
+toplamis bir pozisyonda tas toplayan taraf zorunlu olarak evindedir
+(tas toplamak icin tum taslar evde olmali). Yani `race` fazinda kalan
+tek taraf **tas toplamamis** taraftir ve o taraf daima daha cok tas
+tasidigi icin daima geridedir.
+
+Olculen (20.000 oyun sonu ornegi, 1.188 `race` fazli pozisyon):
+**1.163 geride, 22 onde, 3 esit** (%97,9 geride). Referans korpusun
+kendi 115 oyun sonu yaris vakasi da ayni ozelligi tasir (0 onde,
+115 geride), yani bu gercek oyunlarda da boyledir -- yanlilik yon
+bakimindan gercekci, **buyukluk** bakimindan asiri.
+
+Denenen ve **basarisiz** olan duzeltmeler:
+
+| Duzeltme | Kabul orani | Pip farki (medyan) | Hamle yapan onde |
+|---|---|---|---|
+| yok (v3) | %46,1 | 84 | %1,9 |
+| toplama sayilari dengeli + fark <= 20 | %0,34 | 15 | %2,0 |
+| toplama sayilari dengeli + fark <= 30 | %1,05 | 24 | %0,6 |
+| toplama sayilari dengeli + fark <= 40 | %1,65 | 28 | %0,3 |
+
+Pip farkini sinirlamak buyuklugu dusurur ama isareti degistirmez ve
+kabul oranini kullanilamaz hale getirir (5000 pozisyon icin ~1,5 milyon
+deneme). Bu yuzden v4 denemesi **geri alindi**; korpus v3'te kalir.
+
+"Hamle yapan onde" oyun sonu pozisyonu uretmenin tek yolu `bearoff`
+fazini da kabul etmektir; o zaman hamle yapan tas toplayan taraf olur.
+Bu ayri bir deneydir (F8-18) ve bu korpusun kapsami disindadir.
+
+### F8-17.8 -- Oyun sonu yaris korpusu uretim recetesine **girmez**
+
+On kayitli karar kurali (F8-16.6) degistirilmeden uygulandi: 3 tohum
+(0/1/2), 350 referans vaka, gnubg 2-ply, 10.000 eslesmis bootstrap.
+
+Kontrol `long` (F8-16 taban, 90.027 pozisyon) -> tedavi `raceall_v2`
+(94.027 pozisyon, +4.000 oyun sonu yarisi):
+
+| Faz | Vaka | Kontrol ER | Tedavi ER | Oran | %95 GA | Anlamli |
+|---|---|---|---|---|---|---|
+| **toplam** | 350 | 0,006873 | 0,013270 | 1,9306 | [+0,003488; +0,009913] | evet |
+| contact | 208 | 0,007559 | 0,012125 | 1,6040 | [+0,001466; +0,007583] | evet |
+| bar | 83 | 0,006305 | 0,014538 | 2,3057 | [+0,004004; +0,013056] | evet |
+| race | 59 | 0,005254 | 0,015520 | 2,9538 | [-0,001079; +0,024910] | hayir |
+
+Pip penceresi tanisi: 30 pip alti 48 vaka kontrol 0,004986 -> tedavi
+0,017944 (3,60 kat **kotu**). F8-16'da ayni hucre 0,004986 -> 0,007215
+(1,45 kat kotu) idi; oyun sonu verisi eklemek mevcut kotulesmeyi
+buyuttu.
+
+v1'e karsi dogrudan karsilastirma (`raceall` -> `raceall_v2`): toplam
+0,007822 -> 0,013270 (1,6965, GA [+0,002810; +0,008643], anlamli).
+
+Karar: **receteye-girmez**. Gerekce: toplam ER anlamli kotulesti.
+
+Mekanizma (olculen): yaris satirlarinin politika CE'si 1,98, taban
+satirlarinin 0,51 (3,9 kat). Sebep etiket gurultusudur -- yaris
+satirlarinda etiketli adaylarin equity yayilimi (max - medyan) 0,025,
+taban satirlarinda 0,233. Yani "en iyi hamle" etiketi ogrenilebilir bir
+sinyal tasimiyor. 4.000 satir (%4,3) gradyanin ~%31'ini kapliyor ve
+taban satirlarin ogrenmesini yavaslatiyor: 1.000 adimda taban CE'si
+0,1099 (kontrol) yerine 0,5516. Deger agirligi sifirlandiginda sonuc
+degismiyor (CE 0,5523), yani sorun deger hedeflerinde degil politika
+etiketlerinde.
+
+Uretilen ciktilar: `ml/artifacts/f817_race_recipe.{json,md}` (kontrol
+karsilastirmasi), `ml/artifacts/f817_vs_f816.{json,md}` (v1 - v2).

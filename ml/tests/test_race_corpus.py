@@ -162,6 +162,8 @@ def test_build_corpus_without_labels():
     assert corpus["plies"] == 0
     assert len(corpus["positions"]) == 20
     assert "labels" not in corpus["positions"][0]
+
+
 def test_write_and_read_corpus_roundtrip_plain(tmp_path):
     corpus = RC.build_corpus(6, seed=61, label=False)
     path = tmp_path / "corpus.json"
@@ -178,4 +180,167 @@ def test_write_and_read_corpus_roundtrip_gzip(tmp_path):
 
 
 def test_default_out_is_gzipped():
-    assert RC.DEFAULT_OUT.endswith(".json.gz")
+    assert str(RC.DEFAULT_OUT).endswith(".json.gz")
+    assert RC.DEFAULT_OUT.is_absolute()
+
+# ----------------------------------------------------------------------
+# F8-17 -- oyun sonu yarisi (tas toplamis) uretimi
+# ----------------------------------------------------------------------
+
+
+def _endgame_board() -> list[int]:
+    """Beyaz 1 tas 21'de (4 pip, 14 toplanmis), Siyah 15 tas 1..6'da."""
+    board = [0] * 26
+    board[21] = 1
+    board[6] = -5
+    board[5] = -5
+    board[4] = -2
+    board[1] = -3
+    return board
+
+
+def test_borne_off_counts_missing_checkers():
+    board = _endgame_board()
+    assert RC.borne_off(board, 1) == 14
+    assert RC.borne_off(board, -1) == 0
+    assert RC.borne_off(list(refgen.START_BOARD), 1) == 0
+    assert RC.borne_off(list(refgen.START_BOARD), -1) == 0
+
+
+def test_sample_endgame_board_always_bears_off():
+    rng = random.Random(101)
+    seen = 0
+    for _ in range(400):
+        board = RC.sample_endgame_board(rng)
+        if board is None:
+            continue
+        seen += 1
+        assert RC.is_race_board(board)
+        assert RC.borne_off(board, 1) or RC.borne_off(board, -1)
+        assert sum(abs(c) for c in board) < 30
+    assert seen > 50
+
+
+def test_sample_endgame_board_respects_pip_bounds():
+    rng = random.Random(103)
+    for _ in range(400):
+        board = RC.sample_endgame_board(rng, min_pips=1, max_pips=20)
+        if board is None:
+            continue
+        assert RC.pip_count(board, 1) <= 20
+        assert RC.pip_count(board, -1) <= 20
+
+
+def test_mirror_board_swaps_colours():
+    board = _endgame_board()
+    mirrored = RC.mirror_board(board)
+    assert RC.pip_count(mirrored, 1) == RC.pip_count(board, -1)
+    assert RC.pip_count(mirrored, -1) == RC.pip_count(board, 1)
+    assert RC.borne_off(mirrored, 1) == RC.borne_off(board, -1)
+    assert RC.borne_off(mirrored, -1) == RC.borne_off(board, 1)
+    assert RC.mirror_board(mirrored) == board
+    assert RC.is_race_board(mirrored)
+
+
+def test_sample_endgame_board_is_colour_symmetric():
+    """F8-17.5: aynalama olmadan Beyaz sistematik olarak geride kaliyordu."""
+    rng = random.Random(211)
+    white_ahead = 0
+    black_ahead = 0
+    for _ in range(3000):
+        board = RC.sample_endgame_board(rng)
+        if board is None:
+            continue
+        white_pips = RC.pip_count(board, 1)
+        black_pips = RC.pip_count(board, -1)
+        if white_pips < black_pips:
+            white_ahead += 1
+        elif black_pips < white_pips:
+            black_ahead += 1
+    total = white_ahead + black_ahead
+    assert total > 500
+    share = white_ahead / total
+    assert 0.42 < share < 0.58, share
+
+
+def test_generate_endgame_share_covers_low_pips():
+    positions = RC.generate_race_positions(400, seed=107, endgame_share=0.85)
+    mins = [min(p["whitePips"], p["blackPips"]) for p in positions]
+    assert min(mins) < RC.MIN_PIPS
+    assert sum(1 for m in mins if m < RC.MIN_PIPS) > len(mins) // 3
+    assert sum(1 for p in positions if p["whiteOff"] or p["blackOff"]) > 0
+
+
+def test_generate_without_endgame_share_keeps_thirty_checkers():
+    positions = RC.generate_race_positions(200, seed=109)
+    for position in positions:
+        assert position["whiteOff"] == 0
+        assert position["blackOff"] == 0
+        assert sum(abs(c) for c in position["board"]) == 30
+
+
+def test_generate_rejects_bad_endgame_share():
+    with pytest.raises(RC.RaceCorpusError):
+        RC.generate_race_positions(10, endgame_share=1.5)
+    with pytest.raises(RC.RaceCorpusError):
+        RC.generate_race_positions(10, endgame_share=-0.1)
+
+
+def test_check_corpus_accepts_borne_off_positions():
+    positions = RC.generate_race_positions(120, seed=113, endgame_share=0.85)
+    assert RC.check_corpus({"positions": positions}, min_count=120) == []
+
+
+def test_check_corpus_flags_off_mismatch():
+    positions = RC.generate_race_positions(120, seed=113, endgame_share=0.85)
+    index = next(i for i, p in enumerate(positions) if p["whiteOff"])
+    positions[index] = dict(positions[index])
+    positions[index]["whiteOff"] = 0
+    violations = RC.check_corpus({"positions": positions}, min_count=120)
+    assert any("tas sayisi" in v for v in violations)
+    assert any("whiteOff" in v for v in violations)
+
+
+def test_build_corpus_records_endgame_share():
+    corpus = RC.build_corpus(30, seed=127, label=False, endgame_share=0.5)
+    assert corpus["endgameShare"] == 0.5
+    assert corpus["endgamePipRange"] == [RC.ENDGAME_MIN_PIPS, RC.ENDGAME_MAX_PIPS]
+    assert corpus["pipRange"] == [RC.MIN_PIPS, RC.MAX_PIPS]
+    assert RC.check_corpus(corpus, min_count=30) == []
+
+def test_chunks_splits_evenly():
+    assert RC._chunks(list(range(10)), 3) == [
+        [0, 1, 2, 3],
+        [4, 5, 6, 7],
+        [8, 9],
+    ]
+    assert RC._chunks([], 4) == []
+    assert RC._chunks([1, 2], 8) == [[1], [2]]
+
+
+@pytest.mark.slow
+def test_build_corpus_parallel_matches_serial():
+    serial = RC.build_corpus(4, seed=131, endgame_share=0.85, progress=False, workers=1)
+    parallel = RC.build_corpus(
+        4, seed=131, endgame_share=0.85, progress=False, workers=2
+    )
+    assert parallel == serial
+
+def test_build_corpus_skips_label_failures(monkeypatch):
+    import opening_corpus
+
+    calls = {"n": 0}
+    real = opening_corpus.label_position
+
+    def flaky(referee, position):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("gnubg zaman asimi")
+        return real(referee, position)
+
+    monkeypatch.setattr(opening_corpus, "label_position", flaky)
+    corpus = RC.build_corpus(3, seed=131, endgame_share=0.85, progress=False, workers=1)
+    assert corpus["labelFailures"] == 1
+    assert "candidates" not in corpus["positions"][0]
+    assert "candidates" in corpus["positions"][1]
+    assert RC.check_corpus(corpus, min_count=3) == []
