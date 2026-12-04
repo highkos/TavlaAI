@@ -28,6 +28,14 @@ esik degil **yapisal** bir alt sinirdir. Pip'i 30'un altina indirmek icin
 tas toplamayi modellemek gerekir: :func:`sample_endgame_board` bunu
 yapar ve ``endgame_share`` ile uretime karistirilir.
 
+**Tek tarafli oyun sonu (F8-18).** F8-17'nin ``race`` fazli oyun sonu
+pozisyonlarinda hamle yapan taraf daima gerideydi (yapisal sinir), bu
+yuzden deger hedefleri sistematik olarak negatifti. :func:`sample_bearoff_board`
+tam tersini uretir: tas toplamis (evinde olan) taraf **hamle yapan**
+taraf yapilir, boylece faz ``bearoff`` olur ve deger hedefi pozitife
+kayar. Saf bearoff (iki taraf da evinde) dislanir; o pozisyonlar F7-105
+tam cozucusunun alanidir.
+
 Etiketleme ``opening_corpus.ScoreAwareHintReferee`` ile yapilir; yaris
 pozisyonlari skordan bagimsizdir (kup ve skor etkisi yaris fazinda
 neredeyse yoktur), bu yuzden varsayilan tek baglam **money**'dir.
@@ -50,7 +58,7 @@ import gnubg_er
 import phase_split
 import tools.reference_gen as refgen
 
-RACE_CORPUS_VERSION = 3
+RACE_CORPUS_VERSION = 4
 
 #: Toplam pip sayisi sinirlari (15 tas, ortalama 1..24 arasi).
 MIN_PIPS = 30
@@ -64,6 +72,14 @@ ENDGAME_MAX_PIPS = MAX_PIPS
 #: Uretimin ne kadari oyun sonu yarisi olsun (0.0 = F8-15 davranisi).
 DEFAULT_ENDGAME_SHARE = 0.0
 
+#: Tek tarafli oyun sonu (F8-18) pip farki siniri. Sinirsiz uretimde
+#: medyan fark 77 pip cikiyor; o pozisyonlarda oyun karar verilmis olur
+#: ve deger hedefi doyuma ulasir (F8-18.2).
+BEAROFF_MAX_PIP_GAP = 40
+
+#: Uretimin ne kadari tek tarafli oyun sonu olsun (F8-18).
+DEFAULT_BEAROFF_SHARE = 0.0
+
 #: Bir noktada en fazla tas.
 MAX_PER_POINT = 5
 
@@ -73,7 +89,7 @@ DEFAULT_SEED = 7
 #: ``ml/`` dizini; ``DEFAULT_OUT`` betigin nereden cagrildigindan
 #: bagimsiz olsun diye buna gore cozulur (``ml/`` icinden calistirilir).
 ML_DIR = Path(__file__).resolve().parent
-DEFAULT_OUT = ML_DIR / "artifacts" / "race_corpus_v3.json.gz"
+DEFAULT_OUT = ML_DIR / "artifacts" / "race_corpus_v4.json.gz"
 DEFAULT_PLIES = 2
 
 
@@ -287,6 +303,82 @@ def sample_endgame_board(
     return board
 
 
+def bearoff_turn(board: Sequence[int]) -> int:
+    """Tas toplama (bear-off) modundaki taraf; yoksa hata.
+
+    ``refgen.is_bear_off_mode`` yalnizca **tum** taslari evinde olan taraf
+    icin dogrudur ve ``classify_phase`` o tarafi ``bearoff`` fazina atar.
+    """
+    if refgen.is_bear_off_mode(board, 1):
+        return 1
+    if refgen.is_bear_off_mode(board, -1):
+        return -1
+    raise RaceCorpusError("bearoff modunda taraf yok")
+
+
+def sample_bearoff_board(
+    rng: random.Random,
+    *,
+    max_pip_gap: int = BEAROFF_MAX_PIP_GAP,
+) -> list[int] | None:
+    """Tek tarafli oyun sonu ornekler: **hamle yapan taraf evinde**.
+
+    F8-17'nin yapisal sinirini asan uretim. Orada ``race`` fazindaki her
+    oyun sonu pozisyonunda hamle yapan taraf daima geride olandi, cunku
+    tas toplamis taraf ``bearoff`` fazina atanir. Burada tam tersi
+    yapilir: tahta, **evinde olan** taraf (Beyaz 19..24, Siyah 1..6) tas
+    toplamis olacak sekilde uretilir ve ``turn`` o tarafa sabitlenir;
+    boylece faz ``bearoff`` olur ve deger hedefi pozitife kayar.
+
+    Kurallar:
+    * Beyaz 19..24'te ve en az 1 tas toplamis; Siyah 1..``black_high``'te
+      ve ``black_high >= 7``, yani Siyah'in en az bir tasi evinin
+      disinda. Boylece Siyah bear-off modunda **degil**: saf bearoff
+      (iki taraf da evinde) dislanir, o pozisyonlar F7-105 tam
+      cozucusunun alanidir.
+    * Temas yok: ``white_low >= black_high`` (``is_race_board``).
+    * Pip farki ``max_pip_gap`` ile sinirlanir. Sinirsiz uretimde medyan
+      fark 77 pip cikiyor; o pozisyonlarda oyun karar verilmis olur ve
+      deger hedefi doyuma ulasir (F8-18.2).
+    * Tahta %50 olasilikla aynalanir; evinde olan taraf esit siklikta
+      Beyaz ve Siyah olur.
+    """
+    white_off = rng.randint(1, 13)
+    white_low = rng.randint(19, 24)
+    white_points = list(range(white_low, 25))
+    white_total = 15 - white_off
+    if len(white_points) * MAX_PER_POINT < white_total:
+        return None
+    black_high = rng.randint(7, 18)
+    black_off = rng.randint(0, 13)
+    black_total = 15 - black_off
+    black_points = list(range(1, black_high + 1))
+    if len(black_points) * MAX_PER_POINT < black_total:
+        return None
+    # Siyah'in en az bir tasi evinin disinda olmali. Yalnizca ``black_high``
+    # secmek yetmez: ``_distribute`` tum taslari 1..6'ya koyabilir ve o
+    # zaman iki taraf da bear-off modunda olur (saf bearoff, F7-105 alani).
+    black_out = rng.randint(7, black_high)
+    rest_points = [point for point in black_points if point != black_out]
+    if len(rest_points) * MAX_PER_POINT < black_total - 1:
+        return None
+
+    board = [0] * 26
+    for point, count in _distribute(rng, white_points, white_total).items():
+        board[point] += count
+    board[black_out] -= 1
+    for point, count in _distribute(rng, rest_points, black_total - 1).items():
+        board[point] -= count
+
+    if not is_race_board(board):
+        return None
+    if abs(pip_count(board, 1) - pip_count(board, -1)) > max_pip_gap:
+        return None
+    if rng.random() < 0.5:
+        board = mirror_board(board)
+    return board
+
+
 def generate_race_positions(
     count: int,
     *,
@@ -294,6 +386,7 @@ def generate_race_positions(
     max_attempts: int | None = None,
     phases: Sequence[str] = ("race",),
     endgame_share: float = DEFAULT_ENDGAME_SHARE,
+    bearoff_share: float = DEFAULT_BEAROFF_SHARE,
 ) -> list[dict]:
     """``count`` adet benzersiz yaris pozisyonu uretir.
 
@@ -306,6 +399,9 @@ def generate_race_positions(
 
     ``endgame_share`` uretimin ne kadarini :func:`sample_endgame_board`'a
     ayirir (0.0 = yalnizca yayilmis yaris, F8-15 davranisi).
+    ``bearoff_share`` ise :func:`sample_bearoff_board`'a ayirir (F8-18);
+    ikisinin toplami 1'i asamaz. Tek tarafli oyun sonunda ``turn`` evinde
+    olan tarafa sabitlenir, yani faz daima ``bearoff`` olur.
     """
     if count <= 0:
         raise RaceCorpusError("count pozitif olmali: %r" % (count,))
@@ -314,6 +410,13 @@ def generate_race_positions(
         raise RaceCorpusError("phases bos olamaz")
     if not 0.0 <= endgame_share <= 1.0:
         raise RaceCorpusError("endgame_share 0..1 olmali: %r" % (endgame_share,))
+    if not 0.0 <= bearoff_share <= 1.0:
+        raise RaceCorpusError("bearoff_share 0..1 olmali: %r" % (bearoff_share,))
+    if endgame_share + bearoff_share > 1.0:
+        raise RaceCorpusError(
+            "endgame_share + bearoff_share <= 1 olmali: %r"
+            % (endgame_share + bearoff_share,)
+        )
     from er_harness import classify_phase  # noqa: PLC0415
 
     rng = random.Random(seed)
@@ -323,7 +426,13 @@ def generate_race_positions(
     attempts = 0
     while len(out) < count and attempts < limit:
         attempts += 1
-        if endgame_share > 0.0 and rng.random() < endgame_share:
+        draw = rng.random()
+        turn: int | None = None
+        if draw < bearoff_share:
+            board = sample_bearoff_board(rng)
+            if board is not None:
+                turn = bearoff_turn(board)
+        elif draw < bearoff_share + endgame_share:
             board = sample_endgame_board(rng)
         else:
             board = sample_race_board(rng)
@@ -332,7 +441,8 @@ def generate_race_positions(
         key = tuple(board)
         if key in seen:
             continue
-        turn = 1 if rng.random() < 0.5 else -1
+        if turn is None:
+            turn = 1 if rng.random() < 0.5 else -1
         phase = classify_phase(board, turn)
         if phase not in allowed:
             continue
@@ -362,6 +472,7 @@ def check_corpus(corpus: dict, *, min_count: int = 1) -> list[str]:
     positions = corpus.get("positions", [])
     if len(positions) < min_count:
         violations.append("pozisyon: %d < %d" % (len(positions), min_count))
+    allowed_phases = tuple(corpus.get("phases") or ("race",))
     seen: set[tuple] = set()
     for index, position in enumerate(positions):
         board = position["board"]
@@ -390,7 +501,7 @@ def check_corpus(corpus: dict, *, min_count: int = 1) -> list[str]:
             violations.append("%d: whitePips uyusmuyor" % index)
         if position.get("blackPips") != pip_count(board, -1):
             violations.append("%d: blackPips uyusmuyor" % index)
-        if position.get("phase") != "race":
+        if position.get("phase") not in allowed_phases:
             violations.append("%d: faz %r" % (index, position.get("phase")))
     return violations
 
@@ -452,6 +563,8 @@ def build_corpus(
     timeout: int = 60,
     progress: bool = True,
     endgame_share: float = DEFAULT_ENDGAME_SHARE,
+    bearoff_share: float = DEFAULT_BEAROFF_SHARE,
+    phases: Sequence[str] = ("race",),
     workers: int = 1,
 ) -> dict:
     """Yaris korpusunu uretir ve (istege bagli) gnubg ile etiketler.
@@ -461,7 +574,11 @@ def build_corpus(
     sabitlenir).
     """
     positions = generate_race_positions(
-        count, seed=seed, endgame_share=endgame_share
+        count,
+        seed=seed,
+        endgame_share=endgame_share,
+        bearoff_share=bearoff_share,
+        phases=phases,
     )
     corpus = {
         "version": RACE_CORPUS_VERSION,
@@ -469,9 +586,12 @@ def build_corpus(
         "seed": seed,
         "plies": plies if label else 0,
         "pipRange": [MIN_PIPS, MAX_PIPS],
+        "phases": list(phases),
         "endgameShare": float(endgame_share),
         "endgamePipRange": [ENDGAME_MIN_PIPS, ENDGAME_MAX_PIPS],
         "endgameMirrored": True,
+        "bearoffShare": float(bearoff_share),
+        "bearoffMaxPipGap": int(BEAROFF_MAX_PIP_GAP),
         "positions": positions,
     }
     if not label:
@@ -575,6 +695,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="uretimin ne kadari oyun sonu yarisi olsun (0..1)",
     )
     parser.add_argument(
+        "--bearoff-share",
+        type=float,
+        default=DEFAULT_BEAROFF_SHARE,
+        help="uretimin ne kadari tek tarafli oyun sonu olsun (0..1, F8-18)",
+    )
+    parser.add_argument(
+        "--phases",
+        default="race",
+        help="kabul edilen fazlar, virgulle ayrilmis (orn. 'race,bearoff')",
+    )
+    parser.add_argument(
         "--workers",
         type=int,
         default=min(8, os.cpu_count() or 1),
@@ -591,6 +722,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         timeout=args.timeout,
         progress=not args.quiet,
         endgame_share=args.endgame_share,
+        bearoff_share=args.bearoff_share,
+        phases=tuple(p.strip() for p in args.phases.split(",") if p.strip()),
         workers=args.workers,
     )
     violations = check_corpus(corpus, min_count=args.count)

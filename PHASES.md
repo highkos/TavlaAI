@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **91** | ~12 s | ✅ 91/91 |
-| Python | `ml/tests` | **2060** | ~10 dk | ✅ 2060/2060 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2568** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **2071** | ~10 dk | ✅ 2071/2071 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2579** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -6761,3 +6761,157 @@ Testler: `test_race_corpus.py` 24 -> **38 test**. Python paketi
 
 Ayrinti: `ASSUMPTIONS.md` F8-17.1 - F8-17.8, `ARCHITECTURE.md` §73,
 `ml/artifacts/f817_race_recipe.md`, `ml/artifacts/f817_vs_f816.md`.
+
+## 69. F8-18 -- Tek tarafli oyun sonu korpusu
+
+### Sorun
+
+F8-17 (bolum 68) yaris fazindaki oyun sonu pozisyonlarinin **her zaman
+geride olan tarafa** ait oldugunu olctu: 1.188 ornekte 1.163 geride, 22
+onde, 3 berabere. Sebep yapisaldir. `is_bear_off_mode(board, turn)`
+yalnizca tum taslari evinde olan taraf icin dogrudur ve `classify_phase`
+o tarafi `bearoff` fazina atar. Tas toplamis bir pozisyonda taslari
+cikaran taraf zorunlu olarak evindedir; dolayisiyla `race` fazinda kalan
+tek taraf taslari cikarmamis, yani geride olandir. Deger hedefi bu yuzden
+sistematik olarak negatiftir (v2/v3: y ortalamasi -1,22, |y|==2 olan
+1.515 satir).
+
+### Cozum
+
+Tahta, **evinde olan** taraf tas toplamis olacak sekilde uretilir ve
+`turn` o tarafa sabitlenir. O zaman faz `bearoff` olur ve deger hedefi
+pozitife kayar. Yeni uretici `race_corpus.sample_bearoff_board`:
+
+* Beyaz 19..24'te, `white_off` 1..13 (en az bir tas toplamis).
+* Siyah 1..`black_high`'te, `black_high` 7..18, `black_off` 0..13, **ve
+  en az bir tasi 7..`black_high` araliginda**. Yalnizca `black_high`
+  secmek yetmez: `_distribute` tum taslari 1..6'ya koyabilir ve o zaman
+  iki taraf da bear-off modunda olur; o pozisyonlar **saf bearoff** olup
+  F7-105 tam cozucusunun alanidir ve korpusa girmez. Bu sizinti ilk
+  kosuda `test_sample_bearoff_board_mover_is_home` testini dusurdu ve
+  zorunlu `black_out` tasi ile kapatildi.
+* Temas yok (`is_race_board`), pip farki `BEAROFF_MAX_PIP_GAP = 40` ile
+  sinirli, tahta %50 olasilikla aynalanir.
+
+Pip farki siniri F8-17'nin olcumunden gelir: sinirsiz uretimde medyan
+fark 77 cikiyor ve o pozisyonlarda oyun karar verilmis olur (deger
+hedefi +-1'e doyar, "en iyi hamle" etiketi anlamsizlasir). Sinir taramasi
+(2.000 kabul): 20 -> %27,0 kabul; 30 -> %38,3; **40 -> %46,2**; 60 ->
+%63,0; sinirsiz -> %84,3. 40 secildi.
+
+### Korpus
+
+`ml/artifacts/race_corpus_v4.json.gz`, 5.000 pozisyon, tohum 7, gnubg
+2-ply, 8 isci, 0 etiket hatasi.
+
+| Olcum | v3 (F8-17) | **v4 (F8-18)** |
+|---|---|---|
+| faz | race | **bearoff** (5.000/5.000) |
+| y ortalamasi | -1,224 | **+0,477** |
+| y medyani | -- | **+0,906** |
+| y > 0 | -- | **3.776** |
+| y < 0 | -- | 1.224 |
+| `abs(y) == 2` | 1.515 | **0** |
+| hamle yapan onde | %0,02 | **%79,2** (3.961/975/64) |
+| pip farki medyani | +91 | **-16** |
+
+`abs(y) == 2` sayisinin sifira inmesi kritiktir: v3'te satirlarin %30'u
+doymus hedef tasiyordu, yani gradyan bilgi tasimiyordu.
+
+### Egitim
+
+Ayni recete (F8-16/F8-17 ile birebir): `large` 221-512-512-512, 642.567
+parametre, 40.000 adim tavani, batch 64, lr 0,001 kosinus (son oran
+0,1), `valueWeight` 0,5, `distWeight` 0,5, `valFraction` 0,1, patience 5
+x 500, warm-start `capacity30k_rd_sweep/large/seed{N}`. Veri:
+`runs/f815_split/all.npz` (90.027) + `runs/f818/race_v4_train.npz`
+(4.000) = **94.027 pozisyon**, 2.033.730 aday -- F8-17 ile ayni
+pozisyon sayisi, yani eslesmis karsilastirma.
+
+| Tohum | bestValCe | valTop1 | valValueMse | Adim |
+|---|---|---|---|---|
+| 0 | 0,5101 | 0,8095 | 0,01970 | 3.000 (erken) |
+| 1 | 0,5166 | 0,8127 | 0,01944 | 5.000 (erken) |
+| 2 | 0,5039 | 0,8170 | 0,01263 | 4.000 (erken) |
+
+F8-17 karsilastirmasi (seed 0): bestValCe 0,5768 -> **0,5101**, valTop1
+0,7914 -> **0,8095**, valValueMse 0,02212 -> **0,01970**. Uc metrikte de
+iyilesme. Erken durdurma hala 3.000-5.000 adim araliginda
+tetikleniyor, yani asiri ogrenmenin basladigi yer degismedi.
+
+### Olcum
+
+On kayitli kural (F8-18.3) degistirilmedi. Kontrol `f816/long`, tedavi
+`f818/raceall_v4` (94.027 pozisyon, +4.000 tek tarafli oyun sonu), uc
+tohum, 350 vaka, gnubg 2-ply, 10.000 eslesmis bootstrap:
+
+| Faz | Vaka | Kontrol ER | Tedavi ER | Oran | %95 GA | Anlamli |
+|---|---|---|---|---|---|---|
+| **toplam** | 350 | 0,006873 | 0,013133 | 1,9108 | [+0,002774; +0,011095] | evet |
+| contact | 208 | 0,007559 | 0,011841 | 1,5665 | [+0,001181; +0,007311] | evet |
+| bar | 83 | 0,006305 | 0,011703 | 1,8561 | [+0,001606; +0,009406] | evet |
+| race | 59 | 0,005254 | 0,019701 | 3,7495 | [+0,000367; +0,038537] | evet |
+
+Pip penceresi: 30 pip alti 48 vaka 0,004986 -> 0,021847 (4,38x kotu;
+F8-17'de ayni hucre 3,60x idi).
+
+**Karar: `receteye-girmez`.**
+
+### Mekanizma -- F8-17'nin teshisi curudu
+
+F8-17.8 korpusun zararini etiket gurultusune baglamisti (yaris
+satirlarinin politika CE'si 1,98, taban 0,51; %4,3'luk satir grubu
+gradyanin ~%31'i). F8-18 korpusu tam olarak bu teshisi hedefledi ve
+gradyan payi **%3,7'ye** dustu:
+
+| Olcum | F8-17 (v3) | **F8-18 (v4)** |
+|---|---|---|
+| satirlarin gradyan payi | ~%31 | **%3,7** |
+| satir CE / taban CE | 3,9x | **0,86x** |
+| etiketli aday medyani | 10 | 2 |
+| `abs(y) == 2` | 1.515 | 0 |
+
+v4 satirlari taban satirlarindan **daha kolay** ogreniliyor ve gradyanin
+yalnizca %3,7'sini kapliyor; buna ragmen toplam ER 1,91 kat kotulesti.
+Yani etiket gurultusu aciklamasi yanlisti.
+
+### Gercek mekanizma -- taban korpusunda oyun sonu kapsami yok
+
+Dort korpusun tas disarida sayisi ER sonucuyla birebir ortusuyor:
+
+| Korpus | Tas disarida > 0 | Toplam ER | Kontrole oran |
+|---|---|---|---|
+| v1 (saf yaris) | **%0,0** | 0,007822 | 1,14x |
+| v2 (yaris + oyun sonu) | %69,7 | 0,013270 | 1,93x |
+| v3 (ayni, v2) | %70,0 | 0,013270 | 1,93x |
+| v4 (tek tarafli oyun sonu) | **%100,0** | 0,013133 | 1,91x |
+
+Ayirt edici degisken etiket kalitesi ya da deger isareti degil, **tas
+disarida olmasi**. Sebep taban korpusun kapsamidir: 100K taban veri
+kumesinde (`runs/f815_split/all.npz`, 2.017.684 aday satiri)
+`ACTIVE_OFF + OPP_OFF` ozelligi satirlarin **%98,91'inde sifir**, en
+buyuk deger 1,8, sifirdan buyuk satir orani **%1,09**.
+
+Modelin govdesi bu ozellikleri pratikte hic gormemis. 4.000 satir
+(%4,25) ozelligin dagilimini tamamen degistiriyor ve **paylasilan
+govde** bozuluyor; kotulesme bu yuzden yalnizca yarista degil tum
+fazlarda goruluyor (contact 1,57x, bar 1,86x, race 3,75x). v1'in
+zararsiz olmasi da bunu dogruluyor: tas disarida olmadigi icin ozellik
+dagilimi degismiyor.
+
+### Sonuc
+
+Tek tarafli oyun sonu korpusu **uretim recetesine girmez**. Oyun sonu
+verisinin girmesinin iki yolu var ve ikisi de bu deneyin kapsami
+disinda:
+
+1. **Taban korpusu oyun sonu kapsayacak sekilde yeniden uretmek** --
+   100K korpusun kendisinde bearoff fazi bulunmali (F8-19).
+2. **Faz uzmani aglar** (F8-15 yonu) -- oyun sonu satirlari paylasilan
+   govdeye hic girmemeli, ayri bir uzman agda egitilmeli.
+
+Testler: `test_race_corpus.py` 38 -> **49 test**. Python paketi
+2060 -> **2071**. Genel toplam 2568 -> **2579**.
+
+Ayrinti: `ASSUMPTIONS.md` F8-18.1 - F8-18.9, `ARCHITECTURE.md` §74,
+`ml/artifacts/f818_race_recipe.md`.

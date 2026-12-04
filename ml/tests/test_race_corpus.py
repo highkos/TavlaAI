@@ -344,3 +344,136 @@ def test_build_corpus_skips_label_failures(monkeypatch):
     assert "candidates" not in corpus["positions"][0]
     assert "candidates" in corpus["positions"][1]
     assert RC.check_corpus(corpus, min_count=3) == []
+
+
+# ----------------------------------------------------------------------
+# F8-18 -- tek tarafli oyun sonu (hamle yapan taraf evinde)
+# ----------------------------------------------------------------------
+
+
+def _one_sided_bearoff_board() -> list[int]:
+    """Beyaz 21'de (evinde), Siyah 1..12'de (evinde degil)."""
+    board = [0] * 26
+    board[21] = 1
+    board[12] = -3
+    board[9] = -4
+    board[5] = -5
+    board[2] = -3
+    return board
+
+
+def test_bearoff_turn_finds_home_side():
+    board = _one_sided_bearoff_board()
+    assert RC.bearoff_turn(board) == 1
+    assert RC.bearoff_turn(RC.mirror_board(board)) == -1
+
+
+def test_bearoff_turn_raises_without_home_side():
+    with pytest.raises(RC.RaceCorpusError):
+        RC.bearoff_turn(list(refgen.START_BOARD))
+
+
+def test_sample_bearoff_board_mover_is_home():
+    rng = random.Random(211)
+    seen = 0
+    while seen < 300:
+        board = RC.sample_bearoff_board(rng)
+        if board is None:
+            continue
+        seen += 1
+        turn = RC.bearoff_turn(board)
+        assert classify_phase(board, turn) == "bearoff"
+        # Rakip bear-off modunda olmamali: saf bearoff dislanir (F7-105).
+        assert not refgen.is_bear_off_mode(board, -turn)
+        assert RC.is_race_board(board)
+        assert sum(abs(int(c)) for c in board) + RC.borne_off(board, 1) + RC.borne_off(
+            board, -1
+        ) == 30
+
+
+def test_sample_bearoff_board_respects_pip_gap():
+    rng = random.Random(223)
+    seen = 0
+    while seen < 300:
+        board = RC.sample_bearoff_board(rng)
+        if board is None:
+            continue
+        seen += 1
+        gap = abs(RC.pip_count(board, 1) - RC.pip_count(board, -1))
+        assert gap <= RC.BEAROFF_MAX_PIP_GAP
+
+
+def test_sample_bearoff_board_is_colour_symmetric():
+    rng = random.Random(227)
+    white_home = 0
+    seen = 0
+    while seen < 400:
+        board = RC.sample_bearoff_board(rng)
+        if board is None:
+            continue
+        seen += 1
+        if RC.bearoff_turn(board) == 1:
+            white_home += 1
+    assert 0.40 <= white_home / seen <= 0.60
+
+
+def test_generate_bearoff_share_produces_bearoff_phase():
+    positions = RC.generate_race_positions(
+        200, seed=229, bearoff_share=1.0, phases=("bearoff",)
+    )
+    assert {p["phase"] for p in positions} == {"bearoff"}
+    ahead = sum(1 for p in positions if p["whitePips"] != p["blackPips"])
+    assert ahead > 0
+    for position in positions:
+        turn = int(position["turn"])
+        mine = position["whitePips"] if turn == 1 else position["blackPips"]
+        theirs = position["blackPips"] if turn == 1 else position["whitePips"]
+        assert abs(mine - theirs) <= RC.BEAROFF_MAX_PIP_GAP
+
+
+def test_generate_bearoff_share_is_mostly_ahead():
+    positions = RC.generate_race_positions(
+        400, seed=233, bearoff_share=1.0, phases=("bearoff",)
+    )
+    ahead = 0
+    for position in positions:
+        turn = int(position["turn"])
+        mine = position["whitePips"] if turn == 1 else position["blackPips"]
+        theirs = position["blackPips"] if turn == 1 else position["whitePips"]
+        if mine < theirs:
+            ahead += 1
+    assert ahead / len(positions) >= 0.60
+
+
+def test_generate_rejects_bad_bearoff_share():
+    with pytest.raises(RC.RaceCorpusError):
+        RC.generate_race_positions(10, bearoff_share=1.5)
+    with pytest.raises(RC.RaceCorpusError):
+        RC.generate_race_positions(10, endgame_share=0.6, bearoff_share=0.6)
+
+
+def test_check_corpus_accepts_bearoff_phase():
+    corpus = RC.build_corpus(
+        40, seed=239, label=False, bearoff_share=1.0, phases=("bearoff",)
+    )
+    assert corpus["phases"] == ["bearoff"]
+    assert RC.check_corpus(corpus, min_count=40) == []
+
+
+def test_check_corpus_flags_unexpected_phase():
+    corpus = RC.build_corpus(
+        20, seed=241, label=False, bearoff_share=1.0, phases=("bearoff",)
+    )
+    corpus["phases"] = ["race"]
+    violations = RC.check_corpus(corpus, min_count=20)
+    assert any("faz" in v for v in violations)
+
+
+def test_build_corpus_records_bearoff_share():
+    corpus = RC.build_corpus(
+        30, seed=251, label=False, bearoff_share=1.0, phases=("bearoff",)
+    )
+    assert corpus["bearoffShare"] == 1.0
+    assert corpus["bearoffMaxPipGap"] == RC.BEAROFF_MAX_PIP_GAP
+    assert corpus["endgameShare"] == 0.0
+    assert corpus["version"] == RC.RACE_CORPUS_VERSION
