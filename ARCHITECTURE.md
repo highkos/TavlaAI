@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     2134/2134  (3 yavaş/koşullu test atlanır)
+ml/tests                     2137/2137  (3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   120/120
 Backgammon.UI.Tests           91/91
 ```
 
-Toplam **2642**.
+Toplam **2645**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -4834,3 +4834,96 @@ raporlar, eksik esleme reddedilir, `build_report` varsayilan olarak
 kumeler, `render_markdown` birimi yazar. Python paketi 2127 -> **2134**,
 genel toplam 2635 -> **2642**.
 
+
+## 77. Faz yeniden dengeleme vs faz ekleme
+
+§76 faz kapsami korpusunun nasil kuruldugunu ve kume bootstrap'ini
+anlatti. Bu bolum F8-20'nin gosterdigi **yapisal** dersi anlatir:
+faz paylarini hedefe cekmek icin korpusu yeniden dengelemek, kapsam
+kazancini satin almak icin contact/bar kalitesini harcamaktir.
+
+### `keep_all` mekanizmasi
+
+`phase_corpus.plan_reuse(dataset, *, count, shares, seed, keep_all=False)`
+mevcut stoktan ne kadarinin yeniden kullanilacagini belirler.
+
+| Mod | Stok > kota | Stok < kota |
+|---|---|---|
+| `keep_all=False` (varsayilan) | kota kadar alt ornekleme | tamami kullanilir |
+| `keep_all=True` | **tamami kullanilir** | tamami kullanilir |
+
+`keep_all=True` iken kota yalnizca **alt sinir** olur: `new[phase] =
+max(0, kota - len(stok))`. Donen sozluge `"keepAll"` alani eklenir ve
+`plan` alt komutunda `--keep-all` bayragi vardir.
+
+Bu, "kesme" degiskenini tek basina acip kapatmayi saglar: F8-19 ve
+F8-20 ayni taban ve ayni yeni etiketleri kullanir, tek fark bar
+stogunun kesilip kesilmemesidir.
+
+### Neden yeniden dengeleme zararli
+
+Uc korpusun faz paylari ve toplam ER'si:
+
+| Korpus | contact | bar | bearoff | race | Toplam ER |
+|---|---|---|---|---|---|
+| f816 kontrol (dogal) | ~%46 | ~%40 | ~%9 | ~%5 | **0,006873** |
+| f819 (hedef paylar) | %35,16 | %45,24 | %14,16 | %5,44 | 0,008632 |
+| f820 (`keep_all`) | %26,73 | %58,37 | %10,76 | %4,14 | 0,008094 |
+
+Iki gozlem:
+
+1. **Hedef paylara hic ulasilamadi.** `DEFAULT_TARGET_SHARES` contact
+   icin %44,55 istiyor; F8-19 %35,16, F8-20 %26,73 elde etti. Sebep
+   yapisal: 100K taban korpusunda yalnizca 30.300 contact pozisyonu
+   var. Kota 44.563 olsa da stok yetmedigi icin contact **buyutulemez**,
+   yalnizca kucultulebilir. `keep_all` contact'i kesmedi ama bar'i
+   sisirdigi icin contact'in *payi* yine dustu.
+2. **Pay ile ER ters yonde hareket etti.** bar payi %45,24 -> %58,37
+   artarken bar ER'si 0,007811 -> 0,007888 (oran 1,0098) **degismedi**.
+   contact payi %35,16 -> %26,73 dusurken contact ER'si 0,010460 ->
+   0,009412 **iyilesti**. Yani "pay = kalite" varsayimi yanlis.
+
+Sonuc: pay hedefleme, korpusun *bilesimini* degistirir ama istenen
+fazda istenen kazanci uretmez. Kazanci ureten sey **mutlak pozisyon
+sayisi ve cesitliligi**, pay degil.
+
+### Dogru alternatif: ekleme (augmentation)
+
+Kontrol korpusunu oldugu gibi tutup uzerine faz pozisyonlarini eklemek:
+
+```
+taban = runs/f815_split/all.npz          (90.027, dogal dagilim)
+      + bearoff pozisyonlari             (14.156)
+      + race pozisyonlari                ( 5.441)
+      = ~109.600 pozisyon
+```
+
+Bu yaklasimin iki yapisal avantaji var:
+
+1. **Contact/bar paylari degismez** — hicbir sey kesilmedigi icin
+   gozlenen regresyon *tanim geregi* olusamaz.
+2. **Karsilastirma kontrolun tam ust kumesidir** — tek degisken
+   "eklenen faz pozisyonlari" olur; korpus buyuklugu ve pay degisimi
+   ayni anda degismez.
+
+F8-19/F8-20'nin yaptigi sey bunun tersiydi: tabani **degistirip**
+(100K -> faz dengeli) uzerine eklemek. Bu, iki degiskeni ayni anda
+oynatir ve hangi degiskenin hangi etkiyi yaptigini ayirmayi zorlastirir.
+
+### Olcum gucu uyarisi
+
+`reference_corpus_v2.json` test bolunmesi **15 oyun** iceriyor
+(vaka basina ortalama 23,3). `bar` fazinda 83 vaka var ve kume
+bootstrap GA genisligi +-0,0037. Gozlenen farklar (+0,0016) bu
+genisligin yarisindan kucuk. Bu korpusla `bar` hakkinda **karar
+vermek mumkun degil**; F8-19'daki "anlamli" sonuc da bu yuzden
+kirilgan.
+
+Kural: bir fazda karar vermek icin o fazda **>=100 vaka ve >=30 kume**
+gerekir. Referans korpusu F8-21'de >=100 oyuna cikarilmalidir.
+
+### Testler
+
+`test_phase_corpus.py` +3: `keep_all` stogu asla kesmez, tum indeksleri
+korur, stok kisa oldugunda varsayilanla ayni sonucu verir. Python
+paketi 2134 -> **2137**, genel toplam 2642 -> **2645**.

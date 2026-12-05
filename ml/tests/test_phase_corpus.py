@@ -303,6 +303,37 @@ def test_plan_reuse_subsamples_when_stock_exceeds_quota():
         assert plan["reuse"][phase] == plan["quotas"].get(phase, 0)
 
 
+def test_plan_reuse_keep_all_never_cuts_stock():
+    """F8-20: ``keep_all`` stogu kesmez, kota yalnizca alt sinirdir."""
+    positions = PC.generate_phase_positions(300, seed=51)
+    dataset = _synthetic_dataset(positions)
+    plan = PC.plan_reuse(dataset, count=60, seed=19, keep_all=True)
+    assert plan["keepAll"] is True
+    for phase in PC.PHASES:
+        assert plan["reuse"][phase] == plan["available"][phase]
+        assert plan["new"][phase] == max(0, plan["quotas"].get(phase, 0) - plan["available"][phase])
+
+
+def test_plan_reuse_keep_all_keeps_every_index():
+    positions = PC.generate_phase_positions(300, seed=55)
+    dataset = _synthetic_dataset(positions)
+    plan = PC.plan_reuse(dataset, count=60, seed=19, keep_all=True)
+    seen = []
+    for phase in PC.PHASES:
+        seen.extend(plan["reuseIndices"][phase])
+    assert sorted(seen) == list(range(len(dataset)))
+
+
+def test_plan_reuse_keep_all_equals_default_when_stock_is_short():
+    """Stok her fazda kotanin altindaysa iki mod ayni plani vermeli."""
+    positions = PC.generate_phase_positions(120, seed=57)
+    dataset = _synthetic_dataset(positions)
+    plain = PC.plan_reuse(dataset, count=400, seed=19)
+    kept = PC.plan_reuse(dataset, count=400, seed=19, keep_all=True)
+    assert plain["reuse"] == kept["reuse"]
+    assert plain["new"] == kept["new"]
+
+
 def test_generate_missing_positions_matches_plan():
     plan = {
         "new": {"contact": 40, "bar": 0, "bearoff": 20, "race": 10, "closed": 0}

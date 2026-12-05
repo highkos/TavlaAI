@@ -9690,6 +9690,12 @@ Ders: hedef pay dogal oyun dagilimindan turetilirse `bar` kesilir; oysa
 `bar` pozisyonlari yasal hamle sayisi az oldugu icin ogrenme ihtiyaci
 acisindan **daha fazla** ornek ister, daha az degil.
 
+> **DUZELTME (F8-20.3).** Bu nedensel zincir **yanlislandi**. F8-20'de
+> 31.525 `bar` pozisyonu geri verildi ve `bar` ER'si **degismedi**
+> (0,007811 -> 0,007888, oran 1,0098). Yani `bar` regresyonunun nedeni
+> kesme degildi. Yukaridaki "gercek ve nedensel" ifadesi gecersizdir;
+> gozlem gercek, nedensellik degil. Ayrinti: F8-20.3.
+
 **Erken durma confound degil.** `patience=0` erken durmayi kapatir ama
 `best_state` her halukarda geri yuklenir; yani erken durma yalnizca
 hesaplama tasarrufudur. Tohum 0/1 19.500/15.000'de durdu (en iyi adim
@@ -9707,6 +9713,11 @@ gostergesi degildir.
 tamami + 31.526 yeni = **131.556** pozisyon. Boylece "kapsam ekle" ile
 "yeniden dengele" ayrilir. Beklenti: `bearoff`/`race` kazanci korunur,
 `bar` regresyonu kaybolur.
+
+> **SONUC (F8-20).** Korpus 131.523 pozisyon olarak kuruldu ve egitildi.
+> Beklentinin **ilk yarisi dogrulandi** (`bearoff` %65,8 kazanci korundu),
+> **ikinci yarisi yanlislandi** (`bar` regresyonu kaybolmadi). Toplam ER
+> 0,008632 -> 0,008094 (anlamsiz). Ayrinti: F8-20.1 - F8-20.7.
 
 ### F8-19.16 -- Bootstrap birimi: vaka degil oyun
 
@@ -9782,3 +9793,115 @@ degistirildi. Bu normalde bir p-hacking riskidir; burada degildir, cunku:
 `test_race_recipe.py` +4. Python paketi 2127 -> **2134**, genel toplam
 2635 -> **2642**.
 
+
+### F8-20.1 -- F8-20'nin tek degiskeni bar stogunun kesilmemesidir
+
+**Karar.** F8-20 korpusu, F8-19 korpusunun **tam ust kumesidir**.
+`phase_corpus.plan_reuse` cagrisina `keep_all=True` eklendi; kota artik
+alt sinir. F8-19'un yeni etiketleri (`runs/f819/policy_new.npz`, 31.493
+pozisyon) aynen yeniden kullanildi, **sifir yeni etiketleme** yapildi.
+
+**Gerekce.** F8-19'un tek anlamli bulgusu bar regresyonuydu ve nedeni
+"bar kesildi" hipoteziydi. Bu hipotezi test etmenin en temiz yolu,
+yalnizca bar'i geri vermek ve diger her seyi sabit tutmaktir. Ust kume
+iliskisi bunu garanti eder: contact/bearoff/race sayilari bit-bit ayni.
+
+**Sonuc.** Hipotez **yanlislandi** (F8-20.3).
+
+### F8-20.2 -- `keep_all` varsayilani degistirmez
+
+**Karar.** `keep_all` varsayilan `False`'tur; eski davranis korunur.
+`True` iken `reuse[phase] = tum indeksler`, `new[phase] = max(0, kota -
+len(stok))`. Donen sozluge `"keepAll"` alani eklendi.
+
+**Gerekce.** F8-19'un korpusu `keep_all=False` ile uretildi ve
+kayitlidir; varsayilani degistirmek o korpusu yeniden uretilemez
+kilardi. Uc test bunu kilitler: stogu asla kesmez, tum indeksleri
+korur, stok kisa oldugunda varsayilanla ayni sonucu verir.
+
+### F8-20.3 -- Bar hipotezi yanlislandi; F8-19'un nedensel zinciri gecersiz
+
+**Bulgu.** 31.525 bar pozisyonu geri verildiginde bar ER'si
+**degismedi**: 0,007811 -> 0,007888, oran 1,0098, %95 GA
+[-0,004778; +0,002704].
+
+**Karar.** F8-19.15'te yazilan "bar kesildi -> bar ER'si kotulesti"
+zinciri **geri alinir**. Iki olcum ayni yonde cikti ama aralarinda
+nedensel bag yoktu. Bar ER'si faz yeniden dengelemesinin kendisinden
+veya gurultuden kaynaklaniyor.
+
+**Gerekce.** F8-20 vs F8-19 karsilastirmasi bar degiskenini izole eder
+(ust kume iliskisi). Bar'da gozlenen fark +0,000076; bu, olcum
+gurultusunun cok altinda.
+
+**Sonuc.** "Faz X'in pozisyonlarini kesmek faz X'in ER'sini kotulestirir"
+genel iddiasi **desteklenmiyor**. Faz paylari bir kalite kaldiraci
+degildir.
+
+### F8-20.4 -- Faz yeniden dengelemesi baslik metriginde net negatiftir
+
+**Bulgu.** Uc kolun toplam ER'si: kontrol 0,006873, F8-19 0,008632,
+F8-20 0,008094. Kontrol (dogal dagilim) hala en iyi.
+
+**Karar.** Faz dengeli korpuslar **uretim tabani olarak kullanilmaz**.
+Bearoff (%65,8) ve race (%28,8) kazanclari gercek ve korunur, ama
+contact (+%24,5) ve bar (+%25,1) kayiplari baslik metrigini domine eder.
+
+**Gerekce.** Referans korpusu %60 contact / %25 bar / %15 race. Bu
+dagilimda contact ve bar'daki kayip, race'teki kazanci fazlasiyla
+siler. Bu bir olcum tercihi degil, korpusun kendi bilesimidir.
+
+**Sonuc.** Dogru cozum yeniden dengeleme degil **ekleme**dir
+(F8-20.5).
+
+### F8-20.5 -- F8-21: taban korunur, faz pozisyonlari eklenir
+
+**Karar.** F8-21 korpusu `runs/f815_split/all.npz` (90.027, dogal
+dagilim) tabanini **oldugu gibi** korur ve uzerine bearoff (14.156) +
+race (5.441) ekler -> ~109.600 pozisyon.
+
+**Gerekce.** Iki yapisal avantaj: (1) hicbir sey kesilmedigi icin
+contact/bar regresyonu *tanim geregi* olusamaz; (2) karsilastirma
+kontrolun tam ust kumesi oldugu icin tek degisken "eklenen faz
+pozisyonlari" olur. F8-19/F8-20 tabani **degistirip** uzerine ekledi;
+bu iki degiskeni ayni anda oynatti.
+
+**Sonuc.** F8-21'in yanilma kosulu tektir: eklenen faz pozisyonlari
+bearoff/race kazancini uretmezse kapsam yaklasimi reddedilir.
+
+### F8-20.6 -- Olcum gucu: 15 kume karar vermek icin yetersiz
+
+**Bulgu.** `reference_corpus_v2.json` test bolunmesi 15 oyun iceriyor.
+`bar` fazinda 83 vaka, kume bootstrap GA genisligi +-0,0037; gozlenen
+farklar +0,0016.
+
+**Karar.** Bir faz hakkinda karar vermek icin o fazda **>=100 vaka ve
+>=30 kume** gerekir. Referans korpusu F8-21'de >=100 oyuna cikarilir.
+
+**Gerekce.** F8-19'da bar "anlamli" cikmisti, F8-20'de ayni buyuklukte
+fark "anlamsiz" cikti. Iki sonucun farki yalnizca tohum degerlerinden
+gelen kume ici varyans. Bu, 15 kumeyle karar vermenin kirilganligini
+gosterir.
+
+**Sonuc.** F8-19 ve F8-20'nin faz duzeyi kararlari **gecici** kabul
+edilir; referans korpusu buyutuldugunde yeniden test edilir.
+
+### F8-20.7 -- Erken durdurma korpuslar arasi karsilastirilamaz
+
+**Bulgu.** Ayni `patience=5` / `eval-every=500` ayari F8-19'da
+19.500 / 15.000 / 40.000 adim, F8-20'de 21.500 / 40.000 / **10.000**
+adim uretti. F8-20 tohum 2 yalnizca 10.000 adim egitildi (bestStep
+7.500) ve en kotu ER'ye (0,008840) sahip.
+
+**Karar.** `bestValCe` ve `stepsRun` korpuslar arasi
+**karsilastirilmaz**. Tohum basina egitim uzunlugu bir recete
+artefaktidir, korpus kalitesinin olcusu degildir.
+
+**Gerekce.** `bestValCe` her korpusun kendi dogrulama kumesinde
+olculur; farkli dagilimlar farkli olcekler uretir. F8-19'da tohum 2
+en iyi `bestValCe`'ye (0,11840) ve en kotu contact ER'sine sahipti;
+F8-20'de tohum 1 en iyi `bestValCe`'ye (0,10864) ve en iyi ER'ye
+(0,006474) sahip. Iliski tutarli degil.
+
+**Sonuc.** Gelecekte erken durdurma `patience`'i korpus buyuklugune
+gore olceklendirilmeli veya sabit adim sayisi kullanilmalidir.

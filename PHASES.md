@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **91** | ~12 s | ✅ 91/91 |
-| Python | `ml/tests` | **2134** | ~10 dk | ✅ 2134/2134 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2642** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **2137** | ~10 dk | ✅ 2137/2137 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2645** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -7294,6 +7294,10 @@ payı dogal dagilimdan turetmek `bar`'i oldugu gibi kesmek demektir.
 
 Ancak `bar` regresyonu **kabul edilemez**; F8-20 bunu duzeltmelidir.
 
+> **DUZELTME (F8-20).** Bu cumlenin dayandigi nedensel zincir
+> yanlislandi: bar pozisyonlari geri verildiginde bar ER'si degismedi.
+> Ayrinti: §72 ve `ASSUMPTIONS.md` F8-20.3.
+
 ### Sonraki adim: F8-20
 
 F8-19 korpusu `bar`'i kesmeden yeniden kur: **100K tabanin tamami
@@ -7303,3 +7307,174 @@ ile "yeniden dengele" birbirinden ayrilir. Beklenti: `bearoff` ve
 
 Ayrinti: `ASSUMPTIONS.md` F8-19.15 - F8-19.16, `ARCHITECTURE.md` §76.
 
+
+## 72. F8-20 sonucu — bar'i geri ver, kapsam kazancini koru
+
+F8-19'un tek degiskeni korpustu: `bar` fazi 67.486 -> 35.961 kesildi ve
+`bar` ER'si +%23,9 kotulesti (tek anlamli bulgu). F8-20 ayni receteyi
+koruyup yalnizca `bar`'i geri verir. Amac: "kapsam ekle" ile "yeniden
+dengele"yi birbirinden ayirmak.
+
+### Kurulum
+
+| Alan | Deger |
+|---|---|
+| Korpus | `runs/f820/policy_additive.npz` — 131.523 pozisyon, 3.028.414 aday |
+| Yeni etiketleme | **yok** — F8-19'un `runs/f819/policy_new.npz`'si (31.493) aynen kullanildi |
+| Profil | `large`, 221-512-512-512, 642.567 parametre |
+| Recete | F8-19.12 ile birebir (batch 64, lr 0.001 cosine, value/dist 0.5/0.5, T 0.1, wd 1e-4, patience 5, eval-every 500, 40.000 adim) |
+| Warm start | `runs/capacity30k_rd_sweep/large/seed0/checkpoint.pt` |
+| Bolunme | 118.371 egitim / 13.152 dogrulama |
+| Tohumlar | 0, 1, 2 |
+
+### Korpus bilesimi
+
+`keep_all` modu (`phase_corpus.plan_reuse(..., keep_all=True)`) kota
+asildiginda stogu **kesmez**; kota yalnizca alt sinir olur.
+
+| Faz | F8-19 `policy_phase_balanced` | F8-20 `policy_additive` |
+|---|---|---|
+| contact | 35.161 (%35,16) | 35.161 (%26,73) |
+| bar | 45.239 (%45,24) | **76.764 (%58,37)** |
+| bearoff | 14.156 (%14,16) | 14.156 (%10,76) |
+| race | 5.441 (%5,44) | 5.441 (%4,14) |
+| closed | 0 | 1 |
+| **toplam** | **99.997** | **131.523** |
+| aday | 2.245.072 | 3.028.414 |
+
+F8-20, F8-19'un **tam ust kumesidir**: contact/bearoff/race sayilari
+bit-bit ayni, yalnizca kesilen 31.525 `bar` pozisyonu geri gelmistir.
+Yani F8-20 vs F8-19 karsilastirmasi `bar` degiskenini izole eder.
+
+### Egitim
+
+| Tohum | stepsRun | stoppedEarly | bestStep | bestValCe | valTop1 | valValueMse |
+|---|---|---|---|---|---|---|
+| 0 | 21.500 | evet | 19.000 | 0,11262 | 0,8276 | 0,01180 |
+| 1 | 40.000 | hayir | 39.500 | 0,10864 | 0,8438 | 0,01133 |
+| 2 | **10.000** | evet | 7.500 | 0,12458 | 0,8148 | 0,01025 |
+
+**Recete uyarisi.** Ayni `patience=5` / `eval-every=500` ayari F8-19'da
+19.500 / 15.000 / 40.000 adim, F8-20'de 21.500 / 40.000 / **10.000**
+adim uretti. Toplam kosu uzunlugu benzer (74.500 vs 71.500) ama tohum
+basina dagilim cok farkli. `bestValCe` farkli dogrulama kumelerinde
+olculdugu icin korpuslar arasi **karsilastirilamaz** (F8-19.15'te de
+ayni uyari var). Tohum 2'nin 10.000 adimda durmasi onun ER'sini
+(0,008840) yapay olarak kotulestirir; bu bir recete artefaktidir.
+
+### ER sonuclari (350 referans vaka, gnubg 2-ply)
+
+| Kol | Toplam ER | contact (208) | bar (83) | race (59) |
+|---|---|---|---|---|
+| f816 ctl s0 | 0,006994 | 0,006933 | 0,007373 | 0,006678 |
+| f816 ctl s1 | 0,006874 | 0,007774 | 0,004542 | 0,006983 |
+| f816 ctl s2 | 0,006751 | 0,007971 | 0,007000 | 0,002102 |
+| **ctl ortalama** | **0,006873** | **0,007559** | **0,006305** | **0,005254** |
+| f819 s0 | 0,007309 | 0,008356 | 0,007880 | 0,002814 |
+| f819 s1 | 0,009903 | 0,012139 | 0,009000 | 0,003288 |
+| f819 s2 | 0,008686 | 0,010885 | 0,006554 | 0,003932 |
+| **f819 ortalama** | **0,008632** | **0,010460** | **0,007811** | **0,003345** |
+| f820 s0 | 0,008969 | 0,010332 | 0,009470 | 0,003458 |
+| f820 s1 | 0,006474 | 0,007942 | 0,006241 | 0,001627 |
+| f820 s2 | 0,008840 | 0,009962 | 0,007952 | 0,006136 |
+| **f820 ortalama** | **0,008094** | **0,009412** | **0,007888** | **0,003740** |
+
+### Rapor 1 — urun sorusu: F8-20 vs kontrol
+
+`artifacts/f820_race_recipe.{json,md}`, kume bootstrap (15 oyun).
+
+| Faz | Vaka | Kontrol ER | F8-20 ER | Oran | Fark | %95 GA | Anlamli |
+|---|---|---|---|---|---|---|---|
+| **toplam** | 350 | 0,006873 | 0,008094 | 1,1776 | +0,001221 | [-0,000565; +0,002819] | hayir |
+| contact | 208 | 0,007559 | 0,009412 | 1,2451 | +0,001853 | [-0,000156; +0,004512] | hayir |
+| bar | 83 | 0,006305 | 0,007888 | 1,2510 | +0,001582 | [-0,000705; +0,004565] | hayir |
+| race | 59 | 0,005254 | 0,003740 | 0,7118 | -0,001514 | [-0,004362; +0,002113] | hayir |
+
+Karar: **receteye-girer** (toplam ER anlamli kotulesmedi, yaris %28,8
+iyilesti). F8-19 ile ayni karar.
+
+### Rapor 2 — mekanizma sorusu: F8-20 vs F8-19
+
+`artifacts/f820_vs_f819_race_recipe.{json,md}`, kume bootstrap (15 oyun).
+
+| Faz | Vaka | F8-19 ER | F8-20 ER | Oran | Fark | %95 GA | Anlamli |
+|---|---|---|---|---|---|---|---|
+| **toplam** | 350 | 0,008632 | 0,008094 | 0,9377 | -0,000538 | [-0,003267; +0,001082] | hayir |
+| contact | 208 | 0,010460 | 0,009412 | 0,8998 | -0,001048 | [-0,004482; +0,001115] | hayir |
+| bar | 83 | 0,007811 | 0,007888 | **1,0098** | +0,000076 | [-0,004778; +0,002704] | hayir |
+| race | 59 | 0,003345 | 0,003740 | 1,1182 | +0,000395 | [-0,000917; +0,002230] | hayir |
+
+### Ana bulgu — bar hipotezi **yanlislandi**
+
+F8-19'un bar regresyonunun nedeni "bar pozisyonlarini kesmek" **degildi**.
+31.525 bar pozisyonu geri verildiginde bar ER'si **hic degismedi**
+(0,007811 -> 0,007888, oran 1,0098, GA sifiri genis bicimde iceriyor).
+
+Yani F8-19'da kurulan nedensel zincir ("bar kesildi -> bar ER'si kotulesti")
+**yanlisti**. Iki olcum ayni yonde cikti ama nedensel baglanti yoktu;
+bar ER'si faz yeniden dengelemesinin *kendisinden* (contact payinin
+dogal %46'dan %27'ye dusmesi) veya gurultuden kaynaklaniyor.
+
+Bar olcumunun gucu de dusuk: 83 vaka, az sayida oyun; GA genisligi
++-0,0037, gozlenen fark +0,0016. Bu buyuklukte bir farki bu korpusla
+**karara baglamak mumkun degil**.
+
+### Bearoff teshisi (80 vaka, 2-ply)
+
+| Kol | ER |
+|---|---|
+| f816-s0 | 0,005413 |
+| f816-s1 | 0,006725 |
+| f816-s2 | 0,002113 |
+| **f816 ortalama** | **0,004750** |
+| f820-s0 | 0,001900 |
+| f820-s1 | 0,001263 |
+| f820-s2 | 0,001712 |
+| **f820 ortalama** | **0,001625** |
+
+Oran **0,3421 = %65,8 iyilesme**. F8-19'da %66,8 idi. Yani bearoff
+kazanci **korunmustur**; en kotu F8-20 tohumu (0,001900) en iyi kontrol
+tohumunu (0,002113) yener.
+
+### Yanilma kosullari
+
+| Kosul | Beklenti | Sonuc |
+|---|---|---|
+| 1. Toplam ER anlamli kotulesir | kapasite sorunu | **tetiklenmedi** |
+| 2. `bar` anlamli kotulesir | "kaynak degismedi" yanlis | **tetiklenmedi** (F8-19'da tetiklenmisti) |
+| 3. `bar` duzelir | kesme nedendi | **tetiklenmedi — hipotez yanlis** |
+| 4. `bearoff` ve `race` hic iyilesmez | kapsam yaklasimi ise yaramaz | **tetiklenmedi** |
+
+Kosul 3'un tetiklenmemesi F8-20'nin tek amacini bosa cikardi. Kosul 4'un
+tetiklenmemesi ise F8-15.15'in "faz uzmanlasmasi bir veri kapsami
+sorusudur" iddiasini **desteklemeye devam ediyor**.
+
+### Karar
+
+1. **F8-20 korpusu F8-19'a tercih edilir** ama fark anlamli degil:
+   toplam -%6,2, contact -%10,0, race +%11,8, bar +%1,0. Daha buyuk
+   korpus, daha iyi baslik metrigi.
+2. **Faz yeniden dengelemesi baslik metriginde net negatiftir.**
+   Kontrol (dogal dagilim) hala en iyi toplam ER'ye sahip (0,006873).
+   F8-19/F8-20 `bearoff` ve `race`'te buyuk kazanc saglarken `contact`
+   ve `bar`'da kaybediyor; referans korpusu %60 contact / %25 bar
+   oldugu icin baslik metrigi kontrolu kayiriyor.
+3. **Dogru cozum yeniden dengeleme degil, ekleme.** Kontrol korpusunu
+   (dogal dagilim, 90.027) oldugu gibi tutup uzerine `bearoff`/`race`
+   pozisyonlarini **eklemek** gerekir. Boylece contact/bar paylari
+   dogal kalir, kapsam kazanci korunur ve karsilastirma kontrolun tam
+   ust kumesi oldugu icin temiz olur.
+
+### Sonraki adim: F8-21
+
+`runs/f815_split/all.npz` (90.027, dogal dagilim) **taban** olarak
+korunur; uzerine `bearoff` (14.156) ve `race` (5.441) pozisyonlari
+eklenir -> ~109.600 pozisyon, contact/bar paylari degismez. Beklenti:
+`bearoff` ve `race` kazanci korunur, `contact`/`bar` regresyonu
+**tanim geregi** olusamaz.
+
+Ikinci onkosul: referans korpusunun test bolunmesi yalnizca **15 oyun**
+iceriyor. Bu, `bar` gibi 83 vakalik fazlarda karar vermek icin cok az.
+F8-21 ile birlikte referans korpusu **>=100 oyuna** cikarilmalidir.
+
+Ayrinti: `ASSUMPTIONS.md` F8-20.1 - F8-20.6, `ARCHITECTURE.md` §77.

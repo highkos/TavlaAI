@@ -501,6 +501,7 @@ def plan_reuse(
     count: int,
     shares: dict[str, float] | None = None,
     seed: int = DEFAULT_SEED,
+    keep_all: bool = False,
 ) -> dict[str, Any]:
     """Mevcut etiketlerden hangi pozisyonlarin **yeniden kullanilacagini** secer.
 
@@ -508,6 +509,14 @@ def plan_reuse(
     dogru kaynaktan geliyor; onlari yeniden etiketlemek 9,5 saatlik
     isin %70'ini bosa harcamak olur. Yalnizca **eksik** fazlar icin yeni
     pozisyon uretilir.
+
+    ``keep_all=True`` (F8-20): mevcut stogun **tamami** korunur ve hedef
+    kota yalnizca **alt sinir** olarak kullanilir. F8-19'da ``bar`` kotasi
+    stogun altinda kaldigi icin 67.486 -> 35.961 kesilmisti. F8-20 bu modla
+    kesmeyi kaldirdi ve ``bar`` ER'sinin **degismedigini** gosterdi; yani
+    kesme bar regresyonunun nedeni degildi (``PHASES.md`` §72,
+    ``ASSUMPTIONS.md`` F8-20.3). Bu mod "kapsam ekle" ile "yeniden
+    dengele" islemlerini birbirinden ayirir.
 
     Donus: ``{"quotas", "available", "reuse", "new", "reuseIndices"}``.
     ``reuseIndices`` faz basina **sirali** indeks listesidir; ``new`` ise
@@ -525,11 +534,14 @@ def plan_reuse(
         indices = [i for i, value in enumerate(phases) if value == phase]
         available[phase] = len(indices)
         want = target.get(phase, 0)
-        if want <= 0:
+        if want <= 0 and not keep_all:
             reuse[phase] = []
             new[phase] = 0
             continue
-        if len(indices) <= want:
+        if keep_all:
+            reuse[phase] = indices
+            new[phase] = max(0, want - len(indices))
+        elif len(indices) <= want:
             reuse[phase] = indices
             new[phase] = want - len(indices)
         else:
@@ -539,6 +551,7 @@ def plan_reuse(
     return {
         "count": int(count),
         "seed": int(seed),
+        "keepAll": bool(keep_all),
         "targetShares": normalize_shares(shares or DEFAULT_TARGET_SHARES),
         "quotas": target,
         "available": available,
@@ -670,6 +683,11 @@ def build_parser() -> argparse.ArgumentParser:
     pl.add_argument("--data", type=Path, required=True, help="mevcut politika npz")
     pl.add_argument("--count", type=int, default=DEFAULT_COUNT)
     pl.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    pl.add_argument(
+        "--keep-all",
+        action="store_true",
+        help="mevcut stogun tamamini koru; kota yalnizca alt sinir olsun (F8-20)",
+    )
     pl.add_argument("--out", type=Path, required=True, help="plan.json")
     pl.add_argument(
         "--positions-out",
@@ -739,7 +757,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         import gnubg_distill  # noqa: PLC0415
 
         dataset = gnubg_distill.load_policy_dataset(args.data)
-        plan = plan_reuse(dataset, count=args.count, seed=args.seed)
+        plan = plan_reuse(
+            dataset, count=args.count, seed=args.seed, keep_all=args.keep_all
+        )
         positions = generate_missing_positions(
             plan,
             seed=args.seed,
