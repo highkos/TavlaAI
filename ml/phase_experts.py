@@ -54,6 +54,11 @@ OFF_SCALE = phase_split.OFF_SCALE
 #: Toplu hesapta tek seferde islenen aday sayisi (bellek tavani).
 DEFAULT_CHUNK = 200_000
 
+#: Erken durma istenen adimlarin bu oranindan once tetiklenirse uyari verilir.
+#: F8-21: F8-17/18/19/20 kosularinin bir bolumu sessizce yarida kesildi ve
+#: verdiktler yakinsamamis modeller uzerinden verildi.
+EARLY_STOP_WARN_RATIO = 0.5
+
 
 class PhaseExpertError(ValueError):
     """Faz uzmani girdisi gecersiz."""
@@ -565,6 +570,17 @@ def train_expert(
             "datasetStats": dataset.stats(),
         }
     )
+    if report.get("stoppedEarly") and report.get("earlyStopRatio", 1.0) < EARLY_STOP_WARN_RATIO:
+        print(
+            "UYARI: erken durma %d/%d adimda tetiklendi (%.0f%%). Bu kosu "
+            "yakinsamamis olabilir; sabit adim icin --patience 0 kullanin."
+            % (
+                report["stepsRun"],
+                steps,
+                100.0 * report["earlyStopRatio"],
+            ),
+            file=sys.stderr,
+        )
     return model, report
 
 

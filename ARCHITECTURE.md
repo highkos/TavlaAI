@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     2137/2137  (3 yavaş/koşullu test atlanır)
+ml/tests                     2144/2145  (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   120/120
 Backgammon.UI.Tests           91/91
 ```
 
-Toplam **2645**.
+Toplam **2653**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -4927,3 +4927,222 @@ gerekir. Referans korpusu F8-21'de >=100 oyuna cikarilmalidir.
 `test_phase_corpus.py` +3: `keep_all` stogu asla kesmez, tum indeksleri
 korur, stok kisa oldugunda varsayilanla ayni sonucu verir. Python
 paketi 2134 -> **2137**, genel toplam 2642 -> **2645**.
+## 78. Erken durdurma artefakti ve sabit adim protokolu
+
+§77 "hangi korpus" sorusunu tartisti. Bu bolum ondan daha temel bir
+sorunu anlatir: F8-17 / F8-18 / F8-19 / F8-20'nin dort ardisik
+"regresyon" hukmu, korpusun degil **erken durdurmanin** urunuydu.
+
+### Belirti
+
+Dokuz modelin (kontrol + F8-19 + F8-20) kosu uzunlugu ile ER'si
+arasindaki korelasyon:
+
+```
+corr(stepsRun, ER) = -0.7050        (n = 9)
+```
+
+Yani **daha uzun egitilen model daha iyi ER veriyor**. Bu, korpus
+degiskeninin etkisini tamamen maskeleyecek gucte bir karisikliktir.
+
+| Kol | Tohum | stepsRun | bestStep | stoppedEarly | bestValCe | ER |
+|---|---|---|---|---|---|---|
+| kontrol | 0 | 40.000 | 37.000 | hayir | 0,08735 | 0,006994 |
+| kontrol | 1 | 40.000 | 39.000 | hayir | 0,08803 | 0,006874 |
+| kontrol | 2 | 40.000 | 38.000 | hayir | 0,08828 | 0,006751 |
+| F8-19 | 0 | 19.500 | 17.000 | **evet** | 0,13101 | 0,007309 |
+| F8-19 | 1 | 15.000 | 12.500 | **evet** | 0,12885 | 0,009903 |
+| F8-19 | 2 | 40.000 | 40.000 | hayir | 0,11840 | 0,008686 |
+| F8-20 | 0 | 21.500 | 19.000 | **evet** | 0,11262 | 0,008969 |
+| F8-20 | 1 | 40.000 | 39.500 | hayir | 0,10864 | 0,006474 |
+| F8-20 | 2 | 10.000 | 7.500 | **evet** | 0,12458 | 0,008840 |
+
+Varyasyon katsayisi (CV) dagilimin ne kadar bozuk oldugunu gosterir:
+
+| Kol | CV (toplam ER) |
+|---|---|
+| kontrol | **%1,8** |
+| F8-19 | %15,0 |
+| F8-20 | %17,4 |
+
+Kontrolun uc tohumu neredeyse ayni (0,006751 - 0,006994). Tedavi
+kollarinda ayni tohumlar arasinda %15-17 sapma var. Bu sapma korpustan
+degil, **her tohumun farkli adimda durmasindan** geliyor.
+
+### Kok neden
+
+`gnubg_distill.py` egitim dongusu:
+
+```python
+if metrics["ce"] < best_val - 1e-6:
+    best_val = metrics["ce"]; best_step = step; stale = 0
+    best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
+else:
+    stale += 1
+    if patience > 0 and stale >= patience:
+        stopped_early = True
+        break
+```
+
+`patience=5` + `eval-every=500` = **2.500 adim** sabir penceresi.
+Dogrulama CE'si 2.500 adim boyunca 1e-6'dan fazla iyilesmezse kosu
+kesiliyor. 40.000 adimlik cosine programinda ogrenme orani hala
+yuksekken (adim 10.000'de LR ~%75) bu pencere kolayca doluyor.
+
+Sorun `best_state`'in geri yuklenmesi degil — o dogru calisiyor.
+Sorun, **kosunun erken bitmesi**: model LR programinin sonuna
+(ve dolayisiyla en iyi oldugu bolgeye) hic ulasmiyor.
+
+### Cozum: `--patience 0`
+
+`patience=0` iken `if patience > 0` kosulu hic saglanmaz; dongu
+`steps` kadar doner. `best_state` yine izlenir ve en iyi dogrulama
+CE'sine sahip agirliklar geri yuklenir, yani **erken durdurmanin
+faydali kismi korunur**, zararli kismi (erken cikis) kaldirilir.
+
+F8-21 bu protokolle kosturuldu. Dogrudan kanit:
+
+| Kosu | stepsRun | bestValCe |
+|---|---|---|
+| F8-20 tohum 0 | 21.500 (erken) | 0,11262 |
+| **F8-21 tohum 0** | **40.000 (sabit)** | **0,10786** |
+
+Ayni korpus, ayni tohum, ayni recete — tek fark sabit adim. Dogrulama
+CE'si 0,11262 -> 0,10786 (**%4,2 iyilesme**). Erken durdurma modeli
+sistematik olarak **eksik egitiyordu**.
+
+Uc tohumun tamami sabit adimla kosturuldugunda ER etkisi de olculdu
+(v3 korpusu, kume bootstrap, 36 oyun):
+
+| Faz | Vaka | F8-20 ER | F8-21 ER | Oran | %95 GA | Anlamli |
+|---|---|---|---|---|---|---|
+| toplam | 350 | 0,007527 | 0,006351 | **0,8439** | [-0,002266; -0,000289] | **evet** |
+| contact | 209 | 0,008845 | 0,007319 | **0,8274** | [-0,002791; -0,000472] | **evet** |
+| bar | 87 | 0,006632 | 0,006360 | 0,9590 | [-0,003074; +0,001707] | hayir |
+| race | 54 | 0,003864 | 0,002593 | 0,6709 | [-0,005203; +0,000842] | hayir |
+
+**Sabit adim tek basina toplam ER'yi %15,6 anlamli bicimde
+iyilestiriyor.** F8-20 kontrolden %7,2 kotuydu; F8-21 kontrolden %9,5
+iyi. Isaret dondu — yani F8-19/F8-20'nin "faz ekleme baslik metrigini
+kotulestiriyor" sonucu korpusun ozelligi degil, **recete
+artefaktiydi**.
+
+Tohum 1 her iki kosuda da 40.000 adim kosmustu ve **bit-bit ayni**
+sonucu verdi (`bestValCe` 0,10864; toplam ER 0,006911). Bu, egitimin
+deterministik oldugunu ve karsilastirmanin tek degiskenli oldugunu
+kanitlar.
+
+### Gorunurluk: `earlyStopRatio`
+
+Sessiz kirpilma dort hukmu bozdugu icin artik raporlanip uyariliyor.
+
+`gnubg_distill.py` rapor sozlugune eklendi:
+
+```python
+"earlyStopRatio": (len(history) / steps) if steps else 0.0,
+```
+
+`phase_experts.py` esigi ve uyarisi:
+
+```python
+EARLY_STOP_WARN_RATIO = 0.5
+...
+if report.get("stoppedEarly") and report.get("earlyStopRatio", 1.0) < EARLY_STOP_WARN_RATIO:
+    print(f"UYARI: {name} erken durdu ...", file=sys.stderr)
+```
+
+Kural: `earlyStopRatio < 0.5` olan bir kosunun metrigi **rapor
+edilemez**; once sabit adimla yeniden kosulmalidir.
+
+### Ikinci karisiklik: F8-17 / F8-18 kayb fonksiyonu
+
+F8-17 ve F8-18 yalnizca erken durmadi, **kayb fonksiyonunu da
+degistirdi**. `train_report.json` yapilandirmalari:
+
+| Alan | Kontrol `f815_long` | F8-17 `raceall_v2` | F8-18 `raceall_v4` |
+|---|---|---|---|
+| `policyTemperature` | **0,1** | **0,0** | **0,0** |
+| `weightDecay` | **0,0001** | **0,0** | **0,0** |
+| `warmStart` | var | var | **yok** |
+| `stepsRun` | 40.000 | **5.500** | **5.500** |
+| `bestValCe` | 0,0874 | 0,5768 | 0,5101 |
+
+`policy_temperature > 0` iken kayb listeye dayali
+`KL(softmax(equity/T) || softmax(logits))`; `= 0` iken sert top-1
+capraz entropi. Yani 0,577 vs 0,087 karsilastirmasi **iki farkli kayb
+fonksiyonu arasinda** yapilmis ve anlamsizdir.
+
+Sonuc: **F8-17 ve F8-18 hukümleri gecersizdir.** Bu iki deney
+"yaris sonu korpusu" ve "tek tarafli bearoff korpusu" hipotezlerini
+**reddetmedi**; **karara baglamadi**. Bu korpuslar hala denenmemis
+sayilir. F8-21 korpusu ikisini de icerdigi icin ayri bir kosu
+zorunlu degil, ama belgelerde "reddedildi" diye yazilmamalidir.
+
+### Ucuncu duzeltme: `shuffle_pool` kaynak onceligini bozuyordu
+
+Referans korpusu buyutulurken havuz karistirildi. Ilk uygulama tum
+havuzu karistiriyordu ve kaynak karisimini bozdu:
+
+| Kaynak | Karistirmadan once | Tum havuz karisik | Grup icinde karisik |
+|---|---|---|---|
+| gnubg2 | 664 | **304** | 674 |
+| self | 286 | **646** | 276 |
+| random | 50 | 50 | 50 |
+
+Sebep: havuzda 40 `self` oyunu, 10 `gnubg2` oyunu var. Tum havuz
+karistirilinca `_select_headline` (kotalari **kayit sirasina** gore
+doldurur) once gelen `self` kayitlarini seciyor.
+
+Duzeltme: `shuffle_pool` **kaynak grubu icinde** karistirir, gruplarin
+sirasini `SOURCES` sirasinda tutar. Boylece gnubg2 onceligi korunur
+ama yeni oyunlar baslik kumesine girebilir.
+
+### Olcum gucu: referans korpusu v3
+
+§77'deki ">=30 kume" kurali v2'de saglanmiyordu. v3 korpusu:
+
+| Metrik | v2 | v3 |
+|---|---|---|
+| vaka | 1.000 | 1.000 |
+| oyun (toplam) | 43 | **144** |
+| test vakasi | 350 | 350 |
+| test oyunu | 15 | **36** |
+| test contact kumesi | 8 | **36** |
+| test bar kumesi | **3** | **33** |
+| test race kumesi | 15 | **30** |
+| kaynak | gnubg2 664 / self 286 / random 50 | gnubg2 950 / random 50 |
+| ozet | `e0466b9e...` | `0f0bde08...` |
+
+Uc faz da artik >=30 kume kosulunu sagliyor. Kontrol kolu v3 uzerinde
+yeniden olculdu:
+
+| Kol | Toplam ER | contact | bar | race |
+|---|---|---|---|---|
+| v3 kontrol (3 tohum) | 0,007021 | 0,008785 | 0,006004 | 0,001833 |
+| F8-20 (3 tohum) | 0,007527 | 0,008845 | 0,006632 | 0,003864 |
+| F8-21 (3 tohum) | **0,006351** | **0,007319** | 0,006360 | 0,002593 |
+
+**Olcum gucunun neden onemli oldugu somut olarak goruldu.** Ayni
+kontrol modeli, ayni `race` fazinda:
+
+| Korpus | Kontrol race ER | Kume |
+|---|---|---|
+| v2 | 0,005254 | 15 |
+| v3 | **0,001833** | **30** |
+
+2,87 kat fark. v2'nin 15 oyunluk yaris kumesi birkac zor vakaya
+dayaniyordu; bu yuzden F8-16 / F8-19 / F8-20 "yaris fazi %28,8
+iyilesiyor" gordu. v3'te ayni kol yaris fazinda **%41,4 kotu** cikiyor
+(anlamsiz). Yani **yaris kazanci kanitlanmamis**; v2 uzerinde uretilen
+`receteye-girer` hukmu geri cekilmistir.
+
+Ders: bir faz hakkinda karar vermek icin o fazda >=30 kume sart. Daha
+az kumeyle alinan "anlamli" sonuc, korpus degistiginde isaret
+degistirebilir.
+
+### Testler
+
+`test_phase_experts.py` +3: `earlyStopRatio` raporlaniyor mu, esik
+altinda uyari veriyor mu, esik ustunde sessiz kaliyor mu.
+`test_corpus2.py` +1: `shuffle_pool` gnubg2 onceligini koruyor mu.
+Python paketi 2137 -> **2145**, genel toplam 2645 -> **2653**.

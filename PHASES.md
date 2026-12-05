@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **91** | ~12 s | ✅ 91/91 |
-| Python | `ml/tests` | **2137** | ~10 dk | ✅ 2137/2137 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2645** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **2145** | ~32 dk | ✅ 2144/2145 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2653** | | **✅ 1 bilinen hata** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -7478,3 +7478,229 @@ iceriyor. Bu, `bar` gibi 83 vakalik fazlarda karar vermek icin cok az.
 F8-21 ile birlikte referans korpusu **>=100 oyuna** cikarilmalidir.
 
 Ayrinti: `ASSUMPTIONS.md` F8-20.1 - F8-20.6, `ARCHITECTURE.md` §77.
+## 73. F8-21 sonucu — sabit adim, buyutulmus referans korpusu
+
+F8-17 / F8-18 / F8-19 / F8-20'nin dort ardisik "regresyon" hukmu
+korpusun degil **erken durdurmanin** urunuydu. F8-21 iki seyi duzeltir:
+egitimi sabit 40.000 adima cikarir (`--patience 0`) ve referans
+korpusunu 43 oyundan 144 oyuna buyutur.
+
+### Kurulum
+
+| Alan | Deger |
+|---|---|
+| Korpus | `runs/f820/policy_additive.npz` — 131.523 pozisyon (F8-20 ile **ayni**) |
+| Yeni etiketleme | **yok** |
+| Profil | `large`, 221-512-512-512, 642.567 parametre |
+| Recete | F8-19.12 ile birebir, **tek fark `--patience 0`** |
+| Bolunme | 106.534 egitim / 11.837 dogrulama |
+| Tohumlar | 0, 1, 2 |
+| Referans korpusu | `artifacts/reference_corpus_v3.json` (v2'nin yerine) |
+
+### Egitim — sabit adim
+
+| Tohum | stepsRun | bestStep | stoppedEarly | bestValCe | valTop1 | valValueMse |
+|---|---|---|---|---|---|---|
+| 0 | 40.000 | 37.000 | hayir | 0,10786 | 0,8411 | 0,01092 |
+| 1 | 40.000 | 39.500 | hayir | 0,10864 | 0,8438 | 0,01133 |
+| 2 | 40.000 | 39.000 | hayir | 0,11053 | 0,8364 | 0,01020 |
+
+F8-20 ile karsilastirma (ayni korpus, ayni tohumlar):
+
+| Tohum | F8-20 stepsRun | F8-20 bestValCe | F8-21 stepsRun | F8-21 bestValCe |
+|---|---|---|---|---|
+| 0 | 21.500 (erken) | 0,11262 | **40.000** | **0,10786** |
+| 1 | 40.000 | 0,10864 | 40.000 | 0,10864 |
+| 2 | 10.000 (erken) | 0,12458 | **40.000** | **0,11053** |
+| **ortalama** | 23.833 | 0,11528 | **40.000** | **0,10901** |
+
+Tohum 1 **bit-bit ayni** kosudur (F8-20'de de 40.000 adim kosmustu);
+`bestValCe` ve ER'si birebir tekrarlandi. Bu, egitimin deterministik
+oldugunu ve tek degiskenin kosu uzunlugu oldugunu dogrular.
+
+`bestValCe` ortalamasi 0,11528 -> 0,10901 (**%5,4 iyilesme**), tohumlar
+arasi sacilma 0,11262-0,12458 -> 0,10786-0,11053.
+
+### Referans korpusu v3
+
+| Metrik | v2 | v3 |
+|---|---|---|
+| vaka | 1.000 | 1.000 |
+| oyun (toplam) | 43 | **144** |
+| test vakasi | 350 | 350 |
+| test oyunu | 15 | **36** |
+| test contact kumesi | 8 | **36** |
+| test bar kumesi | **3** | **33** |
+| test race kumesi | 15 | **30** |
+| kaynak | gnubg2 664 / self 286 / random 50 | gnubg2 950 / random 50 |
+| ozet | `e0466b9e...` | `0f0bde08...` |
+
+Uc faz da `ARCHITECTURE.md` §77'deki ">=30 kume" kosulunu artik
+sagliyor. Kontrol kolu v3 uzerinde yeniden olculdu.
+
+### ER sonuclari — v2 (350 vaka, 15 oyun)
+
+| Kol | Toplam ER | contact (208) | bar (83) | race (59) |
+|---|---|---|---|---|
+| f816 ctl ortalama | **0,006873** | 0,007559 | 0,006305 | 0,005254 |
+| f820 ortalama | 0,008094 | 0,009412 | 0,007888 | 0,003740 |
+| f821 ortalama | 0,007452 | 0,009341 | 0,006498 | **0,002136** |
+
+### ER sonuclari — v3 (350 vaka, 36 oyun)
+
+| Kol | Toplam ER | contact (209) | bar (87) | race (54) |
+|---|---|---|---|---|
+| v3ctl s0 | 0,007246 | 0,008828 | 0,006575 | 0,002204 |
+| v3ctl s1 | 0,006863 | 0,008770 | 0,005517 | 0,001648 |
+| v3ctl s2 | 0,006954 | 0,008756 | 0,005920 | 0,001648 |
+| **v3ctl ortalama** | **0,007021** | **0,008785** | **0,006004** | **0,001833** |
+| f820 s0 | 0,007243 | 0,008048 | 0,007460 | 0,003778 |
+| f820 s1 | 0,006911 | 0,008340 | 0,006517 | 0,002019 |
+| f820 s2 | 0,008426 | 0,010148 | 0,005920 | 0,005796 |
+| **f820 ortalama** | **0,007527** | **0,008845** | **0,006632** | **0,003864** |
+| f821 s0 | 0,005934 | 0,006876 | 0,005782 | 0,002537 |
+| f821 s1 | 0,006911 | 0,008340 | 0,006517 | 0,002019 |
+| f821 s2 | 0,006209 | 0,006742 | 0,006782 | 0,003222 |
+| **f821 ortalama** | **0,006351** | **0,007319** | **0,006360** | **0,002593** |
+
+`f820 s1` ile `f821 s1` satirlari **birebir ayni** (0,006911 / 0,008340 /
+0,006517 / 0,002019): iki kosu da 40.000 adim kostu, yani ayni model.
+F8-21'in tum kazanci tohum 0 ve 2'nin artik erken durmamasindan geliyor.
+
+### Rapor 1 — mekanizma: F8-21 vs F8-20 (v3)
+
+`artifacts/f821_vs_f820_v3_race_recipe.{json,md}`, kume bootstrap
+(36 oyun). Tek degisken kosu uzunlugu.
+
+| Faz | Vaka | F8-20 ER | F8-21 ER | Oran | Fark | %95 GA | Anlamli |
+|---|---|---|---|---|---|---|---|
+| **toplam** | 350 | 0,007527 | 0,006351 | **0,8439** | -0,001175 | [-0,002266; -0,000289] | **evet** |
+| contact | 209 | 0,008845 | 0,007319 | **0,8274** | -0,001526 | [-0,002791; -0,000472] | **evet** |
+| bar | 87 | 0,006632 | 0,006360 | 0,9590 | -0,000272 | [-0,003074; +0,001707] | hayir |
+| race | 54 | 0,003864 | 0,002593 | 0,6709 | -0,001272 | [-0,005203; +0,000842] | hayir |
+
+**Sabit adim tek basina toplam ER'yi %15,6 anlamli bicimde iyilestiriyor.**
+Erken durdurma artefakti dogrulandi ve buyuklugu olculdu.
+
+### Rapor 2 — urun sorusu: F8-21 vs kontrol (v3)
+
+`artifacts/f821_v3_race_recipe.{json,md}`, kume bootstrap (36 oyun).
+
+| Faz | Vaka | Kontrol ER | F8-21 ER | Oran | Fark | %95 GA | Anlamli |
+|---|---|---|---|---|---|---|---|
+| **toplam** | 350 | 0,007021 | 0,006351 | 0,9046 | -0,000670 | [-0,001624; +0,000191] | hayir |
+| contact | 209 | 0,008785 | 0,007319 | **0,8332** | -0,001466 | [-0,002658; -0,000359] | **evet** |
+| bar | 87 | 0,006004 | 0,006360 | 1,0593 | +0,000356 | [-0,001229; +0,001906] | hayir |
+| race | 54 | 0,001833 | 0,002593 | 1,4141 | +0,000759 | [-0,000478; +0,002261] | hayir |
+
+### Rapor 3 — F8-20 vs kontrol (v3)
+
+`artifacts/f820_v3_race_recipe.{json,md}`, kume bootstrap (36 oyun).
+
+| Faz | Vaka | Kontrol ER | F8-20 ER | Oran | Fark | %95 GA | Anlamli |
+|---|---|---|---|---|---|---|---|
+| **toplam** | 350 | 0,007021 | 0,007527 | 1,0720 | +0,000506 | [-0,000793; +0,001903] | hayir |
+| contact | 209 | 0,008785 | 0,008845 | 1,0069 | +0,000061 | [-0,001479; +0,001503] | hayir |
+| bar | 87 | 0,006004 | 0,006632 | 1,1047 | +0,000628 | [-0,001838; +0,003667] | hayir |
+| race | 54 | 0,001833 | 0,003864 | 2,1077 | +0,002031 | [-0,000485; +0,006438] | hayir |
+
+### Ana bulgu 1 — erken durdurma artefakti **dogrulandi**
+
+`corr(stepsRun, ER) = -0,7050` (n = 9) idi. Sabit adimla:
+
+| Karsilastirma | Toplam ER orani | Anlamli |
+|---|---|---|
+| F8-21 vs F8-20 (v3) | **0,8439** | **evet** |
+| F8-21 vs kontrol (v3) | 0,9046 | hayir |
+| F8-20 vs kontrol (v3) | 1,0720 | hayir |
+
+F8-20 kontrolden **%7,2 kotuydu**; F8-21 kontrolden **%9,5 iyi**.
+Isaret dondu. F8-19/F8-20'nin "faz ekleme baslik metrigini kotulestiriyor"
+sonucu bir **recete artefaktiydi**, korpusun ozelligi degil.
+
+### Ana bulgu 2 — yaris kazanci v3'te **tekrarlanmiyor**
+
+v2 uzerinde F8-21 yaris fazini %59,4 iyilestiriyor ve bu **anlamli**
+(GA [-0,005318; -0,000868]). v3 uzerinde ayni kol yaris fazinda
+**%41,4 kotu** (GA [-0,000478; +0,002261], anlamsiz).
+
+Sebep v2'nin yaris test kumesinin temsil gucu:
+
+| Kol | v2 yaris ER | v3 yaris ER | Oran |
+|---|---|---|---|
+| kontrol | 0,005254 | 0,001833 | **2,87x** |
+| F8-21 | 0,002136 | 0,002593 | 0,82x |
+
+Ayni model, ayni faz, iki korpusta 2,87 kat farkli ER. v2'nin 15 oyunluk
+yaris kumesi birkac zor vakaya dayaniyordu. **v3 olcumu esas alinmalidir.**
+
+Sonuc: F8-16 / F8-19 / F8-20'nin `receteye-girer` hukmu **geri
+cekilmelidir**. Yaris korpusunun receteye katkisi **kanitlanmamis**,
+reddedilmis degil.
+
+### Ana bulgu 3 — bearoff kazanci gercek ve buyudu
+
+`runs/f821/bearoff_er.json`, 80 vaka, 2-ply.
+
+| Kol | ER |
+|---|---|
+| f816-s0 | 0,005413 |
+| f816-s1 | 0,006725 |
+| f816-s2 | 0,002113 |
+| **f816 ortalama** | **0,004750** |
+| f821-s0 | 0,001275 |
+| f821-s1 | 0,001263 |
+| f821-s2 | 0,001050 |
+| **f821 ortalama** | **0,001196** |
+
+Oran **0,2518 = %74,8 iyilesme** (F8-20'de %65,8 idi). Tohumlar arasi
+sacilma da daraldi (0,001050-0,001275). Bearoff kazanci **saglam**.
+
+### Yanilma kosullari
+
+| Kosul | Beklenti | Sonuc |
+|---|---|---|
+| 1. Sabit adim ER'yi iyilestirmez | erken durdurma zararsiz | **tetiklendi — artefakt dogrulandi** |
+| 2. F8-21 kontrolden kotu kalir | korpus gercekten zararli | **tetiklenmedi** (0,9046) |
+| 3. Yaris kazanci v3'te korunur | kazanc gercek | **tetiklendi — kazanc tekrarlanmadi** |
+| 4. Bearoff kazanci korunur | kapsam yaklasimi calisir | **tetiklenmedi** (%74,8) |
+
+Kosul 1 ve 3'un tetiklenmesi, F8-16'dan F8-20'ye kadar verilen
+hukumlerin **olcum hatasi** uzerine kurulu oldugunu gosterir.
+
+### Karar
+
+1. **F8-21 recetesi (sabit adim) yeni standarttir.** `--patience 0`
+   zorunlu; `earlyStopRatio < 0,5` olan kosunun metrigi rapor edilemez.
+2. **F8-20 korpusu korunur.** Sabit adimla kontrolden %9,5 iyi
+   (anlamsiz) ve contact'ta %16,7 **anlamli** iyi. Bearoff %74,8 iyi.
+3. **Yaris iddiasi geri cekilir.** Yaris korpusunun katkisi
+   kanitlanmadi; v2'nin 15 oyunluk yaris kumesi yetersizdi.
+4. **F8-17 / F8-18 hukumleri gecersizdir** (kayb fonksiyonu degisikligi,
+   bkz. `ARCHITECTURE.md` §78). Bu iki korpus "denenmemis" sayilir.
+5. **Referans korpusu v3 kullanilir.** v2 karsilastirma icin saklanir
+   ama karar metrigi v3'tur.
+
+### Sonraki adim: F8-22 — kapasite
+
+Korpus tartismasi kapandi: F8-20 korpusu + sabit adim recetesi
+kontrolden iyi. Kalan en buyuk kaldirac **kapasite**. `large`
+(642.567 parametre) 100K pozisyonu doyuruyor; `xlarge` profili
+`ARCHITECTURE.md` §78'deki sabit adim protokoluyle kosulmalidir.
+
+### Dogrulama
+
+Tam suit: **2144 gecti, 1 bilinen hata**
+(`test_export_output_version::test_legacy_models_declare_version_one[model_path0]`,
+yerel `ml/runs/stage_d/onnx/model_v5.onnx` artefakti `output_version = 2`
+bildiriyor; temiz kopyada test atlanir), 3 atlandi; toplam **2148**.
+Python paketi 2137 -> **2145**, genel toplam 2645 -> **2653**.
+
+Yeni testler: `test_phase_experts.py` +3 (`earlyStopRatio` raporlaniyor mu,
+esik altinda uyari veriyor mu, esik ustunde sessiz kaliyor mu),
+`test_corpus2.py` +1 (`shuffle_pool` gnubg2 onceligini koruyor mu).
+
+`test_docs_consistency.py` artik "gecen/toplam" bicimini denetliyor
+(`KNOWN_FAILURES`), cunku bilinen hata varken "N/N" yazmak yanlis olurdu.
+
+Ayrinti: `ASSUMPTIONS.md` F8-21.1 - F8-21.12, `ARCHITECTURE.md` §78.

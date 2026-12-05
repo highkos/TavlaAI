@@ -474,3 +474,148 @@ def test_build_markdown_renders_dash_for_unestimable_power():
     md = er_paths.build_markdown(report)
     assert "| `policy` | 0.01 | — | — | 2 |" in md
     assert "kestirilemez" in md
+# ----------------------------------------------------------------------
+# F8-21 -- paralel oyun uretimi ve havuz karistirma
+# ----------------------------------------------------------------------
+
+
+def _synthetic_records(count: int, *, game_size: int = 5) -> list[dict]:
+    """``count`` adet **farkli** tahta iceren sentetik oyun kaydi."""
+    import random
+
+    from tools import reference_gen as refgen
+
+    rng = random.Random(4242)
+    positions = refgen.random_positions(rng, count)
+    records = []
+    for index, (board, turn, dice, white_off, black_off) in enumerate(positions):
+        records.append(
+            {
+                "gameId": "sg-%03d" % (index // game_size),
+                "ply": index % game_size,
+                "source": corpus2.SOURCE_SELF,
+                "board": list(board),
+                "turn": int(turn),
+                "dice": list(dice),
+                "whiteOff": int(white_off),
+                "blackOff": int(black_off),
+            }
+        )
+    return records
+
+
+def test_merge_records_dedupes_by_game_and_ply():
+    """Ayni (gameId, ply) iki kaynakta varsa tek kez kalir."""
+    a = [{"gameId": "g-1", "ply": 0, "board": [0] * 26}]
+    b = [
+        {"gameId": "g-1", "ply": 0, "board": [1] * 26},
+        {"gameId": "g-1", "ply": 1, "board": [2] * 26},
+    ]
+    merged = corpus2.merge_records(a, b)
+    assert [(r["gameId"], r["ply"]) for r in merged] == [("g-1", 0), ("g-1", 1)]
+    # Ilk kaynak kazanir: dedupe sirasi korunur.
+    assert merged[0]["board"] == [0] * 26
+
+
+def test_merge_records_is_order_independent():
+    """Kaynak sirasi sonucu degistirmez (deterministik siralama)."""
+    a = [{"gameId": "g-2", "ply": 1, "board": [0] * 26}]
+    b = [{"gameId": "g-1", "ply": 0, "board": [0] * 26}]
+    c = [{"gameId": "g-2", "ply": 0, "board": [0] * 26}]
+    first = corpus2.merge_records(a, b, c)
+    second = corpus2.merge_records(c, b, a)
+    assert [(r["gameId"], r["ply"]) for r in first] == [
+        ("g-1", 0),
+        ("g-2", 0),
+        ("g-2", 1),
+    ]
+    assert first == second
+
+
+def test_merge_records_accepts_empty_sources():
+    assert corpus2.merge_records([], []) == []
+
+
+def test_generate_gnubg_records_zero_games_needs_no_gnubg():
+    """0 oyun istenirse gnubg aranmaz; bos liste doner."""
+    assert corpus2.generate_gnubg_records(games=0, seed=1) == []
+
+
+def test_generate_gnubg_records_rejects_negative_games():
+    with pytest.raises(ValueError):
+        corpus2.generate_gnubg_records(games=-1, seed=1)
+
+
+def test_save_and_load_records_roundtrip(tmp_path):
+    records = _synthetic_records(6)
+    path = tmp_path / "records.json"
+    corpus2.save_records(records, path)
+    assert corpus2.load_records(path) == records
+
+
+def test_build_corpus2_shuffle_pool_lets_late_games_into_headline(tmp_path):
+    """``shuffle_pool`` olmadan sonradan eklenen oyunlar baslik kumesine giremez."""
+    records = _synthetic_records(120, game_size=4)
+    cache = tmp_path / "records.json"
+    corpus2.save_records(records, cache)
+
+    def build(shuffle: bool) -> dict:
+        return corpus2.build_corpus2(
+            target=40,
+            gnubg_games=0,
+            self_games=0,
+            random_games=0,
+            progress=False,
+            records_cache=cache,
+            shuffle_pool=shuffle,
+        )
+
+    plain = build(False)
+    shuffled = build(True)
+
+    assert len(plain["cases"]) == len(shuffled["cases"]) == 40
+    plain_names = {c["name"] for c in plain["cases"]}
+    shuffled_names = {c["name"] for c in shuffled["cases"]}
+    assert plain_names != shuffled_names
+    # Karistirma deterministiktir: ayni girdi ayni kumeyi verir.
+    assert {c["name"] for c in build(True)["cases"]} == shuffled_names
+    # Karistirilmis secim korpustaki oyunlarin daha buyuk bir bolumune dokunur.
+    plain_games = {c["gameId"] for c in plain["cases"]}
+    shuffled_games = {c["gameId"] for c in shuffled["cases"]}
+    assert len(shuffled_games) >= len(plain_games)
+
+
+def test_build_corpus2_shuffle_pool_keeps_gnubg_priority(tmp_path):
+    """Karistirma kaynak grubu icinde yapilir; gnubg2 onceligi korunur."""
+    records = _synthetic_records(120, game_size=4)
+    for record in records:
+        if record["gameId"] >= "sg-020":
+            record["source"] = corpus2.SOURCE_GNUBG2
+    cache = tmp_path / "records.json"
+    corpus2.save_records(records, cache)
+
+    def build(shuffle: bool) -> dict:
+        return corpus2.build_corpus2(
+            target=40,
+            gnubg_games=0,
+            self_games=0,
+            random_games=0,
+            progress=False,
+            records_cache=cache,
+            shuffle_pool=shuffle,
+        )
+
+    def mix(corpus: dict) -> dict:
+        counts: dict[str, int] = {}
+        for case in corpus["cases"]:
+            counts[case["source"]] = counts.get(case["source"], 0) + 1
+        return counts
+
+    plain = build(False)
+    shuffled = build(True)
+    plain_mix, shuffled_mix = mix(plain), mix(shuffled)
+    assert sum(plain_mix.values()) == sum(shuffled_mix.values()) == 40
+    # Grup sirasi korunur: gnubg2 vakalari self'ten once tuketilir.
+    assert shuffled_mix.get("gnubg2", 0) >= plain_mix.get("gnubg2", 0)
+    assert shuffled_mix.get("gnubg2", 0) > 0
+    assert {c["name"] for c in plain["cases"]} != {c["name"] for c in shuffled["cases"]}

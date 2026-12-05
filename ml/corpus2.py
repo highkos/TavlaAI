@@ -704,6 +704,77 @@ def _select_headline(
     return selected, diagnostic, shortfall
 
 
+def generate_gnubg_records(
+    *,
+    games: int,
+    seed: int,
+    gnubg_exe: Path | None = None,
+    plies: int = 2,
+    start_index: int = 0,
+    id_prefix: str = "g3",
+    progress: bool = True,
+) -> list[dict[str, Any]]:
+    """gnubg self-play oyun kayitlari uretir (paralel parcalanabilir).
+
+    ``start_index`` ve ``id_prefix`` sayesinde birden fazla surec ayni korpusa
+    **cakismadan** oyun ekleyebilir: ``k``. surec ``start_index + k``'dan
+    baslar, ``games`` kadar oyun uretir. Zar dizisi ``seed``'e baglidir, yani
+    ayni (``seed``, ``start_index``, ``games``) her zaman ayni kayitlari verir.
+    """
+    if games < 0:
+        raise ValueError("games negatif olamaz: %d" % games)
+    if games == 0:
+        return []
+    if gnubg_exe is None:
+        gnubg_exe = gnubg_er.find_gnubg()
+    if gnubg_exe is None:
+        raise RuntimeError("gnubg bulunamadi; --gnubg ile yolu gosterin")
+    import gnubg_hint  # noqa: PLC0415
+
+    referee = gnubg_hint.HintReferee(gnubg_exe, plies=plies, timeout=180)
+    rng = random.Random(seed)
+    out: list[dict[str, Any]] = []
+    for i in range(games):
+        game_id = "%s-%03d" % (id_prefix, start_index + i)
+        if progress:
+            print("  gnubg oyun %s" % game_id, flush=True)
+        out.extend(_gnubg_play_game(rng, game_id=game_id, referee=referee))
+    return out
+
+
+def merge_records(*sources: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Oyun kayitlarini birlestirir; ``(gameId, ply)`` tekrarlarini atar.
+
+    Siralama ``(gameId, ply)`` ile deterministiktir, boylece ayni kumeler
+    hangi sirayla verilirse verilsin ayni kayit listesi uretilir.
+    """
+    seen: set[tuple[str, int]] = set()
+    merged: list[dict[str, Any]] = []
+    for source in sources:
+        for record in source:
+            key = (str(record["gameId"]), int(record["ply"]))
+            if key in seen:
+                continue
+            seen.add(key)
+            merged.append(record)
+    merged.sort(key=lambda r: (str(r["gameId"]), int(r["ply"])))
+    return merged
+
+
+def save_records(records: Sequence[dict[str, Any]], path: Path) -> None:
+    """Oyun kayitlarini yazar (LF, UTF-8, sonunda yeni satir)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        json.dump(list(records), handle, separators=(",", ":"))
+        handle.write("\n")
+
+
+def load_records(path: Path) -> list[dict[str, Any]]:
+    """Oyun kayitlarini okur."""
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)
+
+
 def build_corpus2(
     *,
     seed: int = 20261118,
@@ -717,12 +788,26 @@ def build_corpus2(
     forbidden_hashes: Iterable[str] = (),
     progress: bool = True,
     records_cache: Path | None = None,
+    shuffle_pool: bool = False,
 ) -> dict[str, Any]:
     """Korpus v2'yi deterministik olarak uretir.
 
     Kaynaklar: (a) gnubg 2-ply self-play, (b) kendi model self-play,
     (c) rastgele oyun. Rastgele oyun payi :data:`RANDOM_SHARE_MAX`'i asarsa
     secim **rastgele vakalari kisarak** yapilir ve bu ``notes``'a yazilir.
+
+    ``shuffle_pool`` verilirse faz kontenjanlari havuzdan **karisik**
+    sirada doldurulur. Varsayilan (``False``) v2 davranisidir: kontenjan
+    kayit sirasina gore dolar, yani sonradan eklenen oyunlar baslik
+    kumesine **giremez**. Havuz buyutuldugunde ``True`` kullanilmalidir.
+
+    Karistirma **kaynak grubu icinde** yapilir, gruplar :data:`SOURCES`
+    sirasinda kalir. Yani gnubg2 vakalari yine onceliklidir (v2'deki gibi)
+    ama grup icinde karistirildigi icin yeni oyunlar baslik kumesine
+    girebilir. Havuzun tamamini karistirmak korpusu kendi self-play
+    dagilimina kaydirirdi: havuzda self oyunu gnubg2 oyunundan cok daha
+    fazla oldugu icin (40'a karsi 10) kaynak orani gnubg2 664 -> 304,
+    self 286 -> 646 olmustu.
     """
     rng = random.Random(seed)
     records: list[dict[str, Any]] = []
@@ -794,6 +879,21 @@ def build_corpus2(
 
     leak = leak_filter(cases, forbidden_hashes)
     cases = leak.kept
+
+    if shuffle_pool:
+        pool_rng = random.Random(seed ^ 0x5A17)
+        grouped: dict[str, list[dict[str, Any]]] = {}
+        for case in cases:
+            grouped.setdefault(case["source"], []).append(case)
+        cases = []
+        for source in SOURCES:
+            bucket = grouped.pop(source, [])
+            pool_rng.shuffle(bucket)
+            cases.extend(bucket)
+        for source in sorted(grouped):
+            bucket = grouped[source]
+            pool_rng.shuffle(bucket)
+            cases.extend(bucket)
 
     headline, diagnostic, shortfall = _select_headline(cases, target)
 
@@ -1012,7 +1112,23 @@ def build_parser():
     build.add_argument("--gnubg-plies", type=int, default=2)
     build.add_argument("--out", type=Path, default=CORPUS2_PATH)
     build.add_argument("--records-cache", type=Path, default=None)
+    build.add_argument("--shuffle-pool", action="store_true")
     build.add_argument("--quiet", action="store_true")
+
+    gen = sub.add_parser("gen-games", help="gnubg oyun kayitlari uret (parcalanabilir)")
+    gen.add_argument("--games", type=int, required=True)
+    gen.add_argument("--seed", type=int, default=20261118)
+    gen.add_argument("--start-index", type=int, default=0)
+    gen.add_argument("--id-prefix", default="g3")
+    gen.add_argument("--gnubg", type=Path, default=None)
+    gen.add_argument("--gnubg-plies", type=int, default=2)
+    gen.add_argument("--out", type=Path, required=True)
+    gen.add_argument("--quiet", action="store_true")
+
+    merge = sub.add_parser("merge-records", help="oyun kayitlarini birlestir")
+    merge.add_argument("--add", type=Path, action="append", required=True)
+    merge.add_argument("--out", type=Path, required=True)
+    merge.add_argument("--quiet", action="store_true")
 
     verify = sub.add_parser("verify", help="korpus v2 denetle")
     verify.add_argument("--corpus", type=Path, default=CORPUS2_PATH)
@@ -1039,6 +1155,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             gnubg_plies=args.gnubg_plies,
             progress=not args.quiet,
             records_cache=args.records_cache,
+            shuffle_pool=args.shuffle_pool,
         )
         save_corpus2(corpus, args.out)
         problems = verify_corpus2(corpus)
@@ -1054,6 +1171,28 @@ def main(argv: Sequence[str] | None = None) -> int:
             for problem in problems:
                 print("  IHLAL: %s" % problem)
             return 1
+        return 0
+
+    if args.command == "gen-games":
+        records = generate_gnubg_records(
+            games=args.games,
+            seed=args.seed,
+            gnubg_exe=args.gnubg,
+            plies=args.gnubg_plies,
+            start_index=args.start_index,
+            id_prefix=args.id_prefix,
+            progress=not args.quiet,
+        )
+        save_records(records, args.out)
+        games = len({r["gameId"] for r in records})
+        print("kayit: %d pozisyon / %d oyun -> %s" % (len(records), games, args.out))
+        return 0
+
+    if args.command == "merge-records":
+        merged = merge_records(*[load_records(p) for p in args.add])
+        save_records(merged, args.out)
+        games = len({r["gameId"] for r in merged})
+        print("birlesik: %d pozisyon / %d oyun -> %s" % (len(merged), games, args.out))
         return 0
 
     if args.command == "verify":

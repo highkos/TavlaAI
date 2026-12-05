@@ -9905,3 +9905,294 @@ F8-20'de tohum 1 en iyi `bestValCe`'ye (0,10864) ve en iyi ER'ye
 
 **Sonuc.** Gelecekte erken durdurma `patience`'i korpus buyuklugune
 gore olceklendirilmeli veya sabit adim sayisi kullanilmalidir.
+
+### F8-21.1 -- Erken durdurma bir artefakt: corr(stepsRun, ER) = -0,705
+
+**Bulgu.** F8-16/F8-19/F8-20'nin dokuz modelinde kosu uzunlugu ile ER
+arasinda guclu negatif korelasyon var. `patience=5` / `eval-every=500`
+ayari, korpus degistikce kosulari sessizce yarida kesiyor.
+
+| Kol | Tohum | stepsRun | bestStep | Erken | bestValCe | ER |
+|---|---|---|---|---|---|---|
+| ctl | 0 | 40.000 | 37.000 | hayir | 0,08735 | 0,006994 |
+| ctl | 1 | 40.000 | 39.000 | hayir | 0,08803 | 0,006874 |
+| ctl | 2 | 40.000 | 38.000 | hayir | 0,08828 | 0,006751 |
+| f819 | 0 | 19.500 | 17.000 | **evet** | 0,13101 | 0,007309 |
+| f819 | 1 | 15.000 | 12.500 | **evet** | 0,12885 | 0,009903 |
+| f819 | 2 | 40.000 | 40.000 | hayir | 0,11840 | 0,008686 |
+| f820 | 0 | 21.500 | 19.000 | **evet** | 0,11262 | 0,008969 |
+| f820 | 1 | 40.000 | 39.500 | hayir | 0,10864 | 0,006474 |
+| f820 | 2 | **10.000** | 7.500 | **evet** | 0,12458 | 0,008840 |
+
+`corr(stepsRun, ER) = -0,7050` (n = 9). Tohum ici degisim katsayisi:
+kontrol **%1,8** (3/3 tohum 40.000 adim kostu), F8-19 **%15,0**,
+F8-20 **%17,4**.
+
+**Karar.** F8-21, F8-20 korpusunu **ayni receteyle** ama `--patience 0`
+ile (sabit 40.000 adim) yeniden kosar. Tek degisken egitim protokoludur.
+
+**Gerekce.** Kontrolun dusuk varyansi, uc tohumun da tam takvimi
+kosmasindan geliyor. F8-19/F8-20'nin yuksek varyansi ise korpus
+etkisinden *degil*, kesilme noktasindan geliyor. Bu ayrim yapilmadan
+korpus verdiktleri guvenilir degil.
+
+**Sonuc.** Erken durma bir *optimizasyon* kolayligi degil, bir
+*olcum* artefaktidir; korpus karsilastirmalarinda kapatilmalidir.
+
+### F8-21.2 -- F8-17/F8-18 verdiktleri recete celiskisi nedeniyle gecersiz
+
+**Bulgu.** F8-17 ve F8-18, kontrolden **uc degiskenle** ayni anda
+ayriliyor ve sonra 5.500 adimda kesiliyor.
+
+| Alan | Kontrol (`f815_long`) | F8-17 (`raceall_v2`) | F8-18 (`raceall_v4`) |
+|---|---|---|---|
+| `policyTemperature` | **0,1** | **0,0** | **0,0** |
+| `weightDecay` | **0,0001** | **0,0** | **0,0** |
+| `warmStart` | var | var | **yok** |
+| `stepsRun` | 40.000 | **5.500** | **5.500** |
+| `bestStep` | 37.000 | 3.000 | 3.000 |
+| `firstLoss` | 0,1119 | 0,7824 | 0,7295 |
+| `bestValCe` | 0,0874 | 0,5768 | 0,5101 |
+
+`policyTemperature` bir **kayip fonksiyonu** anahtari: `> 0` liste
+bazli `KL(softmax(equity/T) || softmax(logits))`, `= 0` sert top-1 CE
+(`gnubg_distill.py` 1078-1080, 1167-1211). Yani F8-17/F8-18'in
+`bestValCe`'si ile kontrolunki **ayni buyukluk degil**; 0,577 vs 0,087
+karsilastirmasi anlamsizdir.
+
+**Karar.** F8-17 ve F8-18'in "olumsuz" verdiktleri **gecersiz** sayilir.
+Oyun sonu yaris korpusu ve tek tarafli bearoff korpusu hakkinda karar
+verilmemistir; F8-21'in sabit adimli kosusu bu kapsami zaten icerdigi
+icin ayri bir yeniden kosu gerekmez.
+
+**Gerekce.** F8-17 kendi metninde "erken durdurma 40.000 yerine 3.000.
+adimda tetiklenir" diye yaziyor ve bunu korpusun kaniti sayiyor. Oysa
+ayni cumle, kosunun yakinsamadiginin kanitidir. Taban CE'sinin
+"0,5516 vs 0,1099" karsilastirmasi da sert CE ile KL'yi karsilastiriyor.
+
+**Sonuc.** F8-17/F8-18'in *mekanizma* gozlemleri (yaris satirlarinda
+equity yayilimi 0,025 vs taban 0,233) gecerlidir; *verdiktleri* degil.
+
+### F8-21.3 -- 100K taban veri kumesinde 25.008 NaN `dist` satiri var
+
+**Bulgu.** `runs/capacity100k_rd/policy_100k_rd.npz` icinde `dist`
+dizisinin 25.008 satiri NaN (satir toplamlari NaN). F8-19'un yeni
+etiketleri (`runs/f819/policy_new.npz`) temiz: 0 NaN, tum satir
+toplamlari tam 1,0.
+
+**Karar.** F8-21 korpusu degistirmez (tek degisken protokol), ancak
+NaN satirlari F8-22'de temizlenir veya yeniden etiketlenir.
+
+**Gerekce.** `distWeight = 0,5` ile egitilen bir modelde NaN hedefli
+satirlar gradyani ya sifirlar ya da bozar; hangisi oldugu torch
+surumune baglidir. 25.008 / 100.030 = %25,0, yani taban veri
+kumesinin dortte biri.
+
+**Sonuc.** F8-19/F8-20/F8-21'in taban verisi bu kusuru tasiyor;
+korpus verdiktleri verilirken akilda tutulmalidir.
+
+### F8-21.4 -- F8-20 zaten saf ekleme kosusuydu
+
+**Bulgu.** F8-20'nin belgelenen F8-21 plani ("`f815_split/all.npz`
+tabanini koru, bearoff + race ekle") **yanlis bir premise** dayaniyordu.
+Olculen faz histogramlari:
+
+| Korpus | n | contact | bar | bearoff | race |
+|---|---|---|---|---|---|
+| `capacity100k_rd/policy_100k_rd.npz` | 100.030 | 30.300 (%30,29) | 67.486 (%67,47) | 1.499 (%1,50) | 744 (%0,74) |
+| `f815_split/all.npz` | 90.027 | 27.264 (%30,28) | 60.750 (%67,48) | 1.340 (%1,49) | 672 (%0,75) |
+| `f819/policy_new.npz` | 31.493 | 4.861 (%15,44) | 9.278 (%29,46) | 12.657 (%40,19) | 4.697 (%14,91) |
+| `f820/policy_additive.npz` | 131.523 | 35.161 (%26,73) | 76.764 (%58,37) | 14.156 (%10,76) | 5.441 (%4,14) |
+
+`f820/policy_additive.npz` = 100.030 + 31.493 = 131.523, yani F8-20
+**hicbir sey kesmedi**; 100K tabanina 31.493 yeni pozisyon ekledi.
+`f815_split/all.npz` ise 100K tabaninin *alt kumesidir* (90.027).
+
+**Karar.** F8-21'in korpusu F8-20 ile birebir ayni tutulur; korpus
+uzerinde yeni bir degisken oynatilmaz.
+
+**Gerekce.** Plan, F8-20'nin "yeniden dengeleme" yaptigini varsayiyordu.
+Oysa F8-20 saf ekleme yapti; F8-19 ise gercekten yeniden dengeledi
+(bar 67.486 -> 35.961). Iki deney arasindaki fark buydu ve F8-20 bunu
+zaten izole etmisti.
+
+**Sonuc.** F8-21'in tek sorusu protokoldur; korpus sorusu F8-20'de
+kapanmistir.
+
+### F8-21.5 -- Referans korpus v3: 144 oyun, faz basina >=30 kume
+
+**Bulgu.** `reference_corpus_v2.json` test bolunmesinde 15 oyun var;
+`bar` fazinda yalnizca **3 kume**. F8-20.6 "faz basina >=30 kume"
+kuralini koymustu ama korpus bunu saglamiyordu.
+
+**Karar.** `artifacts/reference_corpus_v3.json` uretildi: 54 mevcut
+oyun + 90 yeni gnubg self-play oyunu = **144 oyun**, 11.390 pozisyon.
+Faz kontenjanlari v2 ile ayni (contact 600 / bar 250 / race 150).
+
+| Olcum | v2 | v3 |
+|---|---|---|
+| test vakasi | 350 | 350 |
+| test oyunu | 15 | **36** |
+| test contact kumesi | 8 | **36** |
+| test bar kumesi | **3** | **33** |
+| test race kumesi | 15 | **30** |
+| kaynak | gnubg2 664 / self 286 / random 50 | gnubg2 950 / random 50 |
+
+**Gerekce.** Kume bootstrap'in gucu kume sayisiyla belirlenir. Bar
+fazinda 3 kume ile +-0,0037 GA genisligi elde ediliyordu; gozlenen
+farklar +0,0016 buyuklugundaydi. 33 kume ile ayni fark karara
+baglanabilir.
+
+**Sonuc.** v3, v2'nin **yerine gecmez**; ~12 modul v2'yi varsayilan
+olarak kullandigi icin v2 korunur. Karsilastirmalar v3'e tasindiginda
+**tum kollar** v3 uzerinde yeniden olculmelidir, cunku
+`assign_splits_by_game` bolunmeyi bastan dagitir.
+
+### F8-21.6 -- Havuz karistirma kaynak grubu icinde yapilir
+
+**Bulgu.** `_select_headline` kontenjanlari **kayit sirasina gore**
+doldurur. Havuz buyutuldugunde sonradan eklenen oyunlar baslik kumesine
+hic giremez. Havuzun tamamini karistirmak ise korpusu kendi self-play
+dagilimina kaydirir: havuzda 40 self oyunu, 10 gnubg2 oyunu oldugu
+icin kaynak orani gnubg2 664 -> 304, self 286 -> 646 olctu.
+
+**Karar.** `build_corpus2(..., shuffle_pool=True)` karistirmayi
+**kaynak grubu icinde** yapar, gruplari `SOURCES` sirasinda tutar.
+Varsayilan (`False`) v2 davranisini birebir korur.
+
+**Gerekce.** Grup ici karistirma iki amaci birden saglar: yeni oyunlar
+baslik kumesine girer *ve* gnubg2 onceligi (v2'nin kaynak orani)
+korunur. v3'un kaynak orani gnubg2 950 / random 50 cikti; self
+pozisyonlari artik kullanilmiyor cunku 100 gnubg oyunu tum kontenjanlari
+doldurmaya yetiyor.
+
+**Sonuc.** v2'nin `self` pozisyonlari **eski bir modelin** self-play
+dagilimiydi; v3'un onlari birakmasi bir kayip degil, bir arinmadir.
+
+### F8-21.7 -- Erken durma artik sessiz degil
+
+**Bulgu.** F8-17/F8-18/F8-19/F8-20'nin verdiktleri, yakinsamamis
+modeller uzerinden verildi ve bu hicbir yerde uyari uretmedi.
+
+**Karar.** Iki koruma eklendi: (1) `train_report.json` artik
+`earlyStopRatio = stepsRun / steps` alanini tasir; (2)
+`phase_experts.train_expert` bu oran `EARLY_STOP_WARN_RATIO = 0,5`'in
+altindaysa stderr'e uyari basar.
+
+**Gerekce.** Sessiz kesilme, "korpus kotu" ile "kosu yarim kaldi"
+ayrimini imkansiz kiliyor. Uyari bu ayrimi gorunur yapar.
+
+**Sonuc.** Uyari esigi muhafazakar (yarisi); daha erken kesilmeler
+zaten supheli sayilir.
+### F8-21.8 -- Sabit adim tek basina toplam ER'yi %15,6 anlamli iyilestirir
+
+**Soru.** F8-19/F8-20'nin "faz ekleme baslik metrigini kotulestiriyor"
+sonucu korpusun ozelligi mi, yoksa erken durdurmanin artefakti mi?
+
+**Olcum.** Ayni korpus (`runs/f820/policy_additive.npz`), ayni tohumlar,
+ayni recete; tek fark `--patience 0`. Kume bootstrap, v3 korpusu,
+36 oyun.
+
+| Faz | Vaka | F8-20 ER | F8-21 ER | Oran | %95 GA | Anlamli |
+|---|---|---|---|---|---|---|
+| toplam | 350 | 0,007527 | 0,006351 | 0,8439 | [-0,002266; -0,000289] | evet |
+| contact | 209 | 0,008845 | 0,007319 | 0,8274 | [-0,002791; -0,000472] | evet |
+| bar | 87 | 0,006632 | 0,006360 | 0,9590 | [-0,003074; +0,001707] | hayir |
+| race | 54 | 0,003864 | 0,002593 | 0,6709 | [-0,005203; +0,000842] | hayir |
+
+**Karar.** Erken durdurma artefakti **dogrulandi**. Sabit adim zorunlu
+recete bilesenidir.
+
+**Gerekce.** F8-20 kontrolden %7,2 kotuydu; F8-21 kontrolden %9,5 iyi.
+Isaret dondu. Aradaki fark (%15,6) bootstrap'ta anlamli.
+
+**Sonuc.** `--patience 0` F8-22'den itibaren varsayilan olmalidir.
+
+### F8-21.9 -- Tohum 1 bit-bit tekrarlanabilir
+
+**Soru.** Iki kosu ayni adim sayisina ulasirsa ayni model mi cikar?
+
+**Olcum.** F8-20 tohum 1 de 40.000 adim kosmustu (erken durmadi).
+F8-21 tohum 1 ayni korpus/recete/tohumla 40.000 adim kostu. Sonuc:
+
+| Metrik | F8-20 s1 | F8-21 s1 |
+|---|---|---|
+| bestValCe | 0,10864 | 0,10864 |
+| toplam ER (v3) | 0,006911 | 0,006911 |
+| contact ER | 0,008340 | 0,008340 |
+| bar ER | 0,006517 | 0,006517 |
+| race ER | 0,002019 | 0,002019 |
+
+**Karar.** Egitim deterministiktir; ayni adim sayisi ayni modeli verir.
+
+**Gerekce.** Bu, F8-21 vs F8-20 karsilastirmasinin tek degiskenli
+oldugunu kanitlar: tohum 1'de fark **sifir**, tum fark tohum 0 ve 2'nin
+artik 40.000 adim kosmasindan geliyor.
+
+**Sonuc.** Gelecekte "recete degisti mi" sorusu bu tekrarla test
+edilebilir.
+
+### F8-21.10 -- Yaris kazanci v3'te tekrarlanmiyor; v2 olcumu gecersiz
+
+**Soru.** F8-16/F8-19/F8-20'nin `receteye-girer` hukmunu tasiyan
+"yaris fazi %28,8 iyilesiyor" bulgusu saglam mi?
+
+**Olcum.** Ayni F8-21 kolu, iki korpusta:
+
+| Kol | v2 yaris ER | v3 yaris ER | Oran |
+|---|---|---|---|
+| kontrol | 0,005254 | 0,001833 | 2,87x |
+| F8-21 | 0,002136 | 0,002593 | 0,82x |
+
+v2 uzerinde yaris kazanci **+%59,4 anlamli** (GA [-0,005318; -0,000868]).
+v3 uzerinde **-%41,4 anlamsiz** (GA [-0,000478; +0,002261]).
+
+**Karar.** Yaris kazanci **kanitlanmamis** sayilir. F8-16/F8-19/F8-20
+`receteye-girer` hukmu geri cekilir.
+
+**Gerekce.** Ayni model ayni fazda iki korpusta 2,87 kat farkli ER
+veriyor. v2'nin yaris test kumesi 15 oyun / 15 kume idi ve birkac zor
+vakaya dayaniyordu. v3'te 30 kume var.
+
+**Sonuc.** Karar metrigi v3'tur. Yaris korpusu reddedilmedi ama
+katkisi gosterilemedi; F8-22'de ayri degisken olarak test edilmeli.
+
+### F8-21.11 -- Bearoff kazanci gercek ve buyudu (%74,8)
+
+**Soru.** F8-19/F8-20'de olculen bearoff kazanci sabit adimla korunuyor mu?
+
+**Olcum.** `runs/f821/bearoff_er.json`, 80 vaka, 2-ply.
+
+| Kol | ER |
+|---|---|
+| f816 ortalama | 0,004750 |
+| f820 ortalama | 0,001625 |
+| f821 ortalama | **0,001196** |
+
+Oran 0,2518 = **%74,8 iyilesme** (F8-20: %65,8). Tohum sacilmesi
+0,001050-0,001275 (F8-20: 0,001263-0,001900).
+
+**Karar.** Bearoff kapsam kazanci saglamdir ve sabit adimla buyudu.
+
+**Gerekce.** Uc F8-21 tohumunun **en kotusu** (0,001275) uc F8-20
+tohumunun en iyisini (0,001263) yaklasik yakalar; kontrolun en iyisini
+(0,002113) ikiye katlar.
+
+**Sonuc.** Bearoff korpusu recetede kalir.
+
+### F8-21.12 -- Karar metrigi v3; v2 yalnizca tarihsel
+
+**Soru.** Iki referans korpusu varken hangisi karar metrigi?
+
+**Karar.** `artifacts/reference_corpus_v3.json` (144 oyun, 36 test
+kumesi, faz basina >=30 kume) karar metrigidir. v2 saklanir ama
+karar icin kullanilmaz.
+
+**Gerekce.** `ARCHITECTURE.md` §77 kurali: bir fazda karar vermek icin
+o fazda >=100 vaka ve >=30 kume gerekir. v2'de bar 3 kume, race 15
+kume idi; ikisi de kurali ihlal ediyordu. F8-21.10 bu kuralin neden
+gerekli oldugunun somut kanitidir.
+
+**Sonuc.** Yeni raporlar `--corpus artifacts/reference_corpus_v3.json`
+kullanmalidir. v2 uzerinde uretilmis eski raporlar
+(`f816_*`, `f819_*`, `f820_*`) tarihsel kayit olarak kalir.

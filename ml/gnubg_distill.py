@@ -1432,6 +1432,7 @@ def train_policy_head(
         "bestStep": best_step,
         "bestValCe": best_val if best_state is not None else None,
         "stoppedEarly": stopped_early,
+        "earlyStopRatio": (len(history) / steps) if steps else 0.0,
         "valHistory": val_history,
         "history": history,
     }

@@ -27,11 +27,16 @@ COUNT_DOCS = [
 
 #: Belgenin iddia ettigi test sayilari (kaynak: gercek kosular).
 EXPECTED_COUNTS = {
-    "pytest": 2137,
+    "pytest": 2145,
     "inference": 120,
     "core": 297,
     "ui": 91,
 }
+
+#: Bilinen, onceden var olan basarisizliklar (paket basina). `ml/runs/` altindaki
+#: yerel artefakta bagli oldugu icin temiz bir kopyada ilgili test atlanir; bu yuzden
+#: belgeler "gecen/toplam" yazar.
+KNOWN_FAILURES = {"pytest": 1}
 
 
 def _read(path: Path) -> str:
@@ -102,9 +107,10 @@ def test_test_counts_are_consistent(doc: Path, label: str) -> None:
     """Uc belge de ayni test sayilarini yazmali (kayma korumasi)."""
     text = _read(doc)
     for name, count in EXPECTED_COUNTS.items():
-        pattern = rf"{count}\s*/\s*{count}"
+        passed = count - KNOWN_FAILURES.get(name, 0)
+        pattern = rf"{passed}\s*/\s*{count}"
         assert re.search(pattern, text), (
-            f"{label}: {name} test sayisi '{count}/{count}' olarak bulunamadi"
+            f"{label}: {name} test sayisi '{passed}/{count}' olarak bulunamadi"
         )
 
 

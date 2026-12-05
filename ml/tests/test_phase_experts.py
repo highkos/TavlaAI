@@ -352,6 +352,65 @@ def test_train_expert_rejects_unknown_profile():
         phase_experts.train_expert(dataset, profile="nope", steps=1, quiet=True)
 
 
+def test_train_expert_reports_early_stop_ratio():
+    dataset = _dataset(_random_positions(8), per_position=3)
+    _, report = phase_experts.train_expert(
+        dataset,
+        profile="small",
+        steps=4,
+        batch=4,
+        val_fraction=0.25,
+        eval_every=2,
+        patience=0,
+        lr_schedule="none",
+        seed=0,
+        quiet=True,
+    )
+    assert report["stoppedEarly"] is False
+    assert report["earlyStopRatio"] == pytest.approx(1.0)
+
+
+def test_train_expert_warns_when_early_stopping_truncates(monkeypatch, capsys):
+    import gnubg_distill
+
+    dataset = _dataset(_random_positions(8), per_position=3)
+
+    def fake_train(model, dataset, **kwargs):  # noqa: ARG001
+        return {
+            "steps": 40000,
+            "stepsRun": 4000,
+            "stoppedEarly": True,
+            "earlyStopRatio": 0.1,
+        }
+
+    monkeypatch.setattr(gnubg_distill, "train_policy_head", fake_train)
+    _, report = phase_experts.train_expert(
+        dataset, profile="small", steps=40000, quiet=True
+    )
+    assert report["earlyStopRatio"] == pytest.approx(0.1)
+    err = capsys.readouterr().err
+    assert "UYARI" in err
+    assert "4000/40000" in err
+
+
+def test_train_expert_stays_quiet_when_early_stop_is_late(monkeypatch, capsys):
+    import gnubg_distill
+
+    dataset = _dataset(_random_positions(8), per_position=3)
+
+    def fake_train(model, dataset, **kwargs):  # noqa: ARG001
+        return {
+            "steps": 40000,
+            "stepsRun": 36000,
+            "stoppedEarly": True,
+            "earlyStopRatio": 0.9,
+        }
+
+    monkeypatch.setattr(gnubg_distill, "train_policy_head", fake_train)
+    phase_experts.train_expert(dataset, profile="small", steps=40000, quiet=True)
+    assert "UYARI" not in capsys.readouterr().err
+
+
 # ----------------------------------------------------------------------
 # Degerlendirme
 # ----------------------------------------------------------------------
