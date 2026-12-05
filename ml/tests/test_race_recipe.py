@@ -278,7 +278,7 @@ def test_build_report_end_to_end(tmp_path):
     assert report["comparison"]["overall"]["seeds"] == 2
     assert report["verdict"]["decision"] == "receteye-girer"
     text = race_recipe.render_markdown(report)
-    assert "F8-16" in text
+    assert "control vs treatment" in text
     assert "receteye-girer" in text
 
 
@@ -309,3 +309,90 @@ def test_load_seeds_rejects_payload_without_losses(tmp_path):
 def test_decision_rule_is_fixed_text():
     assert "ancak ve ancak" in race_recipe.DECISION_RULE
     assert race_recipe.RACE_MIN_GAIN == 0.10
+
+
+def _clustered_corpus(tmp_path: Path, *, games=4, per_game=5) -> Path:
+    cases = []
+    splits = {"test": []}
+    for g in range(games):
+        for i in range(per_game):
+            name = "g%d-%02d" % (g, i)
+            cases.append(
+                {
+                    "name": name,
+                    "gameId": "game-%d" % g,
+                    "phase": "contact",
+                    "board": [0] * 26,
+                    "turn": 1,
+                }
+            )
+            splits["test"].append(name)
+    path = tmp_path / "clustered.json"
+    path.write_text(json.dumps({"cases": cases, "splits": splits}), encoding="utf-8")
+    return path
+
+
+def test_compare_reports_cluster_count_when_groups_given(tmp_path):
+    corpus = race_recipe.load_corpus(_clustered_corpus(tmp_path))
+    phase_of = {c["name"]: c["phase"] for c in corpus["cases"]}
+    game_of = {c["name"]: c["gameId"] for c in corpus["cases"]}
+    losses = {c["name"]: 0.01 for c in corpus["cases"]}
+    control = [{"caseLosses": dict(losses), "phaseOf": phase_of}]
+    treatment = [{"caseLosses": dict(losses), "phaseOf": phase_of}]
+    rows = race_recipe.compare(control, treatment, resamples=100, groups=game_of)
+    assert rows["overall"]["clusters"] == 4
+    assert rows["overall"]["cases"] == 20
+    plain = race_recipe.compare(control, treatment, resamples=100)
+    assert plain["overall"]["clusters"] is None
+
+
+def test_compare_rejects_incomplete_group_mapping(tmp_path):
+    corpus = race_recipe.load_corpus(_clustered_corpus(tmp_path))
+    phase_of = {c["name"]: c["phase"] for c in corpus["cases"]}
+    losses = {c["name"]: 0.01 for c in corpus["cases"]}
+    control = [{"caseLosses": dict(losses), "phaseOf": phase_of}]
+    treatment = [{"caseLosses": dict(losses), "phaseOf": phase_of}]
+    with pytest.raises(race_recipe.RaceRecipeError):
+        race_recipe.compare(control, treatment, resamples=50, groups={"g0-00": "game-0"})
+
+
+def test_build_report_uses_game_clusters_by_default(tmp_path):
+    corpus = _clustered_corpus(tmp_path)
+    losses = {"g%d-%02d" % (g, i): 0.01 for g in range(4) for i in range(5)}
+    _er(tmp_path, "control", "seed0", losses)
+    _er(tmp_path, "treatment", "seed0", losses)
+    report = race_recipe.build_report(
+        tmp_path / "control", tmp_path / "treatment", corpus=corpus, resamples=100
+    )
+    assert report["clusterBootstrap"] is True
+    assert report["comparison"]["overall"]["clusters"] == 4
+    plain = race_recipe.build_report(
+        tmp_path / "control",
+        tmp_path / "treatment",
+        corpus=corpus,
+        resamples=100,
+        cluster=False,
+    )
+    assert plain["clusterBootstrap"] is False
+    assert plain["comparison"]["overall"]["clusters"] is None
+
+
+def test_render_markdown_states_bootstrap_unit(tmp_path):
+    corpus = _clustered_corpus(tmp_path)
+    losses = {"g%d-%02d" % (g, i): 0.01 for g in range(4) for i in range(5)}
+    _er(tmp_path, "control", "seed0", losses)
+    _er(tmp_path, "treatment", "seed0", losses)
+    report = race_recipe.build_report(
+        tmp_path / "control", tmp_path / "treatment", corpus=corpus, resamples=100
+    )
+    text = race_recipe.render_markdown(report)
+    assert "Bootstrap birimi: **oyun (kume)**" in text
+    assert "Kume sayisi: **4** oyun" in text
+    plain = race_recipe.build_report(
+        tmp_path / "control",
+        tmp_path / "treatment",
+        corpus=corpus,
+        resamples=100,
+        cluster=False,
+    )
+    assert "Bootstrap birimi: **vaka (kume yok sayilir)**" in race_recipe.render_markdown(plain)

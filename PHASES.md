@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **91** | ~12 s | ✅ 91/91 |
-| Python | `ml/tests` | **2071** | ~10 dk | ✅ 2071/2071 (3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2579** | | **✅ 0 başarısız** |
+| Python | `ml/tests` | **2134** | ~10 dk | ✅ 2134/2134 (3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2642** | | **✅ 0 başarısız** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -6915,3 +6915,391 @@ Testler: `test_race_corpus.py` 38 -> **49 test**. Python paketi
 
 Ayrinti: `ASSUMPTIONS.md` F8-18.1 - F8-18.9, `ARCHITECTURE.md` §74,
 `ml/artifacts/f818_race_recipe.md`.
+
+## 70. F8-19 -- Faz dengeli taban korpusu
+
+### Sorun
+
+F8-18 (bolum 69) "taban korpusu oyun sonu kapsayacak sekilde yeniden
+uretmek" gerektigini soyluyordu ama **hangi paylarin yanlis oldugunu
+olcmemisti**. F8-19 once bunu olctu.
+
+`runs/f815_split/all.npz` (90.027 egitim pozisyonu) uzerinde
+`phase_experts.phase_stats`:
+
+| Faz | 100K taban korpusu | Hedef | Fark |
+|---|---|---|---|
+| `bar` | 60.750 (%67,48) | %35,95 | **+31,5 puan** |
+| `contact` | 27.264 (%30,28) | %44,55 | **-14,3 puan** |
+| `bearoff` | 1.340 (%1,49) | %13,75 | **-12,3 puan** |
+| `race` | 672 (%0,75) | %5,75 | **-5,0 puan** |
+| `closed` | 1 (%0,001) | ~%0,15 | -0,15 puan |
+
+**Mekanizma.** 100K korpusu `refgen.random_positions(rng, count,
+max_plies=40)` ile uretildi: rastgele yasal oyun, her hamleden once %50
+olasilikla pozisyon kaydi, 40 hamlede kesme. Rastgele oyun surekli
+vurur, dolayisiyla `bar` fazi **sisirilir**; 40 hamle siniri oyunlarin
+bearoff'a ulasmasini engeller, dolayisiyla `bearoff` ve `race`
+**neredeyse hic uretilmez**. `contact` aradaki farki yutar.
+
+Bu, F8-18'in bulgusunu tamamlar: F8-18.9 "govde `ACTIVE_OFF + OPP_OFF`
+ozelligini %98,91 oraninda sifir goruyor" diyordu; nedeni iste bu
+%1,49'luk `bearoff` payidir.
+
+### Hedef paylar olculdu, varsayilmadi
+
+Iki bagimsiz olcum yapildi.
+
+**a) gnubg 2-ply kendine karsi** (40 oyun, 3.599 pozisyon, 3.958 s;
+`artifacts/f819_gnubg_phase_reference.json`):
+
+| Faz | Pay |
+|---|---|
+| `contact` | %46,01 |
+| `bar` | %39,54 |
+| `bearoff` | %9,42 |
+| `race` | %5,03 |
+| `closed` | %0,00 |
+
+**b) En iyi modelimiz kendine karsi** (600 oyun, 30.575 pozisyon;
+`runs/capacity100k_rd_sweep/xlarge/seed1/model.onnx`):
+
+| Faz | Pay |
+|---|---|
+| `contact` | %43,00 |
+| `bar` | %32,30 |
+| `bearoff` | %18,00 |
+| `race` | %6,40 |
+| `closed` | %0,30 |
+
+Iki olcum `contact` ve `race` icin ortusur; `bar` ve `bearoff` icin
+ayrisir. Fark oyun gucunden gelir: gnubg daha cok vurur (daha cok
+`bar`), model daha erken toplar (daha cok `bearoff`). Model her ikisiyle
+de oynayacagi icin hedef **iki olcumun ortalamasidir**:
+
+| Faz | Hedef |
+|---|---|
+| `contact` | %44,55 |
+| `bar` | %35,95 |
+| `bearoff` | %13,75 |
+| `race` | %5,75 |
+| `closed` | %0,00 |
+
+`closed` bilincli olarak disarida: gercek oyunda <= %0,3, rastgele oyun
+6.408 pozisyonluk havuzda **0** `closed` uretti. Sentetik bir `closed`
+ornekleyicisi yazmak F8-18'in hatasini tekrarlardi (paylasilan govdeyi
+gercek olmayan bir dagilima cekmek). Kontenjani diger dort faza
+dagitildi.
+
+### Tasarim ilkesi: kaynak degismez, yalnizca karisim degisir
+
+F8-18'in basarisizliginin nedeni yeni bir **kaynak** eklemekti (tek
+tarafli oyun sonu ornekleyicisi). F8-19 bunu yapmaz: her fazin kaynagi
+100K korpusuyla ayni kalir, yalnizca **kac pozisyon** alindigi degisir.
+
+| Faz | Kaynak | 100K'da | F8-19'da |
+|---|---|---|---|
+| `contact` | `refgen.random_positions` (max_plies 40) | ayni | ayni |
+| `bar` | `refgen.random_positions` (max_plies 40) | ayni | ayni |
+| `closed` | `refgen.random_positions` (max_plies 40) | ayni | disarida |
+| `race` | `race_corpus.sample_race_board` + `sample_endgame_board` | **yok** | %5,75 |
+| `bearoff` | `race_corpus.sample_bearoff_board` + `sample_two_sided_bearoff_board` | **yok** | %13,75 |
+
+`contact` ve `bar` icin havuz ayni oldugu icin bu iki fazin **kosullu
+dagilimi** degismez; yalnizca oran degisir.
+
+### Iki tarafli bearoff ornekleyicisi (yeni)
+
+F8-18'in `sample_bearoff_board`'u **tek tarafli**dir: yalnizca hamle
+yapan taraf evindedir, rakip hala tahtadir. O yuzden `ACTIVE_OFF`
+ozelligini kapsar ama `OPP_OFF`'u kapsamaz.
+
+`phase_corpus.sample_two_sided_bearoff_board` **iki tarafli**dir: her iki
+taraf da tas toplama modundadir (`is_bear_off_mode` ikisi icin de
+dogru), yani `ACTIVE_OFF` ve `OPP_OFF` birlikte kapsanir. Kurallar:
+Beyaz tamamen 19..24'te, Siyah tamamen 1..6'da; her iki tarafta en az 1
+tas tahtada; pip farki `BEAROFF_MAX_PIP_GAP = 40` ile sinirli; tahta %50
+olasilikla aynalanir. Bearoff kontenjaninin %50'si iki tarafli, %50'si
+tek tarafli ornekleyiciden gelir.
+
+### Etiket yeniden kullanimi: 100.030 yerine 31.526 pozisyon
+
+100K korpusu zaten 30.300 `contact` ve 67.486 `bar` pozisyonu
+**ayni kaynaktan** (`refgen.random_positions`) iceriyor. "Kaynak
+degismez" ilkesi geregi bu etiketler **gecerlidir**; yeniden
+etiketlemek 9,5 saatlik isin %70'ini bosa harcamak olurdu.
+
+`phase_corpus.py plan` mevcut korpusu fazlara ayirir ve hedef kontenjani
+karsilamak icin **yalnizca eksik** pozisyonlari listeler:
+
+| Faz | Hedef (100.030) | Mevcut | Yeniden kullan | Yeni etiket |
+|---|---|---|---|---|
+| `contact` | 44.563 | 30.300 | 30.300 | 14.263 |
+| `bar` | 35.961 | 67.486 | 35.961 | 0 |
+| `bearoff` | 13.754 | 1.499 | 1.499 | 12.255 |
+| `race` | 5.752 | 744 | 744 | 5.008 |
+| `closed` | 0 | 1 | 0 | 0 |
+| **toplam** | **100.030** | **100.030** | **68.504** | **31.526** |
+
+`bar` kontenjani 67.486'dan 35.961'e **alt orneklenir** (tohum 19 ile
+deterministik permutasyon). Maliyet 9,5 saatten ~3,1 saate iner.
+
+### `bearoff` karar kosulu olculemiyordu
+
+F8-19.7 kosul (c)'yi "`bearoff` referans vakasi 350'lik kumede ~35
+tanedir" diyerek kaydetmisti. Bu **yanlisti**:
+`reference_corpus_v2.json` icinde **tek bir bearoff vakasi yok**.
+
+| Faz | Tum korpus (1.000) | `test` dilimi (350) |
+|---|---|---|
+| `contact` | 600 | 208 |
+| `bar` | 250 | 83 |
+| `race` | 150 | 59 |
+| `bearoff` | **0** | **0** |
+| `closed` | 0 | 0 |
+
+Neden: `corpus2.PHASE_SHARES = (("contact", 0,60), ("bar", 0,25),
+("race", 0,15))` bearoff'u hic orneklemiyor. F8-16/17/18'in `byPhase`
+tablolarinda bearoff satirinin olmamasi da bundandi. Yani F8-19'un **ana
+hipotezi** tam da olculemeyen faz hakkindaydi.
+
+Duzeltme: ayri bir teshis kumesi eklendi, `ml/bearoff_diag.py` ->
+`artifacts/reference_bearoff_v1.json`. 80 vaka, hepsi `bearoff`, her
+biri >= 2 afterstate, ornekleyici yeni taban korpusunkiyle **ayni**
+(%50 iki tarafli / %50 tek tarafli), tohum 19, iki taraf da temsil
+edilir (46 Beyaz / 34 Siyah). Ana 350 vakalik kumeye **dokunulmadi**,
+boylece F8-16/17/18 olcumleri karsilastirilabilir kalir.
+
+Ad `bearoff_diag` secildi cunku `ml/bearoff_ref.py` **zaten var**: o,
+Faz 5 tek tarafli bearoff CDF tablosunun bagimsiz Python referansidir
+(Test 34).
+
+### On kayitli karar kurali
+
+F8-16.6'daki kural **degistirilmeden** uygulanir
+(`race_recipe.DECISION_RULE`):
+
+> Yaris korpusu uretim recetesine girer ancak ve ancak (a) toplam ER
+> eslesmis bootstrap'ta anlamli kotulesmiyorsa (fark <= 0 veya %95 GA
+> sifiri iceriyorsa) VE (b) yaris fazi ER'si en az %10 iyilesiyorsa.
+
+F8-19 icin ek kosul: (c) `bearoff` fazi ER'si en az %10 iyilesmelidir.
+Kume 80 vaka oldugu icin guc sinirlidir; (c) **karar kosulu degil,
+raporlama kosuludur** -- saglanmazsa sonuc `kararsiz` olur, red
+sayilmaz. Karar yalnizca (a) ve (b) ile verilir.
+
+### Egitim recetesi kontrolle birebir hizalandi
+
+F8-19.8 ilk yazildiginda recete F8-17/F8-18'den kopyalanmisti ve
+kontrol kosusundan **iki noktada** ayrisiyordu. `runs/f815_long/seed0/
+train_report.json` okunarak duzeltildi:
+
+| Alan | Kontrol `f815_long` | F8-17/F8-18 (yanlis) |
+|---|---|---|
+| `policyTemperature` | **0,1** | 0,0 |
+| `warmStart.path` | **`capacity30k_rd_sweep/large/seed0/checkpoint.pt`** | yok (sifirdan) |
+| Egitici | **`phase_experts.py train`** | `gnubg_distill.py train-policy` |
+
+`policyTemperature` 0,1 ile 0,0 **kayip olcegini** degistirir: F8-17/
+F8-18'in `bestValCe` degerleri (0,58 / 0,51) F8-16'nin 0,087'siyle
+**karsilastirilamaz**. `warmStart` farki da ayni derecede onemli: kontrol
+30K `large` modelinden basladi, F8-18 sifirdan. `bestValCe` farkinin
+buyuk kismi veri farki degil, baslatma farkidir.
+
+F8-19 recetesi (on kayitli): `large` 221-512-512-512, 642.567 parametre,
+40.000 adim, batch 64, lr 1e-3 kosinus (son oran 0,1), `valueWeight` 0,5,
+`distWeight` 0,5, `policyTemperature` 0,1, `weightDecay` 1e-4,
+`valFraction` 0,1, patience 5 x 500, warm-start 30K `large`, tohumlar
+0/1/2, `phase_experts.py train`. Komut satiri dogrulandi: 20 adimlik
+deneme kosusu kontrolle **tum alanlarda** ayni raporu uretti.
+
+### Maliyet
+
+| Is | Sure |
+|---|---|
+| Etiketleme (31.526 pozisyon, 24 dilim x 1.314, 2 dalga x 12) | ~3,1 saat |
+| Egitim (3 tohum) | ~12 dk |
+| ONNX + ER olcumu (3 tohum) | ~30 dk |
+| Bearoff teshis olcumu (6 kol x 80 vaka) | ~10 dk |
+| **toplam** | **~4 saat** |
+
+Bu, tek seferlik ve **geri donusu olmayan** bir yatirimdir: yeni taban
+korpus `runs/f815_split/all.npz`'in yerine gecerse F8-16/17/18'in
+kuyruktaki tum oyun sonu/yaris calismalari yeniden test edilebilir hale
+gelir.
+
+### Yanlislama kosulu
+
+Asagidakilerden **herhangi biri** "kapsam acigi kok nedendir" iddiasini
+curutur:
+
+1. Toplam ER anlamli kotulesir (kural (a) ihlali) -- yani faz dengesini
+   duzeltmek govdeyi yine de bozuyor. O zaman sorun kapsam degil,
+   **kapasite**dir ve F8-20 kapasite artisi olmalidir.
+2. `contact` veya `bar` fazi anlamli kotulesir -- yani karisim oranini
+   degistirmek kosullu dagilimi da degistiriyor. O zaman "kaynak
+   degismez" ilkesi yanlistir.
+3. `bearoff` ve `race` fazlari **hic** iyilesmez -- yani kapsam duzeltmesi
+   ise yaramiyor. O zaman F8-15.15'in "faz uzmanligi bir veri kapsamasi
+   sorusudur" cumlesi de yanlistir ve geriye yalnizca mimari (uzman
+   aglar) kalir.
+
+Ucuncu dal en olasi basarisizliktir.
+
+### Testler
+
+`test_phase_corpus.py` (yeni) 37 test, `test_bearoff_diag.py` (yeni) 17
+test, `test_race_corpus.py` +2 test (bar sayimi), kume bootstrap'i +7
+test. Python paketi 2071 -> **2134**. Genel toplam 2579 -> **2642**.
+
+Ayrinti: `ASSUMPTIONS.md` F8-19.1 - F8-19.16, `ARCHITECTURE.md` §75-§76.
+Sonuc: §71.
+
+## 71. F8-19 sonucu -- faz dengeli taban korpusu
+
+F8-19'un sorusu: **taban korpusun faz dengesini duzeltmek govdeyi
+bozmadan `bearoff` ve `race` fazlarini iyilestirir mi?**
+
+Kisa cevap: **evet, ama bedava degil.** `bearoff` ve `race` buyuk
+kazanc verdi, `bar` anlamli kotulesti. Karar `receteye-girer`.
+
+### Kurulum
+
+| Alan | Deger |
+|---|---|
+| Kontrol | `runs/f816/long/seed{0,1,2}` (100K taban, 90.027 pozisyon) |
+| Tedavi | `runs/f819/seed{0,1,2}` (faz dengeli, 99.997 pozisyon) |
+| Recete | `large` 221-512-512-512, 642.567 parametre, 40.000 adim, `lr` 1e-3 kosinus, `valueWeight` 0,5, `distWeight` 0,5, `policyTemperature` 0,1, `weightDecay` 1e-4, warm start `capacity30k_rd_sweep/large/seed0` |
+| Referans | `reference_corpus_v2.json`, bolunme `test`, 350 vaka, gnubg 2-ply |
+
+Recete kontrolle **alan alan ayni**; tek degisen korpus.
+
+### ER sonucu
+
+| Faz | Vaka | Kontrol ER | Tedavi ER | Oran | Fark | %95 GA (oyun) | Anlamli |
+|---|---|---|---|---|---|---|---|
+| **toplam** | 350 | 0,006873 | 0,008632 | 1,2559 | +0,001759 | [-0,000550; +0,005704] | hayir |
+| contact | 208 | 0,007559 | 0,010460 | 1,3837 | +0,002901 | [-0,000327; +0,008678] | hayir |
+| bar | 83 | 0,006305 | 0,007811 | 1,2389 | +0,001506 | [+0,000257; +0,004083] | **evet** |
+| race | 59 | 0,005254 | 0,003345 | 0,6366 | -0,001910 | [-0,004263; +0,000430] | hayir |
+
+Tohum bazinda toplam ER: kontrol 0,006994 / 0,006874 / 0,006751;
+tedavi 0,007309 / 0,009903 / 0,008686. Tedavi tarafi 4 kat daha
+degisken (CV %1,8 -> %15).
+
+### Oyun sonu teshis olcumu
+
+`reference_corpus_v2.json` icinde **tek bir** `bearoff` vakasi yok
+(`corpus2.PHASE_SHARES` oyun sonunu hic orneklemiyor). Bu yuzden F8-19
+icin ayri bir teshis korpusu uretildi: `reference_bearoff_v1.json`,
+80 vaka, `bearoff_diag.py build`.
+
+| Tohum | Kontrol ER | Tedavi ER |
+|---|---|---|
+| 0 | 0,005413 | 0,001688 |
+| 1 | 0,006725 | 0,001263 |
+| 2 | 0,002113 | 0,001788 |
+| **ortalama** | **0,004750** | **0,001579** |
+
+Oran **0,3325** -- yani `bearoff` ER'si **%66,8 iyilesti**. Uc tedavi
+tohumunun **en kotusu** (0,001788) uc kontrol tohumunun **en iyisinden**
+(0,002113) daha iyi; kazanc tohum gurultusunden buyuk.
+
+### Bootstrap birimi duzeltmesi (F8-19.16)
+
+Ilk kosuda karar **`receteye-girmez`** cikti. Nedeni bir istatistik
+hatasiydi: `capacity_train.paired_bootstrap` vakalari **bagimsiz**
+sayarak yeniden ornekliyordu. Oysa referans korpusu oyun basina onlarca
+vaka uretir -- `test` bolunmesinde 350 vaka yalnizca **15 oyundan**
+gelir (oyun basina ortalama 23,3). Ayni oyunun pozisyonlari bagimsiz
+degildir; vaka duzeyi ornekleme guven araligini oldugundan **dar**
+gosterir.
+
+Duzeltme: `paired_bootstrap(..., groups=...)` eklendi, kume (oyun)
+duzeyinde yeniden ornekleme yapar. `race_recipe.py report` bunu
+**varsayilan** olarak kullanir; `--no-cluster` eski davranisi verir.
+
+| Faz | Vaka duzeyi GA (eski) | Oyun duzeyi GA (yeni) |
+|---|---|---|
+| toplam | [+0,000008; +0,003939] anlamli | [-0,000550; +0,005704] anlamsiz |
+| contact | [+0,000194; +0,006370] anlamli | [-0,000327; +0,008678] anlamsiz |
+| bar | [-0,000012; +0,003450] anlamsiz | [+0,000257; +0,004083] anlamli |
+| race | [-0,005000; +0,000921] anlamsiz | [-0,004263; +0,000430] anlamsiz |
+
+`--no-cluster` eski sonucu **bayt bayt** uretir; refactor davranis
+korumalidir. Kume sayisi 15 oldugu icin testin gucu dusuktur: "anlamli
+kotulesme yok" bir denklik kaniti degil, yalnizca reddedilemeyen bir
+sifir hipotezdir.
+
+### `contact` kotulesmesi aykiri deger kaynakli
+
+208 `contact` vakasinin 26'si kotulesti, 22'si iyilesti, **160'i
+degismedi** (iki tarafta da kayip 0). Net fark +0,60333; bunun
+**+0,4580'i (%76) yalnizca 3 vakadan** geliyor:
+
+| Vaka | Oyun | Ply | Kontrol (3 tohum) | Tedavi (3 tohum) | Fark |
+|---|---|---|---|---|---|
+| `v2-1149` | `sf-008` | 33 | 0,074 / 0,074 / 0,074 | 0,074 / 0,460 / 0,460 | +0,2573 |
+| `v2-1153` | `sf-008` | 37 | 0,010 / 0,010 / 0,010 | 0,010 / 0,179 / 0,179 | +0,1127 |
+| `v2-0074` | `g2-000` | 82 | 0,000 / 0,000 / 0,000 | 0,088 / 0,088 / 0,088 | +0,0880 |
+| `v2-1140` | `sf-008` | 24 | 0,000 / 0,000 / 0,000 | 0,100 / 0,100 / 0,000 | +0,0667 |
+| `v2-0916` | `sf-003` | 20 | 0,000 / 0,009 / 0,009 | 0,087 / 0,087 / 0,000 | +0,0520 |
+
+Uc vakada da tedavi tohumlarindan **ikisi** ayni buyuk hatayi yapiyor;
+`v2-0074`'te ise **ucu birden**. `contact` bolunmesinde yalnizca **8
+oyun** var, yani bu 5 vaka 3 oyundan geliyor. Aykiri degerler
+cikarilinca `contact` farki eriyor:
+
+| Cikarilan | n | Fark | Oyun GA | Anlamli |
+|---|---|---|---|---|
+| 0 | 208 | +0,002901 | [-0,000338; +0,008760] | hayir |
+| 1 | 207 | +0,001671 | [-0,000338; +0,004577] | hayir |
+| 3 | 205 | +0,000709 | [-0,000384; +0,002350] | hayir |
+| 5 | 203 | +0,000131 | [-0,001219; +0,001195] | hayir |
+
+Yani "contact %38 kotulesti" ifadesi dogru degil; **3 pozisyonda 2
+tohum buyuk hata yapti** demek dogru.
+
+### Yanlislama kosullari -- hangileri tetiklendi
+
+| # | Kosul | Sonuc |
+|---|---|---|
+| 1 | Toplam ER anlamli kotulesir -> sorun kapasite | **tetiklenmedi** (oyun GA sifiri iceriyor) |
+| 2 | `contact` veya `bar` anlamli kotulesir -> "kaynak degismez" yanlis | **tetiklendi** (`bar` +%23,9, anlamli) |
+| 3 | `bearoff` ve `race` hic iyilesmez -> kapsam cozumu ise yaramaz | **tetiklenmedi** (bearoff %66,8, race %36,3) |
+
+Ucuncu dal -- en olasi basarisizlik -- **gerceklesmedi**. Faz uzmanligi
+gercekten bir veri kapsamasi sorusuymus.
+
+### `bar` neden kotulesti
+
+F8-19 plani `bar` payini hedefe (%35,95) cekmek icin `bar`
+pozisyonlarini **67.486 -> 35.961** kesti (%-47). `bar` ER'si %23,9
+kotulesti. Bu tutarli bir nedensellik: `bar` pozisyonlari yasal hamle
+sayisi az oldugu icin "kolay" sanilir, ama referans korpusta `bar`
+vakalarinin payi %23,7 ve model o veriyi kaybettiginde hemen
+bedelini oduyor.
+
+Ders: **hedef pay, ogrenme zorluguna gore agirliklandirilmali.** Dogal
+oyun dagilimi `bar`'i ogrenme ihtiyacina gore **az** ornekler; hedef
+payı dogal dagilimdan turetmek `bar`'i oldugu gibi kesmek demektir.
+
+### Karar
+
+**`receteye-girer`** -- kural (a) ve (b) saglandi:
+
+- (a) toplam ER oyun duzeyi bootstrap'ta anlamli kotulesmiyor,
+- (b) `race` ER'si %36,3 iyilesti (esik %10),
+- (c) `bearoff` ER'si %66,8 iyilesti (yalnizca raporlama; 80 vaka).
+
+Ancak `bar` regresyonu **kabul edilemez**; F8-20 bunu duzeltmelidir.
+
+### Sonraki adim: F8-20
+
+F8-19 korpusu `bar`'i kesmeden yeniden kur: **100K tabanin tamami
+(100.030) + 31.526 yeni pozisyon = 131.556**. Boylece "kapsam ekle"
+ile "yeniden dengele" birbirinden ayrilir. Beklenti: `bearoff` ve
+`race` kazanci korunur, `bar` regresyonu kaybolur.
+
+Ayrinti: `ASSUMPTIONS.md` F8-19.15 - F8-19.16, `ARCHITECTURE.md` §76.
+

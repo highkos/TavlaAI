@@ -167,7 +167,12 @@ def is_race_board(board: Sequence[int]) -> bool:
 
 
 def borne_off(board: Sequence[int], side: int) -> int:
-    """``side`` (+1 Beyaz, -1 Siyah) icin toplanmis tas sayisi."""
+    """``side`` (+1 Beyaz, -1 Siyah) icin toplanmis tas sayisi.
+
+    **Bar dahil**: bardaki tas tahtada sayilir, yoksa barda tas varken
+    fonksiyon onu toplanmis sanar (F8-19.2). ``pip_count`` de bari sayar;
+    iki fonksiyon ayni tas kumesini kullanmalidir.
+    """
     on_board = 0
     for point in range(1, 25):
         value = int(board[point])
@@ -175,6 +180,10 @@ def borne_off(board: Sequence[int], side: int) -> int:
             on_board += value
         elif side < 0 and value < 0:
             on_board += -value
+    if side > 0 and int(board[0]) > 0:
+        on_board += int(board[0])
+    if side < 0 and int(board[25]) < 0:
+        on_board += -int(board[25])
     return 15 - on_board
 
 

@@ -134,8 +134,13 @@ def measure_model(
     }
 
 
-def _matrix(measurements: Sequence[dict[str, Any]], phase: str | None) -> list[list[float]]:
-    """Tohum x vaka kayip matrisi; ``phase`` verilirse o fazla sinirlanir."""
+def _matrix(
+    measurements: Sequence[dict[str, Any]], phase: str | None
+) -> tuple[list[list[float]], list[str]]:
+    """Tohum x vaka kayip matrisi; ``phase`` verilirse o fazla sinirlanir.
+
+    Vaka adlari da dondurulur: kume (oyun) bazli bootstrap icin gerekir.
+    """
     names: list[str] | None = None
     rows: list[list[float]] = []
     for m in measurements:
@@ -151,7 +156,7 @@ def _matrix(measurements: Sequence[dict[str, Any]], phase: str | None) -> list[l
         rows.append([float(losses[k]) for k in keys])
     if not rows or not names:
         raise RaceRecipeError("bos olcum matrisi (faz=%r)" % (phase,))
-    return rows
+    return rows, names
 
 
 def compare(
@@ -160,8 +165,14 @@ def compare(
     *,
     resamples: int = capacity_train.BOOTSTRAP_RESAMPLES,
     seed: int = 0,
+    groups: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Iki kosuyu toplam ve faz bazinda eslesmis bootstrap ile karsilastirir."""
+    """Iki kosuyu toplam ve faz bazinda eslesmis bootstrap ile karsilastirir.
+
+    ``groups`` vaka adi -> kume (oyun) eslemesidir. Verilirse bootstrap
+    kume duzeyinde yapilir; referans korpusu oyun basina onlarca vaka
+    urettigi icin vaka duzeyi ornekleme guven araligini daraltir.
+    """
     if len(control) != len(treatment):
         raise RaceRecipeError(
             "tohum sayisi farkli: %d vs %d" % (len(control), len(treatment))
@@ -170,12 +181,21 @@ def compare(
     for phase in (None,) + PHASES:
         key = "overall" if phase is None else phase
         try:
-            a = _matrix(control, phase)
-            b = _matrix(treatment, phase)
+            a, names = _matrix(control, phase)
+            b, other = _matrix(treatment, phase)
         except RaceRecipeError:
             continue
+        if other != names:
+            raise RaceRecipeError("kontrol ve tedavi ayni vakalari olcmedi (faz=%r)" % (key,))
+        cluster_ids = None
+        if groups is not None:
+            cluster_ids = [groups.get(n) for n in names]
+            if any(g is None for g in cluster_ids):
+                raise RaceRecipeError("kume eslemesi eksik (faz=%r)" % (key,))
         try:
-            boot = capacity_train.paired_bootstrap(a, b, resamples=resamples, seed=seed)
+            boot = capacity_train.paired_bootstrap(
+                a, b, resamples=resamples, seed=seed, groups=cluster_ids
+            )
         except ValueError as exc:
             raise RaceRecipeError("bootstrap basarisiz (%s): %s" % (key, exc)) from exc
         base = sum(sum(r) for r in a) / (len(a) * len(a[0]))
@@ -183,6 +203,7 @@ def compare(
         out[key] = {
             "cases": len(a[0]),
             "seeds": len(a),
+            "clusters": boot.get("clusters"),
             "controlEr": base,
             "treatmentEr": cand,
             "ratio": (cand / base) if base else None,
@@ -325,8 +346,18 @@ def _fmt(value: Any, digits: int = 6) -> str:
 def render_markdown(report: dict[str, Any]) -> str:
     """Raporu markdown tablosuna cevirir."""
     rows = report["comparison"]
+    overall = rows.get("overall") or {}
+    cluster_line = "Bootstrap birimi: **%s**." % (
+        "oyun (kume)" if report.get("clusterBootstrap", True) else "vaka (kume yok sayilir)",
+    )
+    if overall.get("clusters"):
+        cluster_line += " Kume sayisi: **%d** oyun (vaka basina ortalama %.1f)." % (
+            int(overall["clusters"]),
+            float(overall.get("cases") or 0) / float(overall["clusters"]),
+        )
     lines = [
-        "# F8-16 — Yaris korpusunun genel ER'ye etkisi",
+        "# Yaris recetesi karari — %s vs %s"
+        % (report.get("control"), report.get("treatment")),
         "",
         "Korpus: `%s`, bolunme `%s`, gnubg %d-ply."
         % (
@@ -341,6 +372,7 @@ def render_markdown(report: dict[str, Any]) -> str:
             report.get("treatment"),
             len(report.get("treatmentSeeds") or []),
         ),
+        cluster_line,
         "",
         "| Faz | Vaka | Kontrol ER | Tedavi ER | Oran | Fark | %95 GA | Anlamli |",
         "|---|---|---|---|---|---|---|---|",
@@ -447,8 +479,15 @@ def build_report(
     split: str = "test",
     resamples: int = capacity_train.BOOTSTRAP_RESAMPLES,
     seed: int = 0,
+    cluster: bool = True,
 ) -> dict[str, Any]:
-    """Iki kosu klasorunu karsilastiran raporu uretir."""
+    """Iki kosu klasorunu karsilastiran raporu uretir.
+
+    ``cluster=True`` (varsayilan) bootstrap'i **oyun** duzeyinde yapar:
+    referans korpusu oyun basina onlarca vaka uretir ve ayni oyunun
+    pozisyonlari bagimsiz degildir. ``cluster=False`` eski vaka duzeyi
+    davranisini verir (karsilastirma icin).
+    """
     control_seeds, control = _load_seeds(control_dir)
     treatment_seeds, treatment = _load_seeds(treatment_dir)
     if control_seeds != treatment_seeds:
@@ -457,9 +496,16 @@ def build_report(
         )
     data = load_corpus(corpus)
     phase_of = {str(c.get("name")): str(c.get("phase") or "?") for c in data["cases"]}
+    game_of = {str(c.get("name")): str(c.get("gameId") or c.get("name")) for c in data["cases"]}
     for payload in control + treatment:
         payload["phaseOf"] = phase_of
-    rows = compare(control, treatment, resamples=resamples, seed=seed)
+    rows = compare(
+        control,
+        treatment,
+        resamples=resamples,
+        seed=seed,
+        groups=game_of if cluster else None,
+    )
     cases = select_cases(data, split)
     return {
         "version": RACE_RECIPE_VERSION,
@@ -470,6 +516,7 @@ def build_report(
         "treatment": Path(treatment_dir).name,
         "controlSeeds": control_seeds,
         "treatmentSeeds": treatment_seeds,
+        "clusterBootstrap": bool(cluster),
         "comparison": rows,
         "windowDiagnosis": window_diagnosis(control, treatment, cases),
         "verdict": verdict(rows),
@@ -497,6 +544,12 @@ def main(argv: list[str] | None = None) -> int:
     rep.add_argument("--split", default="test")
     rep.add_argument("--resamples", type=int, default=capacity_train.BOOTSTRAP_RESAMPLES)
     rep.add_argument("--seed", type=int, default=0)
+    rep.add_argument(
+        "--no-cluster",
+        dest="cluster",
+        action="store_false",
+        help="bootstrap'i vaka duzeyinde yap (eski davranis)",
+    )
     rep.add_argument("--json", type=Path, default=DEFAULT_JSON)
     rep.add_argument("--md", type=Path, default=DEFAULT_MD)
     rep.add_argument("--quiet", action="store_true")
@@ -536,6 +589,7 @@ def main(argv: list[str] | None = None) -> int:
         split=args.split,
         resamples=args.resamples,
         seed=args.seed,
+        cluster=args.cluster,
     )
     args.json.parent.mkdir(parents=True, exist_ok=True)
     args.json.write_text(

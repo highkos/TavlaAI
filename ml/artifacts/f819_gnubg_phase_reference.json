@@ -1,0 +1,20 @@
+{
+  "games": 40,
+  "positions": 3599,
+  "phases": {
+    "contact": 1656,
+    "race": 181,
+    "bearoff": 339,
+    "bar": 1423,
+    "closed": 0
+  },
+  "shares": {
+    "contact": 0.460128,
+    "race": 0.050292,
+    "bearoff": 0.094193,
+    "bar": 0.395388,
+    "closed": 0.0
+  },
+  "elapsedSeconds": 3958.1,
+  "method": "gnubg 2-ply hint self-play, random dice, MAX_GAME_PLIES=400"
+}

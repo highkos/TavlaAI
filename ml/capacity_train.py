@@ -530,6 +530,7 @@ def paired_bootstrap(
     resamples: int = BOOTSTRAP_RESAMPLES,
     alpha: float = BOOTSTRAP_ALPHA,
     seed: int = 0,
+    groups: Sequence[Any] | None = None,
 ) -> dict[str, Any]:
     """Tohum x vaka matrislerinde **eslesmis** bootstrap.
 
@@ -537,6 +538,13 @@ def paired_bootstrap(
     fark ``treatment - control`` alinir. Yeniden ornekleme **pozisyon**
     uzerinden yapilir (tohumlar ayni pozisyon kumesini gorur), boylece hem
     vaka hem tohum degiskenligi ayni araliga girer.
+
+    ``groups`` verilirse yeniden ornekleme **kume** (or. oyun) uzerinden
+    yapilir: secilen kumenin tum vakalari birlikte girer. Referans korpusu
+    oyun basina onlarca vaka urettigi icin ayni oyunun pozisyonlari
+    birbirinden bagimsiz degildir; vaka duzeyinde ornekleme guven
+    araligini daraltir (anti-muhafazakar). Kume sayisi az oldugunda
+    (or. 43 oyun) bu duzeltme karari degistirebilir.
     """
     import random  # noqa: PLC0415
 
@@ -557,14 +565,32 @@ def paired_bootstrap(
     ]
     observed = sum(sum(row) for row in diffs) / (len(diffs) * n_cases)
 
+    clusters: list[list[int]] | None = None
+    if groups is not None:
+        if len(groups) != n_cases:
+            raise ValueError(
+                "kume sayisi vaka sayisiyla uyusmuyor: %d vs %d" % (len(groups), n_cases)
+            )
+        buckets: dict[Any, list[int]] = {}
+        for i, g in enumerate(groups):
+            buckets.setdefault(g, []).append(i)
+        clusters = list(buckets.values())
+        if len(clusters) < 2:
+            raise ValueError("en az iki kume gerekli: %d" % (len(clusters),))
+
     rng = random.Random(seed)
     means: list[float] = []
     for _ in range(resamples):
-        picks = [rng.randrange(n_cases) for _ in range(n_cases)]
+        if clusters is None:
+            picks = [rng.randrange(n_cases) for _ in range(n_cases)]
+        else:
+            picks = []
+            for _ in range(len(clusters)):
+                picks.extend(clusters[rng.randrange(len(clusters))])
         total = 0.0
         for row in diffs:
             total += sum(row[i] for i in picks)
-        means.append(total / (len(diffs) * n_cases))
+        means.append(total / (len(diffs) * len(picks)))
     means.sort()
     lo = means[int((alpha / 2) * (resamples - 1))]
     hi = means[int((1 - alpha / 2) * (resamples - 1))]
@@ -580,6 +606,7 @@ def paired_bootstrap(
         "alpha": alpha,
         "seeds": len(diffs),
         "cases": n_cases,
+        "clusters": None if clusters is None else len(clusters),
     }
 
 

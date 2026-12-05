@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     2071/2071  (3 yavaş/koşullu test atlanır)
+ml/tests                     2134/2134  (3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   120/120
 Backgammon.UI.Tests           91/91
 ```
 
-Toplam **2579**.
+Toplam **2642**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -4639,3 +4639,198 @@ satirlari paylasilan govdeye hic girmemeli.
 
 Ayrinti: `ASSUMPTIONS.md` F8-18.1 - F8-18.9, `PHASES.md` §69,
 `ml/artifacts/f818_race_recipe.md`.
+
+## 75. Faz dengeli taban korpusu (F8-19)
+
+### Neden
+
+F8-18 (bolum 74) oyun sonu verisinin receteye girmesinin iki yolunu
+birakmisti: (1) taban korpusun kendisinde `bearoff` fazi bulunmasi,
+(2) faz uzmani aglar. F8-19 birinci yolu dener.
+
+Once **olcum**: `runs/f815_split/all.npz` (90.027 pozisyon) faz dagilimi
+`bar` %67,48, `contact` %30,28, `bearoff` %1,49, `race` %0,75. Hedef
+(gnubg 2-ply ve model kendine karsi olcumlerinin ortalamasi) `contact`
+%44,55, `bar` %35,95, `bearoff` %13,75, `race` %5,75.
+
+Kok neden `refgen.random_positions(rng, count, max_plies=40)`: rastgele
+oyun surekli vurur (`bar` sisirilir) ve 40 hamlede kesilir (oyunlar
+`bearoff`'a ulasamaz). F8-18.9'un "%98,91 satirda `ACTIVE_OFF + OPP_OFF`
+sifir" bulgusunun nedeni bu %1,49'luk paydir.
+
+### Tasarim
+
+`ml/phase_corpus.py` (yeni). Ilke: **kaynak degismez, yalnizca karisim
+degisir**. `contact`/`bar`/`closed` yine `refgen.random_positions`'tan
+gelir; `race` `race_corpus.sample_race_board` + `sample_endgame_board`,
+`bearoff` `race_corpus.sample_bearoff_board` +
+`sample_two_sided_bearoff_board`. `closed` disarida (gercek oyunda
+<= %0,3, rastgele oyun 6.408 pozisyonda 0 uretti).
+
+`sample_two_sided_bearoff_board` yenidir: F8-18'in ornekleyicisi tek
+tarafliydi ve `OPP_OFF`'u kapsamiyordu; bu, iki taraf da tas toplama
+modunda olacak sekilde uretir.
+
+### Etiket yeniden kullanimi
+
+100K korpusunun `contact` (30.300) ve `bar` (67.486) etiketleri **ayni
+kaynaktan** geldigi icin gecerlidir. `phase_corpus.py plan` yalnizca
+eksik fazlari listeler:
+
+| Faz | Hedef | Mevcut | Yeniden kullan | Yeni etiket |
+|---|---|---|---|---|
+| `contact` | 44.563 | 30.300 | 30.300 | 14.263 |
+| `bar` | 35.961 | 67.486 | 35.961 | 0 |
+| `bearoff` | 13.754 | 1.499 | 1.499 | 12.255 |
+| `race` | 5.752 | 744 | 744 | 5.008 |
+| **toplam** | **100.030** | **100.030** | **68.504** | **31.526** |
+
+Etiketleme 9,5 saatten ~3,1 saate iner. `combine` adimi yeniden
+kullanilan alt kumeyi yeni etiketlerle birlestirir; kuru kosuda
+(68.504 + 200 yapay) faz sayimlari planla **birebir** uyustu.
+
+### Olcum boslugu kapatildi
+
+`reference_corpus_v2.json` icinde **0 bearoff vakasi** var
+(`corpus2.PHASE_SHARES` bearoff'u orneklemiyor). F8-19'un ana hipotezi
+tam da bu faz hakkindaydi. `ml/bearoff_diag.py` ->
+`artifacts/reference_bearoff_v1.json`: 80 vaka, hepsi `bearoff`, >= 2
+afterstate, ornekleyici taban korpusunkiyle ayni, tohum 19, iki taraf da
+temsil edilir. Ana 350 vakalik kumeye dokunulmadi.
+
+`ml/bearoff_ref.py` ile karistirilmamalidir: o, Faz 5 tek tarafli
+bearoff CDF tablosunun bagimsiz Python referansidir (Test 34).
+
+### Recete
+
+Kontrol kosusu `runs/f815_long` ile **birebir**: `phase_experts.py
+train`, `large` 221-512-512-512 (642.567 parametre), warm-start
+`capacity30k_rd_sweep/large/seed0/checkpoint.pt`, 40.000 adim, batch 64,
+lr 1e-3 kosinus (son oran 0,1), `valueWeight` 0,5, `distWeight` 0,5,
+`policyTemperature` **0,1**, `weightDecay` 1e-4, `valFraction` 0,1,
+patience 5 x 500, tohumlar 0/1/2.
+
+F8-17/F8-18 `policyTemperature` 0,0 ve sifirdan baslatma kullanmisti; bu
+yuzden onlarin `bestValCe` degerleri (0,58 / 0,51) F8-16'nin 0,087'siyle
+karsilastirilamaz. F8-19 recetesi 20 adimlik deneme kosusuyla dogrulandi:
+rapor kontrolle tum alanlarda ayni.
+
+### Karar
+
+F8-16.6 kurali degismeden: (a) toplam ER eslesmis bootstrap'ta anlamli
+kotulesmiyor VE (b) `race` ER'si >= %10 iyilesiyor. Ek (c) `bearoff`
+ER'si >= %10 iyilesiyor -- 80 vaka oldugu icin **raporlama** kosulu,
+saglanmazsa `kararsiz`.
+
+Yanlislama: (1) toplam ER kotulesirse sorun kapsam degil **kapasite**dir
+(F8-20 kapasite artisi); (2) `contact`/`bar` kotulesirse "kaynak
+degismez" ilkesi yanlistir; (3) `bearoff`/`race` hic iyilesmezse geriye
+yalnizca mimari (uzman aglar) kalir.
+
+Ayrinti: `ASSUMPTIONS.md` F8-19.1 - F8-19.13, `PHASES.md` §70.
+
+## 76. Kume bootstrap'i ve F8-19 korpus mimarisi
+
+### Sorun
+
+`capacity_train.paired_bootstrap` eslesmis farki su sekilde yeniden
+ornekliyordu:
+
+```python
+picks = [rng.randrange(n_cases) for _ in range(n_cases)]
+```
+
+Bu, vakalarin **bagimsiz** oldugunu varsayar. Referans korpuslari ise
+oyun basina onlarca pozisyon uretir:
+
+| Korpus | Vaka | Oyun | Vaka/oyun |
+|---|---|---|---|
+| `reference_corpus_v2.json` (tum) | 1.000 | 43 | 23,3 |
+| ayni, `test` bolunmesi | 350 | 15 | 23,3 |
+| ayni, `contact` fazi | 208 | 8 | 26,0 |
+
+Ayni oyunun ardisik pozisyonlari ayni tahtadan turedigi icin
+korelasyonludur. Vaka duzeyi ornekleme bu korelasyonu yok sayar ve
+guven araligini **oldugundan dar** gosterir -- standart "cluster-robust
+inference" hatasi. F8-19'da bu hata karari tersine cevirdi.
+
+### Cozum
+
+`paired_bootstrap` kume parametresi kazandi:
+
+```python
+def paired_bootstrap(control, treatment, *, resamples=BOOTSTRAP_RESAMPLES,
+                     alpha=BOOTSTRAP_ALPHA, seed=0, groups=None):
+```
+
+`groups` verildiginde:
+
+1. `buckets[g].append(i)` ile vaka indeksleri kumelere ayrilir,
+2. her yeniden orneklemede **kume** cekilir ve uyelerinin tamami alinir
+   (`picks.extend(clusters[rng.randrange(len(clusters))])`),
+3. ortalama `len(diffs) * len(picks)`'e bolunur (kume boyutlari
+   degistigi icin agirlikli ortalama dogru olur),
+4. sonuca `"clusters": <kume sayisi>` eklenir; kume yoksa `None`.
+
+`len(groups) != n_cases` veya kume sayisi < 2 ise `ValueError`.
+
+`groups=None` **eski davranisi birebir korur**; bu yuzden mevcut cagiran
+kodlar etkilenmez.
+
+### `race_recipe.py` zinciri
+
+| Fonksiyon | Degisiklik |
+|---|---|
+| `_matrix(measurements, phase)` | artik `(rows, names)` dondurur; vaka adlari kume kimligiyle hizalanabilsin diye |
+| `compare(control, treatment, *, resamples, seed, groups=None)` | `groups: dict[vakaAdi, kumeId]`; eksik esleme `RaceRecipeError`; her satira `"clusters"` |
+| `build_report(..., cluster=True)` | korpustan `game_of = {name: gameId or name}` kurar; rapora `"clusterBootstrap"` |
+| `render_markdown(report)` | "Bootstrap birimi: **oyun (kume)**." + "Kume sayisi: **N** oyun (vaka basina ortalama X)." |
+| CLI `report` | `--no-cluster` (`dest="cluster", action="store_false"`) |
+
+Kume kimligi `case["gameId"]`'dir; `gameId` yoksa vaka kendi kumesi
+sayilir (tek elemanli kume), boylece sentetik korpuslar calismaya devam
+eder.
+
+### F8-19 korpus bilesimi
+
+`phase_corpus.py` mevcut tabandan **yeniden kullanim** ile yeni uretim
+birlestirir:
+
+| Faz | Kota | Mevcut | Yeniden kullan | Yeni uret |
+|---|---|---|---|---|
+| contact | 44.563 | 30.300 | 30.300 | 14.263 |
+| bar | 35.961 | 67.486 | 35.961 | 0 |
+| bearoff | 13.754 | 1.499 | 1.499 | 12.255 |
+| race | 5.752 | 744 | 744 | 5.008 |
+| closed | 0 | 1 | 0 | 0 |
+| **toplam** | **100.030** | | **68.504** | **31.526** |
+
+Sonuc `runs/f819/policy_phase_balanced.npz`: 99.997 pozisyon,
+2.245.072 aday (etiketlemede 33 pozisyon, %0,10 atlandi).
+
+`bar` kotasi mevcut stogun **altinda** oldugu icin `bar` kesildi; F8-19
+sonucu bunun `bar` ER'sini %23,9 kotulestirdigini gosterdi (bkz.
+`PHASES.md` §71). F8-20 kotayi mevcut stogun ustune cikaracaktir.
+
+### Eksen uyarisi
+
+`phase_corpus.plan_reuse` ve `phase_experts.phase_stats` bir pozisyonun
+fazini **en iyi afterstate'inin** vektoru uzerinden okur; uretim ise
+**pozisyonun** fazina gore yapilir. Iki eksen farklidir:
+
+- pozisyon ekseni: contact 44.563 / bar 35.961 / bearoff 13.754 / race 5.752
+- afterstate ekseni (`phase_stats`): contact 35.161 / bar 45.239 / bearoff 14.156 / race 5.441
+
+Bu bir hata degil; 14.263 yeni `contact` pozisyonunun 11.352'sinde
+(%79,6) en az bir `bar` afterstate'i var. Hedef paylar **pozisyon**
+ekseninde tanimli oldugu icin korpus dogru kurulmustur.
+
+### Testler
+
+`test_capacity_profiles.py` +3 (`test_317`-`test_319`): kume modu GA'yı
+genisletir, hatali `groups` reddedilir, kume basina tek vaka varsa iki
+mod ayni sonucu verir. `test_race_recipe.py` +4: `compare` kume sayisini
+raporlar, eksik esleme reddedilir, `build_report` varsayilan olarak
+kumeler, `render_markdown` birimi yazar. Python paketi 2127 -> **2134**,
+genel toplam 2635 -> **2642**.
+

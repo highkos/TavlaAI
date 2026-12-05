@@ -207,6 +207,30 @@ def test_borne_off_counts_missing_checkers():
     assert RC.borne_off(list(refgen.START_BOARD), -1) == 0
 
 
+def test_borne_off_counts_checkers_on_the_bar():
+    """F8-19.2: bardaki tas tahtada sayilir, toplanmis degil."""
+    board = list(refgen.START_BOARD)
+    board[1] -= 1
+    board[0] = 1
+    assert RC.borne_off(board, 1) == 0
+    # Bardaki tas 25 pip ekler; 1 hanesinden dusen tas 24 pip goturur.
+    assert RC.pip_count(board, 1) == RC.pip_count(list(refgen.START_BOARD), 1) + 1
+
+    board = list(refgen.START_BOARD)
+    board[24] += 1
+    board[25] = -1
+    assert RC.borne_off(board, -1) == 0
+    assert RC.pip_count(board, -1) == RC.pip_count(list(refgen.START_BOARD), -1) + 1
+
+
+def test_borne_off_matches_checker_total():
+    """Tahtadaki + toplanmis tas sayisi her zaman 30."""
+    rng = random.Random(41)
+    for board, _turn, _dice, _wo, _bo in refgen.random_positions(rng, 200, max_plies=40):
+        on_board = sum(abs(int(c)) for c in board)
+        assert on_board + RC.borne_off(board, 1) + RC.borne_off(board, -1) == 30
+
+
 def test_sample_endgame_board_always_bears_off():
     rng = random.Random(101)
     seen = 0

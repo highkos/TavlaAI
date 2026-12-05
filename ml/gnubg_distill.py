@@ -2332,6 +2332,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     lp.add_argument("--out", type=Path, required=True, help="cikti .npz")
     lp.add_argument("--positions", type=int, default=DEFAULT_POSITIONS)
+    lp.add_argument(
+        "--positions-file",
+        type=Path,
+        default=None,
+        help=(
+            "F8-19: hazir pozisyon listesi (JSON: [[board, turn, dice, wo, bo], ...]). "
+            "Verilirse --positions/--max-plies yok sayilir ve dilimler liste uzerinden "
+            "bitisik kesilir"
+        ),
+    )
     lp.add_argument("--plies", type=int, default=DEFAULT_PLIES)
     lp.add_argument(
         "--dist-plies",
@@ -2798,8 +2808,25 @@ def _cmd_label_policy(args: argparse.Namespace) -> int:
     # Her dilim ayri bir tohum kullanir: dilimler ayrik pozisyon kumeleri uretir ve
     # birlestirildiklerinde tek kosunun orneklemi kadar gecerli bir orneklem olur.
     seed = int(args.seed) + shard_index
-    count = int(args.positions) if shards == 1 else int(math.ceil(args.positions / shards))
-    positions = generate_positions(count, seed=seed, max_plies=args.max_plies)
+    positions_file = getattr(args, "positions_file", None)
+    if positions_file:
+        # F8-19: faz dengeli korpus hazir pozisyon listesiyle gelir, uretim
+        # atlanir. Dilimler **bitisik** kesilir: boylece dilimler ayrik kalir
+        # ve birlestirme sirasi tohumdan bagimsiz deterministik olur.
+        import phase_corpus  # noqa: PLC0415
+
+        all_positions = phase_corpus.read_positions_file(positions_file)
+        if shards > 1:
+            size = int(math.ceil(len(all_positions) / shards))
+            positions = all_positions[shard_index * size : (shard_index + 1) * size]
+        else:
+            positions = all_positions
+        count = len(positions)
+    else:
+        count = (
+            int(args.positions) if shards == 1 else int(math.ceil(args.positions / shards))
+        )
+        positions = generate_positions(count, seed=seed, max_plies=args.max_plies)
     if not positions:
         print("[hata] pozisyon uretilemedi", file=sys.stderr)
         return 2
@@ -2869,6 +2896,7 @@ def _cmd_label_policy(args: argparse.Namespace) -> int:
         "dists": bool(args.dists),
         "shards": shards,
         "shardIndex": shard_index,
+        "positionsFile": str(positions_file) if positions_file else None,
         "elapsedSeconds": round(time.time() - started, 2),
         "gnubg": str(exe),
         "license": LICENSE_NOTE,

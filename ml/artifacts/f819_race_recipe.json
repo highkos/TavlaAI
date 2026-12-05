@@ -1,0 +1,101 @@
+{
+  "clusterBootstrap": true,
+  "comparison": {
+    "bar": {
+      "cases": 83,
+      "ciHigh": 0.004083333333333334,
+      "ciLow": 0.00025714285714285634,
+      "clusters": 3,
+      "controlEr": 0.006305220883534136,
+      "diff": 0.0015060240963855431,
+      "pTwoSided": 0.0,
+      "ratio": 1.2388535031847137,
+      "seeds": 3,
+      "significant": true,
+      "treatmentEr": 0.007811244979919679
+    },
+    "contact": {
+      "cases": 208,
+      "ciHigh": 0.008678362573099417,
+      "ciLow": -0.0003271983640081816,
+      "clusters": 8,
+      "controlEr": 0.007559294871794871,
+      "diff": 0.002900641025641025,
+      "pTwoSided": 0.1626,
+      "ratio": 1.3837184651261394,
+      "seeds": 3,
+      "significant": false,
+      "treatmentEr": 0.010459935897435895
+    },
+    "overall": {
+      "cases": 350,
+      "ciHigh": 0.0057038413878562596,
+      "ciLow": -0.0005495780590717303,
+      "clusters": 15,
+      "controlEr": 0.006873333333333332,
+      "diff": 0.0017590476190476197,
+      "pTwoSided": 0.2118,
+      "ratio": 1.255923513925454,
+      "seeds": 3,
+      "significant": false,
+      "treatmentEr": 0.008632380952380952
+    },
+    "race": {
+      "cases": 59,
+      "ciHigh": 0.00042962962962963185,
+      "ciLow": -0.004262820512820506,
+      "clusters": 15,
+      "controlEr": 0.005254237288135598,
+      "diff": -0.001909604519774008,
+      "pTwoSided": 0.1158,
+      "ratio": 0.636559139784947,
+      "seeds": 3,
+      "significant": false,
+      "treatmentEr": 0.0033446327683615894
+    }
+  },
+  "control": "long",
+  "controlSeeds": [
+    "seed0",
+    "seed1",
+    "seed2"
+  ],
+  "corpus": "artifacts\\reference_corpus_v2.json",
+  "plies": 2,
+  "split": "test",
+  "treatment": "f819",
+  "treatmentSeeds": [
+    "seed0",
+    "seed1",
+    "seed2"
+  ],
+  "verdict": {
+    "decision": "receteye-girer",
+    "minGain": 0.01,
+    "overallWorse": false,
+    "raceGain": 0.36344086021505295,
+    "raceMinGain": 0.1,
+    "reason": "toplam ER kotulesmedi, yaris fazi 36.3% iyilesti",
+    "rule": "Yaris korpusu uretim recetesine girer ancak ve ancak (a) toplam ER eslesmis bootstrap'ta anlamli kotulesmiyorsa (fark <= 0 veya %95 GA sifiri iceriyorsa) VE (b) yaris fazi ER'si en az %10 iyilesiyorsa."
+  },
+  "version": 1,
+  "windowDiagnosis": {
+    "buckets": {
+      "below": {
+        "cases": 48,
+        "controlEr": 0.004986111111111116,
+        "ratio": 0.6740947075208926,
+        "treatmentEr": 0.0033611111111111203
+      },
+      "in": {
+        "cases": 11,
+        "controlEr": 0.006424242424242427,
+        "ratio": 0.5094339622641506,
+        "treatmentEr": 0.003272727272727272
+      }
+    },
+    "high": 150,
+    "low": 30,
+    "phase": "race"
+  }
+}

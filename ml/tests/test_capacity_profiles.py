@@ -662,6 +662,60 @@ def test_316_paired_bootstrap_rejects_mismatched_shapes():
         capacity_train.paired_bootstrap([], [])
 
 
+def test_317_paired_bootstrap_cluster_mode_widens_ci_on_clustered_data():
+    """Kume ici korelasyon varken kume bootstrap'i daha genis GA vermeli."""
+    import random
+
+    rng = random.Random(23)
+    n_groups, per_group = 8, 25
+    groups = [g for g in range(n_groups) for _ in range(per_group)]
+    # Fark kume duzeyinde degisiyor, kume icinde neredeyse sabit: vakalar
+    # bagimsiz degil, vaka duzeyi bootstrap varyansi oldugundan kucuk gosterir.
+    cluster_effect = {g: rng.gauss(0.0, 0.02) for g in range(n_groups)}
+    diffs = [cluster_effect[g] + rng.gauss(0.0, 0.001) for g in groups]
+    control = [[0.05 for _ in groups] for _ in range(3)]
+    treatment = [[0.05 + d for d in diffs] for _ in range(3)]
+    case_boot = capacity_train.paired_bootstrap(control, treatment, resamples=800, seed=5)
+    cluster_boot = capacity_train.paired_bootstrap(
+        control, treatment, resamples=800, seed=5, groups=groups
+    )
+    assert case_boot["clusters"] is None
+    assert cluster_boot["clusters"] == n_groups
+    assert cluster_boot["diff"] == pytest.approx(case_boot["diff"])
+    case_width = case_boot["ciHigh"] - case_boot["ciLow"]
+    cluster_width = cluster_boot["ciHigh"] - cluster_boot["ciLow"]
+    assert cluster_width > 2.0 * case_width
+
+
+def test_318_paired_bootstrap_cluster_mode_rejects_bad_groups():
+    with pytest.raises(ValueError):
+        capacity_train.paired_bootstrap(
+            [[0.1, 0.2]], [[0.1, 0.2]], resamples=10, groups=["a"]
+        )
+    with pytest.raises(ValueError):
+        capacity_train.paired_bootstrap(
+            [[0.1, 0.2]], [[0.1, 0.2]], resamples=10, groups=["a", "a"]
+        )
+
+
+def test_319_paired_bootstrap_cluster_mode_matches_case_mode_without_clustering():
+    """Kume basina tek vaka varsa iki mod ayni sonucu vermeli."""
+    import random
+
+    rng = random.Random(31)
+    control = [[rng.gauss(0.04, 0.01) for _ in range(200)] for _ in range(3)]
+    treatment = [[c - 0.001 for c in row] for row in control]
+    groups = list(range(200))
+    a = capacity_train.paired_bootstrap(control, treatment, resamples=500, seed=9)
+    b = capacity_train.paired_bootstrap(
+        control, treatment, resamples=500, seed=9, groups=groups
+    )
+    assert b["diff"] == pytest.approx(a["diff"])
+    assert b["ciLow"] == pytest.approx(a["ciLow"])
+    assert b["ciHigh"] == pytest.approx(a["ciHigh"])
+    assert b["clusters"] == 200
+
+
 def _write_sweep_seed(root, seed, *, value, search1, cases=4):
     import json
 
