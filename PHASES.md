@@ -7883,21 +7883,24 @@ atliyor, yani `cand_3t`'nin yalnizca `best` girdisi doldurulup gerisi
 
 | Alan | Deger |
 |---|---|
-| etiketlenecek | 30.000 pozisyon x **1** rollout (aday basina degil) |
-| tahmini sure | ~6 saat (8 dilim; pilot: 11,5 sn/pozisyon) |
+| etiketlenecek | 10.000 pozisyon x **1** rollout (aday basina degil) |
+| tahmini sure | ~7 saat (12 dilim; pilot: 11,5 sn/pozisyon) |
 | egitim | `--target-source gnubg --value-target 3t-cal` |
 | degisen tek sey | deger kafasinin hedefi |
 
 Bu, F8-12'nin olcekte ilk gercek uygulamasidir.
 
-**Korpus neden 30.000?** Iki sebep. (a) Maliyet: pilot olcum 200
-pozisyonu 2.302 saniyede etiketledi (11,5 sn/pozisyon, 8 ppg iscisiyla
-ayni anda); 30.000 pozisyon 8 dilimde ~6 saat, 118.371 ise ~24 saat
-eder. (b) Gecerlilik: F8-19'dan F8-22'ye kadar butun kollar 31.493
-pozisyonluk `f819/policy_new.npz` uzerinde egitildi ama o dosya
-yalnizca **aday vektorlerini** sakliyor, pozisyonun kendisini degil.
-Tedavi korpusu kontrolle ayni pozisyonlar olamayacagi icin **kontrol
-kolu da yeni korpusta yeniden egitilir**; tek degisen sey deger
+**Korpus neden 10.000?** Maliyet karari. Pilot olcum 200 pozisyonu
+2.302 saniyede etiketledi (11,5 sn/pozisyon). 30.000 pozisyon 12 dilimde
+**olculdu**: ~24,7 pozisyon/dk, yani ~20 saat. Bu tek deney icin kabul
+edilemez. 10.000 pozisyon ~6,75 saat eder ve F8-12'nin olcegine (8.000
+pozisyon) yakindir; F8-12 o olcekte anlamli sonuc uretmisti. Alt kume
+`positions_30k.json[::3]` ile alindi (deterministik, uretim sirasina esit
+yayilmis) ve faz dagilimi korunuyor. Gecerlilik: F8-19'dan F8-22'ye kadar
+butun kollar 31.493 pozisyonluk `f819/policy_new.npz` uzerinde egitildi
+ama o dosya yalnizca **aday vektorlerini** sakliyor, pozisyonun kendisini
+degil. Tedavi korpusu kontrolle ayni pozisyonlar olamayacagi icin
+**kontrol kolu da yeni korpusta yeniden egitilir**; tek degisen sey deger
 hedefidir.
 
 **Kapsam siniri.** `--rollout-3t-best-only` yalnizca **deger** hedefini
@@ -7906,14 +7909,14 @@ destekler. F8-10'un politika hedefi (`--target-source 3t`) adaylarin
 deney anlamsizlasir. Yani Kol A, F8-12'yi devreye alir; F8-10 icin ayri
 (ve ~3 kat pahali) bir kol gerekir.
 
-**Korpus faz dagilimi (olculdu).** 30.000 pozisyonun faz dagilimi:
+**Korpus faz dagilimi (olculdu).** 10.000 pozisyonun faz dagilimi:
 
-| Faz | Kol A (30k) | F8-20 `policy_additive` |
+| Faz | Kol A (10k) | F8-20 `policy_additive` |
 |---|---|---|
-| contact | **%54,30** | %26,73 |
-| bar | **%44,41** | %58,37 |
-| bearoff | %0,82 | %10,76 |
-| race | %0,47 | %4,14 |
+| contact | **%53,68** | %26,73 |
+| bar | **%45,10** | %58,37 |
+| bearoff | %0,76 | %10,76 |
+| race | %0,46 | %4,14 |
 
 Kol A korpusu **temas agirlikli**, oyun sonu fazlari neredeyse yok.
 Sebep: `f823_positions.py` pozisyonlari rastgele oyunla (<=40 ply) uretir;
@@ -7934,7 +7937,7 @@ karsilastirma yalnizca **tani** amaclidir, karar kurali degildir.
 
 ```
 python ml\gnubg_distill.py label-policy --out ml\runs\f823\a1_K.npz ^
-  --positions-file ml\runs\f823\positions_30k.json --shards 12 --shard-index K ^
+  --positions-file ml\runs\f823\positions_10k.json --shards 12 --shard-index K ^
   --seed 2000 --plies 2 --dists ^
   --rollout-3t-model ml\runs\f821\seed0\model.onnx --rollout-3t-best-only --quiet
 ```
@@ -7946,7 +7949,7 @@ python ml\gnubg_distill.py merge-policy --shard ml\runs\f823\a1_0.npz ... ^
   --out ml\runs\f823\a1_all.npz --json ml\runs\f823\merge.json
 python ml\gnubg_distill.py train-policy --data ml\runs\f823\a1_all.npz ^
   --ckpt ml\runs\capacity30k_rd_sweep\large\seed0\checkpoint.pt ^
-  --profile large --steps 20000 --lr 0.001 --batch 64 --value-weight 0.5 ^
+  --profile large --steps 6000 --lr 0.001 --batch 64 --value-weight 0.5 ^
   --dist-weight 0.5 --policy-temperature 0.1 --weight-decay 0.0001 ^
   --lr-schedule cosine --lr-final-ratio 0.1 --val-fraction 0.1 ^
   --eval-every 500 --patience 0 --device cuda --target-source gnubg ^
@@ -7959,12 +7962,13 @@ python ml\race_recipe.py report --control ml\runs\f823\a1_ctl ^
   --md ml\artifacts\f823_kol_a_v3_race_recipe.md
 ```
 
-**Adim sayisi neden 20.000?** 30.000 pozisyonun %90'i = 27.000 egitim
-pozisyonu; 20.000 adim x 64 = 1,28M ornek = ~47 gecis. F8-22'nin
-recetesi 106.534 pozisyonda 40.000 adim = ~24 gecisti. 40.000 adim
-burada ~95 gecis eder ve deger kafasi ezberler; 20.000 iki ucun
-ortasidir. Iki kol da **ayni** adim sayisini alir, yani karsilastirma
-gecerlidir; raporlanan egitim/dogrulama farki ezberleme teshisi verir.
+**Adim sayisi neden 6.000?** 10.000 pozisyonun %90'i = 9.000 egitim
+pozisyonu; 6.000 adim x 64 = 384.000 ornek = ~43 gecis. F8-22'nin
+recetesi 106.534 pozisyonda 40.000 adim = ~24 gecisti. 20.000 adim
+burada ~142 gecis eder ve deger kafasi ezberler; 6.000 adim ~43 gecis
+eder, yani 24 ile 142 arasinda olcekli bir degerdir. Iki kol da **ayni** adim sayisini
+alir, yani karsilastirma gecerlidir; raporlanan egitim/dogrulama farki
+ezberleme teshisi verir.
 
 ### Kol B — cikarim aramasi
 
