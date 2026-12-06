@@ -7906,6 +7906,30 @@ destekler. F8-10'un politika hedefi (`--target-source 3t`) adaylarin
 deney anlamsizlasir. Yani Kol A, F8-12'yi devreye alir; F8-10 icin ayri
 (ve ~3 kat pahali) bir kol gerekir.
 
+**Korpus faz dagilimi (olculdu).** 30.000 pozisyonun faz dagilimi:
+
+| Faz | Kol A (30k) | F8-20 `policy_additive` |
+|---|---|---|
+| contact | **%54,30** | %26,73 |
+| bar | **%44,41** | %58,37 |
+| bearoff | %0,82 | %10,76 |
+| race | %0,47 | %4,14 |
+
+Kol A korpusu **temas agirlikli**, oyun sonu fazlari neredeyse yok.
+Sebep: `f823_positions.py` pozisyonlari rastgele oyunla (<=40 ply) uretir;
+bearoff/race'e nadiren ulasir. F8-20 korpusu ise gercek oyunlardan gelir.
+
+Bu bir **sinirlamadir ama karsilastirmayi bozmaz**: iki kol da ayni
+korpusta egitilir, tek degisen sey deger hedefidir. Yine de iki sonuc
+cikarilmamalidir: (a) Kol A'nin mutlak v3 ER'si F8-21'den kotu cikabilir
+-- bu korpusun faz dengesizligidir, deger hedefinin sucu degil; (b) Kol A
+oyun sonu fazlari hakkinda **hicbir sey soylemez**.
+
+**Koruma kriteri netlestirmesi (sonuc gorulmeden once).** "v3 ER anlamli
+kotulesmemeli" kriteri **tedavi vs kontrol** olarak okunur -- ikisi de
+yeni korpusta egitildigi icin korpus etkisi sadelesir. F8-21'e karsi
+karsilastirma yalnizca **tani** amaclidir, karar kurali degildir.
+
 **Kol A komutlari (tekrar uretilebilirlik).** Etiketleme 12 dilimde:
 
 ```
