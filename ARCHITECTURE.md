@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     2144/2145  (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır)
+ml/tests                     2172/2173  (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   120/120
 Backgammon.UI.Tests           91/91
 ```
 
-Toplam **2653**.
+Toplam **2681**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -5146,3 +5146,141 @@ degistirebilir.
 altinda uyari veriyor mu, esik ustunde sessiz kaliyor mu.
 `test_corpus2.py` +1: `shuffle_pool` gnubg2 onceligini koruyor mu.
 Python paketi 2137 -> **2145**, genel toplam 2645 -> **2653**.
+
+## 79. F8-22 -- Adim butcesi mi kapasite mi? Yakinsama egrisi
+
+F8-21'in ikincil bulgusu bir sonraki adimi belirsiz birakti: `large`
+profilinin uc tohumunda da `bestStep` 37.000-39.500 cikti, yani dogrulama
+CE'si 40.000 adimlik kosunun **sonuna kadar** dusmeye devam etti. Bu,
+"kapasiteyi artiralim mi?" sorusunu sormadan once "adim butcesi yeterli
+mi?" sorusunu kapatmayi zorunlu kilar: `xlarge` 40.000 adimda daha da az
+yakinsamis olacagi icin karsilastirma "hangisi daha hizli ogreniyor"a
+indirgenir ve kapasite hakkinda hicbir sey soylemez.
+
+### Kosinus programi adim butcesine gore olceklenir
+
+Bu, F8-22'nin en kolay gozden kacan tasarim tuzagi. `--lr-schedule cosine`
+programi `lrFinalRatio`'ya **butce sonunda** iner:
+
+| Adim | F8-21 (40.000 butce) | F8-22 (150.000 butce) |
+|---|---|---|
+| 10.000 | 0,000868 | 0,000990 |
+| 20.000 | 0,000550 | 0,000961 |
+| 40.000 | **0,000100** | 0,000851 |
+| 150.000 | -- | **0,000100** |
+
+Yani 40.000. adimda F8-21 ogrenmeyi bitirmisken F8-22 hala 8,5 kat
+yuksek ogrenme oraninda. Iki kosunun **ara adimlardaki** val CE'si iki
+farkli rejimde olculmustur ve kiyaslanamaz. Elmayla elma karsilastirma
+yalnizca **son adimda** gecerlidir; bu yuzden ana olcut `bestValCe`'dir.
+
+`f822_curve.cosine_lr` bu farki her kontrol noktasi icin sayisal olarak
+raporlar, boylece tablo okunurken tuzak gorunur kalir.
+
+### Diz noktasi tanimi
+
+"Egri nerede duzlesti?" sorusunu sayisallastirmanin ilk denemesi
+"son `window` olcumde dusus < `eps`" idi. Bu tanim **yanlisti**: CE'nin
+yukseldigi bolgelerde de tetikleniyordu (F8-21 tohum 0 icin 12.000. adimda
+yanlis pozitif, oysa CE orada 0,1176'dan 0,1209'a cikmisti).
+
+Dogru tanim **kalan kazanc** uzerinden:
+
+> Diz noktasi, kendisinden sonra `eps`'den fazla iyilesme bulunmayan ilk
+> olcumdur. Son olcum aday degildir -- orada "sonrasinda iyilesme yok"
+> bos bir ifadedir.
+
+Bu tanim monotonluk varsaymaz ve yukselen bolgelerde tetiklenmez. Tek bir
+`eps` secmek keyfi olacagi icin uc esik birlikte raporlanir (0,0005 /
+0,0002 / 0,0001); esik kuculdukce diz noktasi geriye kayar.
+
+### Arac
+
+`ml/f822_curve.py` (`--run`, `--out`, `--md`) `train_report.json`'un
+`valHistory`'sini okur, sabit kontrol noktalarinda (10k/20k/40k/60k/80k/
+100k/120k/150k) CE ve LR'yi tablolar, uc esikte diz noktasi arar, F8-21'in
+uc tohumunun `bestValCe` ortalamasiyla karsilastirir ve Turkce markdown
+uretir. Kosu bir kontrol noktasina **ulasmadiysa** o satir tabloya
+girmez -- deger uydurulmaz.
+
+`ml/tests/test_f822_curve.py` (27 test) `cosine_lr`'nin iki ucunu ve
+monotonlugunu, `at_step`'in kosu disi adimlar icin `None` donmesini,
+`knee`'nin yukselen bolgede tetiklenmemesini ve son olcumu aday
+saymamasini, `build_report`'un ER dosyasi yokken/varken davranisini ve
+markdown bolumlerini dogrular. Python paketi 2145 -> **2173**, genel
+toplam 2653 -> **2681**.
+
+### Sonuclar
+
+Tek degisken adim butcesi (40.000 -> 150.000), tek tohum, korpus ve
+recete F8-21 ile birebir.
+
+| Adim | val CE | ogrenme orani |
+|---|---|---|
+| 10.000 | 0,11976 | 0,000990 |
+| 20.000 | 0,11641 | 0,000961 |
+| 40.000 | 0,11338 | 0,000851 |
+| 60.000 | 0,11057 | 0,000689 |
+| 80.000 | 0,11017 | 0,000503 |
+| 100.000 | 0,10866 | 0,000325 |
+| 120.000 | 0,10620 | 0,000186 |
+| 150.000 | 0,10570 | 0,000100 |
+
+Diz noktasi 133.000 (esik 0,0005 ve 0,0002) / 145.000 (esik 0,0001).
+`bestValCe` **0,10539**, `valTop1` 0,8459, `valValueMse` 0,01091,
+`stoppedEarly` False. F8-21'in uc tohum ortalamasi 0,10901 idi: **%3,3
+CE iyilesmesi**.
+
+**Ama ER iyilesmedi.**
+
+| Kol | Adim | bestValCe | v3 toplam ER | contact | bar | race |
+|---|---|---|---|---|---|---|
+| F8-21 tohum 0 | 40.000 | 0,10786 | **0,005934** | 0,006876 | 0,005782 | 0,002537 |
+| F8-22 tohum 0 | 150.000 | **0,10539** | 0,006757 | 0,007828 | 0,007000 | 0,002222 |
+| F8-21 uc tohum ort. | 40.000 | 0,10901 | 0,006351 | 0,007319 | 0,006360 | 0,002593 |
+
+Eslesmis kume bootstrap (36 oyun): toplam oran 1,1387, fark +0,000823,
+%95 GA [-0,000740; +0,002251], **anlamsiz**. contact 1,1385, bar 1,2107,
+race 0,8759 -- hicbiri anlamli degil.
+
+### CE -> ER gecis egimi
+
+Ayni korpusta egitilmis yedi kol (f820 x3, f821 x3, f822 x1) uzerinde
+`bestValCe` -> v3 ER regresyonu:
+
+| Buyukluk | Deger |
+|---|---|
+| Pearson r | **+0,876** (n=6, f822 disinda) / +0,833 (n=7) |
+| egim | **+0,12135** |
+| kesisim | -0,00667 |
+| F8-22 tahmin / gercek | 0,006119 / 0,006757 (sapma +0,000638) |
+
+Egim 0,12 demek: CE'de 0,0025'lik dusus ER'de yalnizca ~0,0003 (**%5**)
+iyilesme ongorur -- v3'un cozunurlugunun altinda. F8-22'nin sapmasi
+f820/f821'in artiklarinin (+-0,0008) icinde, yani aykiri degil.
+
+Korpular **arasi** korelasyon ise +0,269 (n=10): kontrol kolu en iyi
+CE'ye (0,08735) ama en kotu v3 ER'ye (0,007021) sahip. **CE yalnizca ayni
+korpus icinde karsilastirilabilir.**
+
+### Neden: ER bir sadakat olcumudur
+
+v3 ER'si **gnubg 2-ply'nin tercihine** gore olculur. Bu nedenle 2-ply'yi
+daha iyi taklit eden ag daha dusuk ER alir; 2-ply'den **daha iyi oynayan**
+ag daha **yuksek** ER alir. Ag v3 uzerinde 2-ply'ye 0,0063 ER ile
+yakinsamis durumda -- yani tavana yakin. Bu tavani asmanin yolu daha fazla
+adim veya parametre degil, **daha guclu etiket** (3T rollout / 3-ply+) ve
+**cikarimda arama**dir.
+
+`ppg_xlarge_100k.json` ayni agin 2-ply'ye karsi -0,1709 ppg kaybettigini
+gosteriyor: kucuk ER farklari oyun boyunca birlesiyor. Uzun vadede karar
+metrigi **ppg / mac puani** olmalidir; ER hizli eleme icin kalir.
+
+### Yol haritasi sonucu
+
+F8-23'un "once adim butcesini coz, sonra kapasite" gerekcesi ortadan
+kalkti. `xlarge`'in tek argumani "`large` doymadi" idi; doyan sey CE,
+doymayan sey ER. F8-23 yeniden tanimlanir: (a) **etiket gucu** testi
+(3T rollout / 3-ply hedefler, ayni mimari) ve (b) **cikarim aramasi**
+(1-ply -> 2-ply). Kapasite testi ancak etiket tavani yukseldikten sonra
+anlamlidir.

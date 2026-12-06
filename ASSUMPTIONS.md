@@ -10196,3 +10196,131 @@ gerekli oldugunun somut kanitidir.
 **Sonuc.** Yeni raporlar `--corpus artifacts/reference_corpus_v3.json`
 kullanmalidir. v2 uzerinde uretilmis eski raporlar
 (`f816_*`, `f819_*`, `f820_*`) tarihsel kayit olarak kalir.
+
+### F8-22.1 -- Kosinus programi adim butcesine gore olceklenir; ara adimlar kiyaslanamaz
+
+**Soru.** F8-22'nin 150.000 adimlik kosusu, F8-21'in 40.000 adimlik
+kosusuyla hangi noktada elmayla elma karsilastirilabilir?
+
+**Karar.** Yalnizca **son adimda**. `--lr-schedule cosine` programi
+`lrFinalRatio`'ya butce sonunda iner; 40.000. adimda F8-21 LR'yi tabana
+(0,0001) indirmisken F8-22 hala ~0,00085 seviyesindedir (8,5 kat yuksek).
+Ara adimlarin val CE'si iki farkli ogrenme oraninda olculmustur.
+
+**Gerekce.** `f822_curve.cosine_lr` bu farki her kontrol noktasi icin
+sayisal olarak raporlar. Ana olcut `bestValCe`'dir; `curve` tablosu
+egrinin **seklini** gosterir, iki kosunun kiyasi degildir.
+
+**Sonuc.** "150.000 adim daha iyi/kotu" hukmu `bestValCe` uzerinden
+verilir. Ara adim CE'leri yalnizca diz noktasi analizi icin kullanilir.
+
+### F8-22.2 -- Diz noktasi tanimi: sonrasinda kayda deger kazanc olmayan ilk olcum
+
+**Soru.** "Egri nerede duzlesti?" sorusu nasil sayisallastirilir?
+
+**Karar.** Diz noktasi, **kendisinden sonra `eps`'den fazla iyilesme
+bulunmayan** ilk olcumdur. Son olcum aday **degildir** (orada "sonrasinda
+iyilesme yok" bos bir ifadedir). Tek bir `eps` secmek keyfi olacagi icin
+uc esik birlikte raporlanir: 0,0005 / 0,0002 / 0,0001.
+
+**Gerekce.** Onceki taslak "son `window` olcumde dusus < eps" kullaniyordu;
+bu tanim CE'nin **yukseldigi** bolgelerde de tetikleniyordu (F8-21 tohum 0
+icinde 12.000. adimda yanlis pozitif). Kalan-kazanc tanimi bu hatayi
+kapatir ve monotonluk varsaymaz.
+
+**Sonuc.** Hicbir esikte diz noktasi yoksa adim butcesi hala baglayici
+kisittir; en az bir esikte varsa o adim "yeterli butce" olarak alinir.
+
+### F8-22.3 -- Tek tohum: yalnizca tohum gurultusunden buyuk kazanc yorumlanir
+
+**Soru.** 150.000 adimlik kosu neden tek tohumla yapiliyor?
+
+**Karar.** Tek tohum (0). Kazanc ancak **0,002 CE**'den buyukse yorumlanir.
+
+**Gerekce.** Kontrolun (`f815_long`) tohumlar arasi CV'si %1,8; `bestValCe`
+olceginde bu ~0,002'lik bir sacilma demektir. Uc tohumla 150.000 adim
+~13 saat surerdi ve GPU (GTX 1650, 4 GB) %95 dolu oldugu icin paralel
+kosu mumkun degil. Tek tohum + esik, "acaba daha uzun egitim ise yarar mi"
+sorusunu 4,5 saatte ve karar verebilir hassasiyetle yanitlar.
+
+**Sonuc.** F8-22'nin cevabi **yol ayrimi** icindir (butce yeterli mi?),
+nihai huküm degildir. Butce yeterli cikarsa F8-23 uc tohumla yapilir.
+
+### F8-22.4 -- Adim butcesi baglayici kisit degil; 40.000 -> 150.000 ER'yi iyilestirmiyor
+
+**Soru.** `large` profili 40.000 adimda doymadigina gore, daha uzun
+egitim oyun gucunu artiriyor mu?
+
+**Olcum.** Tek degisken (adim), tek tohum, v3 referans korpusu.
+
+| Kol | Adim | bestValCe | v3 toplam ER |
+|---|---|---|---|
+| F8-21 tohum 0 | 40.000 | 0,10786 | **0,005934** |
+| F8-22 tohum 0 | 150.000 | **0,10539** | 0,006757 |
+
+Eslesmis kume bootstrap (36 oyun): oran 1,1387, fark +0,000823,
+%95 GA [-0,000740; +0,002251], **anlamsiz**.
+
+**Karar.** Adim butcesi **baglayici kisit degildir**. CE %2,3 iyilesti,
+ER iyilesmedi (nokta tahmini %13,9 kotu).
+
+**Gerekce.** Egri 133.000 adimda duzlesti, yani yakinsama gerceklesti;
+buna ragmen ER kazanmadi. Tek tohum oldugu icin "kotulesti" denemez ama
+"iyilesti" de denemez: GA, %12,5'ten buyuk bir iyilesmeyi disliyor.
+
+**Sonuc.** F8-23'un "once adim butcesini coz" gerekcesi ortadan kalkti.
+Uzun kosular yalnizca CE'yi iyilestirir.
+
+### F8-22.5 -- CE -> ER gecis egimi 0,12; CE kazanci ER'ye tasinmiyor
+
+**Soru.** Dogrulama CE'sindeki bir iyilesme neden ER'ye yansimiyor?
+
+**Olcum.** Ayni korpusta egitilmis yedi kol (f820 x3, f821 x3, f822 x1)
+uzerinde `bestValCe` -> v3 ER regresyonu: egim **+0,12135**, kesisim
+-0,00667, Pearson r **+0,876** (n=6, f822 disinda).
+
+**Karar.** CE'de 0,0025'lik dusus ER'de yalnizca ~0,0003 (**%5**)
+iyilesme ongorur; bu v3'un cozunurlugunun altindadir.
+
+**Gerekce.** F8-22 icin tahmin 0,006119, gercek 0,006757, sapma +0,000638
+-- f820/f821'in artiklarinin (+-0,0008) icinde. Yani F8-22 aykiri degil;
+beklenen kazanc zaten yok denecek kadar kucuktu.
+
+**Sonuc.** "CE'yi dusurelim" artik bir hedef degildir. CE yalnizca
+**ayni korpus icinde** karsilastirilabilir (korpular arasi r = +0,269).
+
+### F8-22.6 -- ER (gnubg 2-ply'ye karsi) bir sadakat olcumudur, guc olcumu degil
+
+**Soru.** v3 uzerindeki ER, dunya sampiyonu hedefi icin dogru metrik mi?
+
+**Karar.** Hayir. ER, **gnubg 2-ply'nin tercihine** gore olculur. Bu
+nedenle 2-ply'yi daha iyi taklit eden ag daha dusuk ER alir; 2-ply'den
+**daha iyi oynayan** ag ise daha **yuksek** ER alir.
+
+**Gerekce.** Ag v3 uzerinde 2-ply'ye 0,0063 ER ile yakinsamis durumda,
+yani tavana yakin. Bu tavani asmanin yolu daha fazla adim/parametre
+degil, **daha guclu etiket** (3T rollout / 3-ply+) ve **cikarimda
+arama**dir. Ayrica `ppg_xlarge_100k.json` ayni agin 2-ply'ye karsi
+-0,1709 ppg kaybettigini gosteriyor: kucuk ER farklari oyun boyunca
+birlesiyor.
+
+**Sonuc.** Uzun vadede karar metrigi **ppg (veya mac puani) vs gnubg
+2-ply / 4-ply** olmalidir. ER, recete degisikliklerini hizli elemek icin
+bir **sadakat** metrigi olarak kalir.
+
+### F8-22.7 -- Kapasite testi (F8-23) gerekcesini kaybetti
+
+**Soru.** F8-23 hala `xlarge` kapasite testi olmali mi?
+
+**Karar.** Hayir, en azindan eski gerekceyle degil. `xlarge`'in tek
+argumani "`large` 40.000 adimda doymadi" idi. F8-22 doyan seyin **CE**
+oldugunu, ER'nin doymadigini gosterdi; daha fazla parametre ayni egimi
+izleyecektir.
+
+**Gerekce.** F8-22.4 + F8-22.5: kaldirac adim veya parametre degil,
+etiket ve arama.
+
+**Sonuc.** F8-23 yeniden tanimlanir: (a) **etiket gucu** testi (3T
+rollout / 3-ply hedefler, ayni mimari) ve (b) **cikarim aramasi**
+(1-ply -> 2-ply) kollari. Kapasite testi ancak etiket tavani yukseldikten
+sonra anlamlidir.

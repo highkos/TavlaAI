@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "run": "runs/f822/large_s0_150k",
+  "profile": "large",
+  "steps": 150000,
+  "stepsRun": 150000,
+  "stoppedEarly": false,
+  "earlyStopRatio": 1.0,
+  "bestStep": 145000,
+  "bestValCe": 0.10538689744445312,
+  "curve": [
+    {
+      "step": 10000,
+      "valCe": 0.119755,
+      "lr": 0.00099017
+    },
+    {
+      "step": 20000,
+      "valCe": 0.116413,
+      "lr": 0.0009611
+    },
+    {
+      "step": 40000,
+      "valCe": 0.113381,
+      "lr": 0.00085111
+    },
+    {
+      "step": 60000,
+      "valCe": 0.110571,
+      "lr": 0.00068906
+    },
+    {
+      "step": 80000,
+      "valCe": 0.110175,
+      "lr": 0.00050296
+    },
+    {
+      "step": 100000,
+      "valCe": 0.108663,
+      "lr": 0.000325
+    },
+    {
+      "step": 120000,
+      "valCe": 0.106203,
+      "lr": 0.00018594
+    },
+    {
+      "step": 150000,
+      "valCe": 0.105698,
+      "lr": 0.0001
+    }
+  ],
+  "knees": {
+    "0.0005": {
+      "available": true,
+      "step": 133000,
+      "ce": 0.105581,
+      "remainingGain": 0.000194,
+      "eps": 0.0005
+    },
+    "0.0002": {
+      "available": true,
+      "step": 133000,
+      "ce": 0.105581,
+      "remainingGain": 0.000194,
+      "eps": 0.0002
+    },
+    "0.0001": {
+      "available": true,
+      "step": 145000,
+      "ce": 0.105387,
+      "remainingGain": 0.0,
+      "eps": 0.0001
+    }
+  },
+  "f821": {
+    "steps": 40000,
+    "bestValCePerSeed": [
+      0.10786,
+      0.10864,
+      0.11053
+    ],
+    "bestValCeMean": 0.10901
+  },
+  "gainVsF821": 0.033236,
+  "er": {
+    "overall": 0.006757142857142855,
+    "byPhase": {
+      "bar": 0.007000000000000001,
+      "contact": 0.007827751196172246,
+      "race": 0.0022222222222222305
+    },
+    "corpus": "reference_corpus_v3.json",
+    "split": "test",
+    "plies": 2
+  },
+  "best": {
+    "step": 145000,
+    "valCe": 0.105387
+  }
+}

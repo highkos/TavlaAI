@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **91** | ~12 s | ✅ 91/91 |
-| Python | `ml/tests` | **2145** | ~32 dk | ✅ 2144/2145 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2653** | | **✅ 1 bilinen hata** |
+| Python | `ml/tests` | **2173** | ~32 dk | ✅ 2172/2173 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2681** | | **✅ 1 bilinen hata** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -7704,3 +7704,152 @@ esik altinda uyari veriyor mu, esik ustunde sessiz kaliyor mu),
 (`KNOWN_FAILURES`), cunku bilinen hata varken "N/N" yazmak yanlis olurdu.
 
 Ayrinti: `ASSUMPTIONS.md` F8-21.1 - F8-21.12, `ARCHITECTURE.md` §78.
+
+## 74. F8-22 — Adim butcesi mi kapasite mi? (yakinsama egrisi)
+
+F8-21'in ikincil bulgusu bir sonraki adimi belirsiz birakti: `large`
+profilinin uc tohumunda da `bestStep` 37.000-39.500 cikti, yani dogrulama
+CE'si 40.000 adimlik kosunun **sonuna kadar** dusmeye devam etti. Bu,
+"kapasiteyi artiralim mi?" sorusunu sormadan once "adim butcesi yeterli
+mi?" sorusunu kapatmayi zorunlu kilar: `xlarge` 40.000 adimda daha da az
+yakinsamis olacagi icin karsilastirma "hangisi daha hizli ogreniyor"a
+indirgenir ve kapasite hakkinda hicbir sey soylemez.
+
+### Kurulum
+
+Tek degisken: adim butcesi. Korpus, ayrim, tohum, warm start, tum
+agirliklar F8-21 ile birebir.
+
+| Alan | Deger |
+|---|---|
+| profil | `large` (221-512-512-512, 642.567 parametre) |
+| korpus | `runs/f820/split/all.npz` (118.371 pozisyon) |
+| adim | **150.000** (F8-21: 40.000) |
+| `--patience` | **0** (sabit adim) |
+| `--eval-every` | 1.000 (F8-21: 500) |
+| tohum | 0 (tek) |
+| warm start | `runs/capacity30k_rd_sweep/large/seed0/checkpoint.pt` |
+| olcum | `reference_corpus_v3.json`, test, 2-ply |
+
+Tek tohum bilinclidir: kontrolun tohumlar arasi CV'si %1,8, yani
+`bestValCe` olceginde ~0,002 sacilma. Uc tohumla 150.000 adim ~13 saat
+surerdi ve GPU (GTX 1650, 4 GB) %95 dolu oldugu icin paralel kosu mumkun
+degil. Bu kosu **yol ayrimi** icindir, nihai hukum degil.
+
+### Sonuc 1 — egri 133.000 adimda duzlesti
+
+| Adim | val CE | ogrenme orani |
+|---|---|---|
+| 10.000 | 0,11976 | 0,000990 |
+| 20.000 | 0,11641 | 0,000961 |
+| 40.000 | 0,11338 | 0,000851 |
+| 60.000 | 0,11057 | 0,000689 |
+| 80.000 | 0,11017 | 0,000503 |
+| 100.000 | 0,10866 | 0,000325 |
+| 120.000 | 0,10620 | 0,000186 |
+| 150.000 | 0,10570 | 0,000100 |
+
+Diz noktasi (kalan-kazanc tanimi, `ARCHITECTURE.md` §79):
+
+| Esik (CE) | Duzlestigi adim | Kalan kazanc |
+|---|---|---|
+| 0,0005 | 133.000 | 0,00019 |
+| 0,0002 | 133.000 | 0,00019 |
+| 0,0001 | 145.000 | 0,00000 |
+
+`bestValCe` **0,10539** (145.000. adim), `valTop1` 0,8459,
+`valValueMse` 0,01091, `stoppedEarly` False, `earlyStopRatio` 1,0.
+F8-21'in uc tohum ortalamasi 0,10901 idi: **%3,3 iyilesme**.
+
+Yani "40.000 adimda doymamisti" gozlemi **dogruydu** — ama bu, adim
+butcesinin oyun gucunu sinirladigi anlamina gelmiyor. Sonuc 2 bunu
+gosteriyor.
+
+### Sonuc 2 — CE kazanci ER'ye gecmiyor
+
+| Kol | Adim | bestValCe | v3 toplam ER | contact | bar | race |
+|---|---|---|---|---|---|---|
+| F8-21 tohum 0 | 40.000 | 0,10786 | **0,005934** | 0,006876 | 0,005782 | 0,002537 |
+| **F8-22 tohum 0** | **150.000** | **0,10539** | 0,006757 | 0,007828 | 0,007000 | 0,002222 |
+| F8-21 uc tohum ort. | 40.000 | 0,10901 | 0,006351 | 0,007319 | 0,006360 | 0,002593 |
+
+Eslesmis kume bootstrap (36 oyun), F8-22 vs F8-21 tohum 0:
+
+| Faz | Oran | Fark | %95 GA | Anlamli |
+|---|---|---|---|---|
+| **toplam** | 1,1387 | +0,000823 | [-0,000740; +0,002251] | hayir |
+| contact | 1,1385 | +0,000952 | [-0,001505; +0,003128] | hayir |
+| bar | 1,2107 | +0,001218 | [-0,000657; +0,003235] | hayir |
+| race | 0,8759 | -0,000315 | [-0,000785; +0,000038] | hayir |
+
+CE **%2,3 iyilesti**, ER **%13,9 kotulesti** (anlamsiz). Yani 110.000
+ek adim oyun gucune olculebilir bir katki yapmadi.
+
+### Sonuc 3 — CE ile ER arasindaki gecis egimi cok zayif
+
+Ayni korpusta egitilmis yedi kol (f820 x3, f821 x3, f822 x1) uzerinde
+`bestValCe` -> v3 ER regresyonu:
+
+| Buyukluk | Deger |
+|---|---|
+| Pearson r | **+0,876** (n=6, f822 disinda) / +0,833 (n=7) |
+| egim | **+0,12135** |
+| kesisim | -0,00667 |
+| F8-22 icin tahmin | 0,006119 |
+| F8-22 gercek | 0,006757 (sapma +0,000638) |
+
+Egim 0,12 demek: CE'de 0,0025'lik bir dusus ER'de yalnizca 0,0003
+(**%5**) bir iyilesme ongorur — bu, v3'un olcum cozunurlugunun altinda.
+F8-22'nin gerceklesen sapmasi (+0,000638) f820/f821'in artiklarinin
+(+-0,0008) icinde, yani F8-22 bir aykiri deger degil; sadece **beklenen
+kazancin zaten yok denecek kadar kucuk oldugu** bir bolgede.
+
+Korpular arasinda ise korelasyon **+0,269** (n=10): kontrol kolu en iyi
+CE'ye (0,08735) ama en kotu v3 ER'ye (0,007021) sahip. Yani **CE yalnizca
+ayni korpus icinde karsilastirilabilir**; korpuslar arasi CE kiyasi
+anlamsizdir.
+
+### Karar
+
+1. **Adim butcesi baglayici kisit degildir.** 40.000 -> 150.000 adim
+   CE'yi %3,3 iyilestirdi, ER'yi iyilestirmedi. F8-23'un "once adim
+   butcesini coz" gerekcesi **ortadan kalkti**.
+2. **Kapasite artirimi da gerekcesini kaybetti.** `xlarge`'in tek
+   argumani "`large` doymadi" idi; doyan sey CE, doymayan sey ER.
+   Daha fazla parametre ayni egimi izleyecektir.
+3. **Asil tavan etiketin kendisi.** Ag 2-ply gnubg'yi taklit ediyor ve
+   v3 uzerinde 2-ply'ye 0,0063 ER ile yakinsamis durumda. Bu bir
+   **sadakat** olcumudur, guc olcumu degil: 2-ply'den daha iyi oynayan
+   bir ag bu metrikte **daha kotu** gorunur. Daha fazla adim/parametre
+   sadakati artirir, gucu artirmaz.
+4. **Yol haritasi degisir.** Dunya sampiyonu icin kaldirac artik
+   (a) **daha guclu etiket** (3T rollout / 3-ply+ hedefler) ve
+   (b) **cikarimda arama** (1-ply -> 2-ply search). Ikisi de F8-22'nin
+   kapasite kolundan bagimsizdir.
+
+### Yontem notu — kosinus programi adim butcesine gore olceklenir
+
+40.000. adimda F8-21 ogrenme oranini tabana (0,0001) indirmisken F8-22
+hala 0,000851'de. Iki kosunun **ara adimlardaki** CE'si iki farkli
+rejimde olculmustur ve kiyaslanamaz; elmayla elma karsilastirma yalnizca
+son adimda gecerlidir. Bu yuzden ana olcut `bestValCe`'dir, ara adim CE'si
+degil. `f822_curve.cosine_lr` bu farki her kontrol noktasi icin raporlar.
+
+### Arac ve testler
+
+`ml/f822_curve.py` (`--run`, `--out`, `--md`) `valHistory`'yi okur, sabit
+kontrol noktalarinda CE ve LR tablolar, uc esikte diz noktasi arar,
+F8-21 ortalamasiyla karsilastirir ve Turkce markdown uretir. Kosu bir
+kontrol noktasina ulasmadiysa o satir tabloya **girmez**.
+
+`ml/tests/test_f822_curve.py` **27 test**: `cosine_lr` iki uc + monotonluk
++ tasma kirpma, `at_step` kosu disi adimlar icin `None`, `knee` yukselen
+bolgede tetiklenmiyor ve son olcumu aday saymiyor, `build_report` ER
+dosyasi yokken/varken, markdown bolumleri.
+
+### Dogrulama
+
+Tam suit: **2172 gecti, 1 bilinen hata**, 3 atlandi; toplam **2176**.
+Python paketi 2145 -> **2173**, genel toplam 2653 -> **2681**.
+
+Ayrinti: `ASSUMPTIONS.md` F8-22.1 - F8-22.7, `ARCHITECTURE.md` §79.
