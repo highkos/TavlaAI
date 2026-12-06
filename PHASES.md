@@ -7928,4 +7928,21 @@ bir metrikle sinar. Sonuc gelince bu bolume islenecektir.
 | Kol A egitim (3 tohum x 40.000 adim) | ~2 saat | 40.000 adim yeterli (F8-22) |
 | Kol B ppg olcumu | ~10 saat | 2-ply arama pahali |
 
-Ayrinti: `ASSUMPTIONS.md` F8-22.4 - F8-22.7, `ARCHITECTURE.md` §79.
+### Ogretmen tavani (F8-22.8)
+
+Kol A ve Kol B'nin ikisi de **ogretmeni** degistirmez; yalnizca mevcut
+2-ply ogretmenini daha iyi kullanir. Damitma ogrenciyi ogretmenin
+hatasinin altina indiremez, bu yuzden bu iki kol 2-ply seviyesine
+yaklastirir ama **gecemez**.
+
+Dunya sampiyonu icin ogretmenin kendisi degismelidir:
+
+1. **Daha guclu ogretmen** -- gnubg 4-ply / rollout etiketleri.
+2. **Kendi kendine oyun (TD)** -- ogretmen yok; hedef oyunun kendisinden
+   gelen TD(lambda) getirisi. bgsage/Open Sage bu yolu izler. Altyapi
+   mevcut: `ml/td_lambda.py`, `ml/train_v2.py`, C# `Backgammon.SelfPlay`.
+
+Bu yuzden F8-24'un konusu **TD kendi kendine oyun** olmalidir; Kol A/B
+bunun onkosulu degil, paralel bir iyilestirmedir.
+
+Ayrinti: `ASSUMPTIONS.md` F8-22.4 - F8-22.8, `ARCHITECTURE.md` §79.

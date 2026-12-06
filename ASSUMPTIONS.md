@@ -10324,3 +10324,34 @@ etiket ve arama.
 rollout / 3-ply hedefler, ayni mimari) ve (b) **cikarim aramasi**
 (1-ply -> 2-ply) kollari. Kapasite testi ancak etiket tavani yukseldikten
 sonra anlamlidir.
+
+### F8-22.8 -- Ogretmen tavani: 2-ply'den damitilan ag 2-ply'yi gecemez
+
+**Soru.** Egitimi iyilestirmek (daha fazla adim, daha fazla parametre,
+daha iyi optimizasyon) bizi gnubg 2-ply'nin **otesine** tasir mi?
+
+**Karar.** Hayir. Uretim recetesi politika ve deger kafalarini **gnubg
+2-ply** etiketinden damitarak egitiyor. Damitma, ogrencinin hatasini
+ogretmenin hatasindan asagi indiremez: ag 2-ply'nin *tercihini* ogrenir,
+2-ply'nin *hatasini* da ogrenir. Bu yuzden v3 ER'si 0,0063'te doyar
+(F8-22.6) ve ppg 2-ply'ye karsi -0,17'de kalir.
+
+**Gerekce.** F8-22 bunu deneysel olarak gosterdi: 3,75x daha fazla adim
+CE'yi %3,3 iyilestirdi, ER'yi iyilestirmedi. F8-23'un kapasite kolu da
+ayni nedenle gerekcesini kaybetti (F8-22.7). Ogrenci ogretmene
+yaklasiyor, ogretmeni asmiyor.
+
+**Sonuc.** Tavani asmanin iki yolu var ve ikisi de **ogretmeni**
+degistirir:
+
+1. **Daha guclu ogretmen** -- gnubg 4-ply / rollout etiketleri. Maliyet
+   yuksek (F8-10: 179k aday = 12,6 saat) ama dogrudan.
+2. **Kendi kendine oyun (TD)** -- ogretmen yok; hedef, oyunun kendisinden
+   gelen TD(lambda) getirisi. bgsage/Open Sage bu yolu izler ve insan
+   ustu seviyeye bu sekilde cikar. Altyapi mevcut: `ml/td_lambda.py`,
+   `ml/train_v2.py`, C# `Backgammon.SelfPlay`.
+
+**Uyari.** Cikarimda arama (search1 -> 2-ply) ogretmenin **otesine**
+gecebilir, cunku arama ogretmenin degil agin uzerinde calisir. Ama
+search1 su an 2-ply'ye -0,17 ppg kaybediyor; yani ag henuz aramanin
+tasiyabilecegi kadar iyi degil. Once ag, sonra arama.
