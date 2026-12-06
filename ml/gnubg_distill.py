@@ -614,6 +614,7 @@ def label_policy_positions(
     dist_plies: int | None = None,
     dist_session=None,
     rollout_3t: Callable[[dict[str, Any]], Sequence[float]] | None = None,
+    rollout_3t_best_only: bool = False,
 ) -> tuple[list[PolicyPosition], list[dict[str, Any]]]:
     """Pozisyonlari gnubg ``hint`` ile **politika** hedefi olarak etiketler.
 
@@ -636,6 +637,12 @@ def label_policy_positions(
     gnubg'nin 2-ply equity'sinden daha az gurultulu oldugu icin deger
     kafasinin egitiminde daha guclu bir sinyaldir; politika top-1 etiketi
     degismez.
+
+    ``rollout_3t_best_only`` (F8-23) 3T'yi **yalnizca en iyi aday** icin
+    hesaplar ve diger adaylari ``nan`` birakir. Deger hedefi yalnizca
+    ``cand_3t[best]`` okudugu icin bu yeterlidir ve maliyeti aday sayisina
+    degil pozisyon sayisina baglar (F8-10'da aday basina 3,95 rollout/sn
+    olculmustu; 2,7 milyon aday ~190 saat ediyordu).
     """
     import gnubg_er  # noqa: PLC0415
     import gnubg_hint  # noqa: PLC0415
@@ -704,7 +711,17 @@ def label_policy_positions(
         candidate_3t: list[float] | None = None
         if rollout_3t is not None:
             try:
-                candidate_3t = [float(v) for v in rollout_3t(case)]
+                if rollout_3t_best_only:
+                    # F8-23: yalnizca en iyi aday. ``refine_candidates``
+                    # ``case["afterStates"]`` uzerinde dolastigi icin tek
+                    # adaylik bir kopya vermek yeterli.
+                    single = dict(case)
+                    single["afterStates"] = [case["afterStates"][int(best_index)]]
+                    value = float(list(rollout_3t(single))[0])
+                    candidate_3t = [float("nan")] * len(vectors)
+                    candidate_3t[int(best_index)] = value
+                else:
+                    candidate_3t = [float(v) for v in rollout_3t(case)]
             except Exception as exc:  # 3T basarisiz: pozisyon 3T'siz kalir
                 skipped.append(
                     {"index": i, "reason": "3T hedefi alinamadi: " + str(exc)}
@@ -2395,6 +2412,14 @@ def build_parser() -> argparse.ArgumentParser:
         default=0,
         help="3T kesme derinligi (0 = rollout_refine varsayilani)",
     )
+    lp.add_argument(
+        "--rollout-3t-best-only",
+        action="store_true",
+        help=(
+            "F8-23: 3T'yi yalnizca en iyi aday icin hesapla, digerlerini nan "
+            "birak (deger hedefi yalnizca cand_3t[best] okur)"
+        ),
+    )
     lp.add_argument("--rollout-seed", type=int, default=0)
     lp.add_argument("--rollout-workers", type=int, default=0)
     lp.add_argument("--quiet", action="store_true")
@@ -2884,6 +2909,7 @@ def _cmd_label_policy(args: argparse.Namespace) -> int:
         dist_plies=dist_plies,
         dist_session=dist_session,
         rollout_3t=rollout_3t,
+        rollout_3t_best_only=bool(getattr(args, "rollout_3t_best_only", False)),
     )
     meta = {
         "kind": "policy",
@@ -2895,6 +2921,7 @@ def _cmd_label_policy(args: argparse.Namespace) -> int:
         "labeled": len(labeled),
         "skipped": len(skipped),
         "dists": bool(args.dists),
+        "rollout3tBestOnly": bool(getattr(args, "rollout_3t_best_only", False)),
         "shards": shards,
         "shardIndex": shard_index,
         "positionsFile": str(positions_file) if positions_file else None,

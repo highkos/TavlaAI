@@ -310,6 +310,128 @@ def test_f806_label_policy_positions_rejects_3t_length_mismatch(monkeypatch) -> 
 
 
 # ----------------------------------------------------------------------
+# F8-23: yalnizca en iyi aday icin 3T
+# ----------------------------------------------------------------------
+
+
+def _best_only_stub(monkeypatch, n_candidates: int) -> None:
+    _case_stub(monkeypatch, n_candidates)
+    import gnubg_er
+    import gnubg_hint
+
+    monkeypatch.setattr(
+        gnubg_er, "vectorize", lambda b, w, k, perspective=1: [0.0] * 221
+    )
+    monkeypatch.setattr(gnubg_hint, "map_hints", lambda hints, case: (
+        [(h, i) for i, h in enumerate(hints)], []
+    ))
+
+
+def test_f823_best_only_labels_only_best_candidate(monkeypatch) -> None:
+    _best_only_stub(monkeypatch, 3)
+    labeled, skipped = gd.label_policy_positions(
+        _FakeReferee([0.1, 0.3, -0.1]),
+        [([0] * 26, 1, [3, 4], 0, 0)],
+        rollout_3t=lambda case: [0.42],
+        rollout_3t_best_only=True,
+    )
+    assert not skipped
+    values = labeled[0].candidate_3t
+    assert values is not None
+    assert len(values) == 3
+    assert values[1] == pytest.approx(0.42)
+    assert np.isnan(values[0]) and np.isnan(values[2])
+
+
+def test_f823_best_only_passes_single_afterstate(monkeypatch) -> None:
+    _best_only_stub(monkeypatch, 4)
+    seen = []
+
+    def rollout(case):
+        seen.append(len(case["afterStates"]))
+        return [0.0]
+
+    gd.label_policy_positions(
+        _FakeReferee([0.1, 0.2, 0.3, 0.0]),
+        [([0] * 26, 1, [3, 4], 0, 0)],
+        rollout_3t=rollout,
+        rollout_3t_best_only=True,
+    )
+    assert seen == [1]
+
+
+def test_f823_best_only_off_labels_every_candidate(monkeypatch) -> None:
+    _best_only_stub(monkeypatch, 3)
+    seen = []
+
+    def rollout(case):
+        seen.append(len(case["afterStates"]))
+        return [0.0] * len(case["afterStates"])
+
+    gd.label_policy_positions(
+        _FakeReferee([0.1, 0.3, -0.1]),
+        [([0] * 26, 1, [3, 4], 0, 0)],
+        rollout_3t=rollout,
+    )
+    assert seen == [3]
+
+
+def test_f823_best_only_failure_records_skip(monkeypatch) -> None:
+    _best_only_stub(monkeypatch, 2)
+
+    def boom(case):
+        raise RuntimeError("rollout patladi")
+
+    labeled, skipped = gd.label_policy_positions(
+        _FakeReferee([0.2, 0.1]),
+        [([0] * 26, 1, [3, 4], 0, 0)],
+        rollout_3t=boom,
+        rollout_3t_best_only=True,
+    )
+    assert labeled[0].candidate_3t is None
+    assert any("3T hedefi alinamadi" in s["reason"] for s in skipped)
+
+
+def test_f823_best_only_value_reaches_value_target(monkeypatch) -> None:
+    _best_only_stub(monkeypatch, 3)
+    labeled, _ = gd.label_policy_positions(
+        _FakeReferee([0.1, 0.3, -0.1]),
+        [([0] * 26, 1, [3, 4], 0, 0)],
+        rollout_3t=lambda case: [0.42],
+        rollout_3t_best_only=True,
+    )
+    ds = gd.build_policy_dataset(labeled)
+    assert ds.has_cand_3t()
+    targets = gd._value_targets(ds, "3t")
+    assert targets[0] == pytest.approx(0.42)
+
+
+def test_f823_best_only_nan_elsewhere_falls_back_to_gnubg(monkeypatch) -> None:
+    _best_only_stub(monkeypatch, 3)
+    labeled, _ = gd.label_policy_positions(
+        _FakeReferee([0.1, 0.3, -0.1]),
+        [([0] * 26, 1, [3, 4], 0, 0)],
+        rollout_3t=lambda case: [float("nan")],
+        rollout_3t_best_only=True,
+    )
+    ds = gd.build_policy_dataset(labeled)
+    targets = gd._value_targets(ds, "3t")
+    assert targets[0] == pytest.approx(float(ds.y[0]))
+
+
+def test_f823_cli_accepts_best_only_flag() -> None:
+    args = gd.build_parser().parse_args(
+        ["label-policy", "--out", "x.npz", "--rollout-3t-best-only"]
+    )
+    assert args.rollout_3t_best_only is True
+
+
+def test_f823_cli_best_only_defaults_off() -> None:
+    args = gd.build_parser().parse_args(["label-policy", "--out", "x.npz"])
+    assert args.rollout_3t_best_only is False
+
+
+# ----------------------------------------------------------------------
 # CLI yuzeyi
 # ----------------------------------------------------------------------
 

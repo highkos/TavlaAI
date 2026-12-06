@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **91** | ~12 s | ✅ 91/91 |
-| Python | `ml/tests` | **2192** | ~32 dk | ✅ 2191/2192 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2700** | | **✅ 1 bilinen hata** |
+| Python | `ml/tests` | **2213** | ~32 dk | ✅ 2212/2213 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2721** | | **✅ 1 bilinen hata** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -7883,12 +7883,28 @@ atliyor, yani `cand_3t`'nin yalnizca `best` girdisi doldurulup gerisi
 
 | Alan | Deger |
 |---|---|
-| etiketlenecek | 118.371 pozisyon x **1** rollout (aday basina degil) |
-| tahmini sure | ~8 saat (F8-10 hizinda), GPU'da toplu degerlendirme ile daha az |
+| etiketlenecek | 30.000 pozisyon x **1** rollout (aday basina degil) |
+| tahmini sure | ~6 saat (8 dilim; pilot: 11,5 sn/pozisyon) |
 | egitim | `--target-source gnubg --value-target 3t-cal` |
 | degisen tek sey | deger kafasinin hedefi |
 
 Bu, F8-12'nin olcekte ilk gercek uygulamasidir.
+
+**Korpus neden 30.000?** Iki sebep. (a) Maliyet: pilot olcum 200
+pozisyonu 2.302 saniyede etiketledi (11,5 sn/pozisyon, 8 ppg iscisiyla
+ayni anda); 30.000 pozisyon 8 dilimde ~6 saat, 118.371 ise ~24 saat
+eder. (b) Gecerlilik: F8-19'dan F8-22'ye kadar butun kollar 31.493
+pozisyonluk `f819/policy_new.npz` uzerinde egitildi ama o dosya
+yalnizca **aday vektorlerini** sakliyor, pozisyonun kendisini degil.
+Tedavi korpusu kontrolle ayni pozisyonlar olamayacagi icin **kontrol
+kolu da yeni korpusta yeniden egitilir**; tek degisen sey deger
+hedefidir.
+
+**Kapsam siniri.** `--rollout-3t-best-only` yalnizca **deger** hedefini
+destekler. F8-10'un politika hedefi (`--target-source 3t`) adaylarin
+**tamamini** ister; best-only ile egitmek top-1 CE'ye indirgenir ve
+deney anlamsizlasir. Yani Kol A, F8-12'yi devreye alir; F8-10 icin ayri
+(ve ~3 kat pahali) bir kol gerekir.
 
 ### Kol B — cikarim aramasi
 
@@ -7917,7 +7933,40 @@ adim) **gercek oyunda** karsilastirilir: `search1`, gnubg 2-ply,
 1.000 oyun/kol, eslesmis zar + renk takasi, tohum 2026.
 
 Bu kosu F8-22'nin "CE kazanci oyun gucune gecmiyor" hukmunu **bagimsiz**
-bir metrikle sinar. Sonuc gelince bu bolume islenecektir.
+bir metrikle sinar.
+
+#### Sonuc (F8-23 ppg dogrulamasi)
+
+| Kol | Model | Adim | ppg | %95 GA | Kazanma | Ort. hamle |
+|---|---|---|---|---|---|---|
+| control | F8-21 tohum 0 | 40.000 | **-0,223** | [-0,310; -0,136] | 0,433 | 55,70 |
+| treatment | F8-22 tohum 0 | 150.000 | **-0,230** | [-0,317; -0,144] | 0,419 | 56,22 |
+
+Eslesmis fark (treatment - control): **-0,014**, %95 GA
+[-0,188; +0,160], SE 0,0891, ayni skorlu cift 177/500 (%35,4).
+**Anlamli degil.**
+
+Okuma:
+
+1. **F8-22'nin 3,75 kat adim ve %3,3 CE kazanci oyun gucune gecmedi.**
+   Iki kol da gnubg 2-ply'a karsi ~0,22 ppg geride ve aralarindaki fark
+   olculemiyor. Bu, F8-22.8'in (ogretmen tavani) dogrudan
+   dogrulamasidir: ayni 2-ply ogretmenden damitilan iki ag, ogretmenin
+   seviyesinde bulusur.
+2. **Guc analizi tuttu.** On-kayitli beklenti ~0,15 ppg cozunurluktu;
+   gozlenen yari-genislik kol basina 0,154, eslesmis testte 0,174.
+   Yani "GA sifiri iceriyor" burada **gucsuzluk** olarak okunmalidir,
+   F8-22'nin aleyhine kanit degil.
+3. **Eslesmis test yardimci olmadi.** Ayni skorlu cift orani yalnizca
+   %35,4; eslesmis SE (0,0891) eslesmemis SE'den (0,062) **buyuk**
+   cikti. Iki ag ayni zarda oyunlarin cogunu farkli oynuyor, yani
+   eslesmis tasarim ppg icin ek guc getirmiyor. Oyun sayisi tek guc
+   kaynagi olarak kaliyor.
+4. **Karar:** F8-22'nin ER regresyonu bir **sadakat** kaybi degil,
+   olcum gurultusudur; ama CE kazanci da bir **guc** kazanci degildir.
+   Uretim modeli F8-21 tohum 0 olarak kalir (en iyi v3 ER: 0,005934).
+
+Ayrinti: `ml/artifacts/f823_ppg_compare.{json,md}`.
 
 #### Guc analizi (olcumden once)
 
@@ -7945,8 +7994,8 @@ gosterir.
 
 | Is | Sure | Not |
 |---|---|---|
-| F8-22 ppg dogrulamasi (2 kol x 1.000 oyun) | ~5 saat | simdi kosuyor |
-| Kol A etiketleme (118k x 1 rollout) | ~8 saat | tek seferlik, yeniden kullanilir |
+| F8-22 ppg dogrulamasi (2 kol x 1.000 oyun) | ~5 saat | **bitti** (sonuc yukarida) |
+| Kol A etiketleme (30k x 1 rollout) | ~6 saat | tek seferlik, yeniden kullanilir |
 | Kol A egitim (3 tohum x 40.000 adim) | ~2 saat | 40.000 adim yeterli (F8-22) |
 | Kol B ppg olcumu | ~10 saat | 2-ply arama pahali |
 

@@ -1,0 +1,36 @@
+{
+  "reportVersion": 1,
+  "control": {
+    "path": "ml\\runs\\f823\\f821s0_search1.jsonl",
+    "pairs": 500,
+    "games": 1000,
+    "ppg": -0.223,
+    "ppgCiLow": -0.31,
+    "ppgCiHigh": -0.136,
+    "ppgStdError": 0.04448876543859416,
+    "winRate": 0.433
+  },
+  "treatment": {
+    "path": "ml\\runs\\f823\\f822s0_search1.jsonl",
+    "pairs": 500,
+    "games": 1000,
+    "ppg": -0.23,
+    "ppgCiLow": -0.317,
+    "ppgCiHigh": -0.144,
+    "ppgStdError": 0.043138856741468716,
+    "winRate": 0.419
+  },
+  "paired": {
+    "pairs": 500,
+    "games": 1000,
+    "diffMean": -0.014,
+    "diffCiLow": -0.188,
+    "diffCiHigh": 0.16,
+    "diffStdError": 0.08905880608835808,
+    "identicalPairs": 177,
+    "identicalRate": 0.354,
+    "significant": false,
+    "resamples": 20000,
+    "alpha": 0.05
+  }
+}
