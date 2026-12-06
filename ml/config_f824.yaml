@@ -1,0 +1,59 @@
+# F8-24 TD self-play configuration
+# Faz 24: TD(lambda) self-play öğrenme, gnubg 2-ply kapı kontrolü.
+
+run:
+  name: f824_td_selfplay
+  out_dir: ml/runs/f824/td
+  seed: 20261206
+  device: cuda
+  iterations: 20
+  eval_every: 1  # H2H kapi her iterasyondan sonra
+  log_every: 1
+
+selfplay:
+  project: Backgammon.SelfPlay/Backgammon.SelfPlay.csproj
+  configuration: Release
+  games: 2000
+  threads: 8
+  depth: 0  # F8-24: depth 0, 160x ucuz (depth 1 icin varsayilan 1 idi)
+  max_candidates_root: 0
+  max_candidates_inner: 0
+  log_top_candidates: 12
+  exploration_plies: 10
+  selection_temperature: 0.05
+  policy_temperature: 0.05  # F8-24: Q tabanli politika hedefi tau = 0,05
+  max_plies: 500
+  gzip: true
+  games_per_shard: 0
+  pool_fraction: 0.0
+  max_batch: 2048
+  intra_op_threads: 1
+  cuda: false
+
+buffer:
+  max_games: 50000  # 20 iterasyon x 2000 oyun
+
+train:
+  steps_per_iteration: 2000
+  value_batch: 4096
+  policy_batch: 256
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  clip_grad_norm: 1.0
+  c_policy: 1.0
+  tau_train: 0.05
+  lam: 0.7  # F8-24: Tesauro's TD-Gammon lambda
+  gamma: 1.0
+  value_loss: mse
+  huber_delta: 1.0
+  value_target_mode: td_lambda
+  policy_min_sharpness: 0.99
+
+model:
+  profile: large  # 512-512-512, 642.567 parametre
+
+league:
+  enabled: false
+
+eval:
+  random_games: 0
