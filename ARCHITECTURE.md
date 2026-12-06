@@ -5284,3 +5284,69 @@ doymayan sey ER. F8-23 yeniden tanimlanir: (a) **etiket gucu** testi
 (3T rollout / 3-ply hedefler, ayni mimari) ve (b) **cikarim aramasi**
 (1-ply -> 2-ply). Kapasite testi ancak etiket tavani yukseldikten sonra
 anlamlidir.
+
+## 80. F8-23 -- ppg dogrulamasi: CE kazanci oyun gucune gecmiyor
+
+F8-22'nin yakinsama egrisi (bolum 79) su soruyu acik birakti: 3,75 kat
+fazla adim ve %3,3 CE kazanci **gercek oyunda** gorunuyor mu? ER bir
+sadakat olcumudur (bolum 79), bu yuzden cevap bagimsiz bir metrikle
+verilmelidir.
+
+### Tasarim
+
+| Alan | Deger |
+|---|---|
+| arac | `ml/vs_gnubg.py` (kupsuz para oyunu, eslesmis zar + renk takasi) |
+| cikarim | `search1` (1-ply) |
+| rakip | gnubg 2-ply |
+| oyun | 1.000 / kol (500 cift) |
+| tohum | 2026 (iki kol ayni zar dizisi) |
+| isci | 8 |
+
+Kollar: **control** = F8-21 tohum 0 (40.000 adim), **treatment** = F8-22
+tohum 0 (150.000 adim). Tek degisken adim butcesi.
+
+### Sonuc
+
+| Kol | ppg | %95 GA | Kazanma | Ort. hamle |
+|---|---|---|---|---|
+| control | **-0,223** | [-0,310; -0,136] | 0,433 | 55,70 |
+| treatment | **-0,230** | [-0,317; -0,144] | 0,419 | 56,22 |
+
+Eslesmis fark (treatment - control): **-0,014**, %95 GA
+[-0,188; +0,160], SE 0,0891, ayni skorlu cift 177/500 (%35,4).
+**Anlamli degil.**
+
+### Neden bu bir "gucsuzluk" sonucudur
+
+On-kayitli guc analizi (PHASES bolum 75) 1.000 oyunun cozunurlugunu
+~0,15 ppg olarak sabitlemisti. Gozlenen yari-genislikler 0,154 (kol
+basina) ve 0,174 (eslesmis) -- beklentiyle uyumlu. Yani bu kosu
+**"felaket yok" kontroludur**: F8-22 belirgin sekilde daha kotu olsaydi
+gorurduk, ama 0,05'lik bir farki bu orneklem goremez.
+
+### Eslesmis tasarim neden yardimci olmadi
+
+`ml/f823_ppg_compare.py` iki kontrol noktasini cift basina eslestirir
+(`d_i = sum(treatment_i) - sum(control_i)`). Ayni skorlu cift orani
+yalnizca %35,4: iki ag ayni zarda oyunlarin cogunu **farkli** oynuyor,
+yani `d_i` gurultusu bagimsiz orneklemden kucuk degil. Sonuc: eslesmis
+SE (0,0891) eslesmemis SE'den (0,062) **buyuk** cikti.
+
+Ders: ppg olcumunde tek guc kaynagi **oyun sayisidir**. Eslesmis tasarim
+zar gurultusunu kontrol ettigi icin korunur, ama "daha az oyunla karar
+verir" varsayimi kullanilmaz.
+
+### Sonuc
+
+F8-22.8 (ogretmen tavani) deneysel olarak dogrulandi: ayni 2-ply
+ogretmenden damitilan iki ag, ogretmenin seviyesinde bulusur. Uretim
+modeli **F8-21 tohum 0** olarak kalir (en iyi v3 ER: 0,005934).
+
+Bu, F8-23'un iki kolunu da gerekcelendirir: **Kol A** (etiket gucu) ve
+**Kol B** (cikarim aramasi) ogretmeni degistirmez, yalnizca mevcut
+ogretmeni daha iyi kullanir. Tavani asmak icin F8-24 **TD kendi kendine
+oyun** olmalidir.
+
+Ayrinti: `ml/artifacts/f823_ppg_compare.{json,md}`, `ASSUMPTIONS.md`
+F8-23.1 - F8-23.2.

@@ -10355,3 +10355,44 @@ degistirir:
 gecebilir, cunku arama ogretmenin degil agin uzerinde calisir. Ama
 search1 su an 2-ply'ye -0,17 ppg kaybediyor; yani ag henuz aramanin
 tasiyabilecegi kadar iyi degil. Once ag, sonra arama.
+
+### F8-23.1 -- ppg dogrulamasi: CE kazanci oyun gucune gecmiyor
+
+**Soru.** F8-22'nin 3,75 kat adim ve %3,3 CE kazanci gercek oyunda
+gorunuyor mu?
+
+**Karar.** Hayir. Iki kol da gnubg 2-ply'a karsi ~0,22 ppg geride ve
+aralarindaki fark **olculemiyor**.
+
+| Kol | Model | Adim | ppg | %95 GA | Kazanma |
+|---|---|---|---|---|---|
+| control | F8-21 tohum 0 | 40.000 | -0,223 | [-0,310; -0,136] | 0,433 |
+| treatment | F8-22 tohum 0 | 150.000 | -0,230 | [-0,317; -0,144] | 0,419 |
+
+Eslesmis fark -0,014, %95 GA [-0,188; +0,160], SE 0,0891.
+
+**Gerekce.** On-kayitli guc analizi (PHASES §75) bu kosunun cozunurlugunu
+~0,15 ppg olarak sabitlemisti; gozlenen yari-genislik 0,154 (kol basina)
+ve 0,174 (eslesmis). Yani "GA sifiri iceriyor" burada **gucsuzluk**
+olarak okunmalidir, F8-22'nin aleyhine kanit degil. Ama ayni sekilde
+"CE kazanci guc kazancidir" iddiasi da desteklenmiyor.
+
+**Sonuc.** F8-22.8 (ogretmen tavani) deneysel olarak dogrulandi: ayni
+2-ply ogretmenden damitilan iki ag, ogretmenin seviyesinde bulusur.
+Uretim modeli **F8-21 tohum 0** olarak kalir (en iyi v3 ER: 0,005934).
+
+### F8-23.2 -- Eslesmis tasarim ppg'de ek guc getirmiyor
+
+**Soru.** Iki model ayni zari gordugunde eslesmis fark testi ppg
+olcumunu keskinlestirir mi?
+
+**Karar.** Hayir, bu veriyle keskinlestirmiyor.
+
+**Gerekce.** Ayni skorlu cift orani yalnizca **%35,4** (177/500). Iki ag
+ayni zarda oyunlarin cogunu farkli oynuyor, yani `d_i` gurultusu
+bagimsiz orneklemden kucuk degil. Sonuc: eslesmis SE (0,0891) eslesmemis
+SE'den (0,062) **buyuk** cikti.
+
+**Sonuc.** ppg olcumunde tek guc kaynagi **oyun sayisidir**. Eslesmis
+tasarim yine de zar gurultusunu kontrol ettigi icin korunur, ama
+"eslesmis test daha az oyunla karar verir" varsayimi **kullanilmaz**.
