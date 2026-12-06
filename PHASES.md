@@ -7906,6 +7906,42 @@ destekler. F8-10'un politika hedefi (`--target-source 3t`) adaylarin
 deney anlamsizlasir. Yani Kol A, F8-12'yi devreye alir; F8-10 icin ayri
 (ve ~3 kat pahali) bir kol gerekir.
 
+**Kol A komutlari (tekrar uretilebilirlik).** Etiketleme 12 dilimde:
+
+```
+python ml\gnubg_distill.py label-policy --out ml\runs\f823\a1_K.npz ^
+  --positions-file ml\runs\f823\positions_30k.json --shards 12 --shard-index K ^
+  --seed 2000 --plies 2 --dists ^
+  --rollout-3t-model ml\runs\f821\seed0\model.onnx --rollout-3t-best-only --quiet
+```
+
+Birlestirme, egitim ve olcum:
+
+```
+python ml\gnubg_distill.py merge-policy --shard ml\runs\f823\a1_0.npz ... ^
+  --out ml\runs\f823\a1_all.npz --json ml\runs\f823\merge.json
+python ml\gnubg_distill.py train-policy --data ml\runs\f823\a1_all.npz ^
+  --ckpt ml\runs\capacity30k_rd_sweep\large\seed0\checkpoint.pt ^
+  --profile large --steps 20000 --lr 0.001 --batch 64 --value-weight 0.5 ^
+  --dist-weight 0.5 --policy-temperature 0.1 --weight-decay 0.0001 ^
+  --lr-schedule cosine --lr-final-ratio 0.1 --val-fraction 0.1 ^
+  --eval-every 500 --patience 0 --device cuda --target-source gnubg ^
+  --value-target {gnubg|3t-cal} --seed {0,1,2} --out ... --json ...
+python ml\race_recipe.py measure --model ... --out ... --corpus ^
+  ml\artifacts\reference_corpus_v3.json --split test --quiet
+python ml\race_recipe.py report --control ml\runs\f823\a1_ctl ^
+  --treatment ml\runs\f823\a1_t3cal --corpus ml\artifacts\reference_corpus_v3.json ^
+  --split test --json ml\artifacts\f823_kol_a_v3_race_recipe.json ^
+  --md ml\artifacts\f823_kol_a_v3_race_recipe.md
+```
+
+**Adim sayisi neden 20.000?** 30.000 pozisyonun %90'i = 27.000 egitim
+pozisyonu; 20.000 adim x 64 = 1,28M ornek = ~47 gecis. F8-22'nin
+recetesi 106.534 pozisyonda 40.000 adim = ~24 gecisti. 40.000 adim
+burada ~95 gecis eder ve deger kafasi ezberler; 20.000 iki ucun
+ortasidir. Iki kol da **ayni** adim sayisini alir, yani karsilastirma
+gecerlidir; raporlanan egitim/dogrulama farki ezberleme teshisi verir.
+
 ### Kol B — cikarim aramasi
 
 `search1` (1-ply) zaten uretimde. Sonraki basamak **2-ply arama**.
