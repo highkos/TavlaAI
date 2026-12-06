@@ -7853,3 +7853,79 @@ Tam suit: **2172 gecti, 1 bilinen hata**, 3 atlandi; toplam **2176**.
 Python paketi 2145 -> **2173**, genel toplam 2653 -> **2681**.
 
 Ayrinti: `ASSUMPTIONS.md` F8-22.1 - F8-22.7, `ARCHITECTURE.md` §79.
+
+## 75. F8-23 — Etiket gucu ve cikarim aramasi (plan)
+
+F8-22 iki seyi kapatti: adim butcesi baglayici degil, ve `bestValCe`
+oyun gucunun vekili degil. Geriye iki kaldirac kaldi ve ikisi de
+**etiketten** ya da **cikarimdan** gelir, egitimden degil.
+
+### Neden etiket?
+
+Uretim recetesi (F8-19.12) hala `targetSource gnubg`, `valueTarget
+gnubg`. Oysa iki kabul edilmis bulgu **hic devreye alinmadi**:
+
+| Bulgu | Sonuc | Uretimde mi? |
+|---|---|---|
+| F8-10 | 3T rollout hedefi gnubg etiketinden iyi (search1 ER 0,01991 -> 0,01687, anlamli) | **hayir** |
+| F8-12 | `3t-cal` deger hedefi gnubg'den iyi (value ER 0,02527 -> 0,02185) | **hayir** |
+
+Sebep maliyet: `cand_3t` sutunu korpusta yok. F8-10'un 8.000 pozisyonu
+12,6 saat etiketleme tuttu (179.173 aday, ~3,95 rollout/sn). 2,7 milyon
+adayin tamami ~190 saat eder; bu bir kosu degil, bir proje.
+
+### Kol A — deger kafasi icin 3T (ucuz, tek degisken)
+
+Deger hedefi **yalnizca en iyi hamlenin** 3T degerini gerektirir
+(`_value_targets` -> `cand_3t[best]`). `calibrate_3t` NaN'lari zaten
+atliyor, yani `cand_3t`'nin yalnizca `best` girdisi doldurulup gerisi
+`nan` birakilabilir.
+
+| Alan | Deger |
+|---|---|
+| etiketlenecek | 118.371 pozisyon x **1** rollout (aday basina degil) |
+| tahmini sure | ~8 saat (F8-10 hizinda), GPU'da toplu degerlendirme ile daha az |
+| egitim | `--target-source gnubg --value-target 3t-cal` |
+| degisen tek sey | deger kafasinin hedefi |
+
+Bu, F8-12'nin olcekte ilk gercek uygulamasidir.
+
+### Kol B — cikarim aramasi
+
+`search1` (1-ply) zaten uretimde. Sonraki basamak **2-ply arama**.
+Maliyet oyun basina ~20-30x; ppg olcumu icin oyun sayisi dusurulmelidir.
+Bu kol egitimi hic degistirmez, yalnizca cikarimi.
+
+### Karar metrigi degisiyor
+
+F8-22.6 geregi ER artik **karar metrigi degil**. F8-23'te karar
+**ppg (gnubg 2-ply'a karsi, kupsuz para oyunu, eslesmis zar + renk
+takasi)** uzerinden verilir. ER yalnizca tanı olarak raporlanir.
+
+On-kayitli karar kurali (olcumden **once** sabitlendi):
+
+- Birincil: ppg farki, eslesmis tasarim, %95 GA.
+- Kabul: GA sifiri disliyor VE fark lehe.
+- Ret: GA sifiri iceriyor VEYA fark aleyhe.
+- Koruma: v3 ER anlamli sekilde kotulesmemeli (sadakat kaybi yok).
+
+### Once yapilan: F8-22'nin ppg dogrulamasi
+
+F8-22'nin ER'si kotulesti ama ER bir sadakat olcumudur. Bu yuzden
+F8-23'e gecmeden once F8-22 (150.000 adim) ile F8-21 tohum 0 (40.000
+adim) **gercek oyunda** karsilastirilir: `search1`, gnubg 2-ply,
+1.000 oyun/kol, eslesmis zar + renk takasi, tohum 2026.
+
+Bu kosu F8-22'nin "CE kazanci oyun gucune gecmiyor" hukmunu **bagimsiz**
+bir metrikle sinar. Sonuc gelince bu bolume islenecektir.
+
+### Maliyet ozeti
+
+| Is | Sure | Not |
+|---|---|---|
+| F8-22 ppg dogrulamasi (2 kol x 1.000 oyun) | ~5 saat | simdi kosuyor |
+| Kol A etiketleme (118k x 1 rollout) | ~8 saat | tek seferlik, yeniden kullanilir |
+| Kol A egitim (3 tohum x 40.000 adim) | ~2 saat | 40.000 adim yeterli (F8-22) |
+| Kol B ppg olcumu | ~10 saat | 2-ply arama pahali |
+
+Ayrinti: `ASSUMPTIONS.md` F8-22.4 - F8-22.7, `ARCHITECTURE.md` §79.
