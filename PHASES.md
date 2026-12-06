@@ -8053,3 +8053,109 @@ Bu yuzden F8-24'un konusu **TD kendi kendine oyun** olmalidir; Kol A/B
 bunun onkosulu degil, paralel bir iyilestirmedir.
 
 Ayrinti: `ASSUMPTIONS.md` F8-22.4 - F8-22.8, `ARCHITECTURE.md` §79.
+## 76. F8-24 -- TD kendi kendine oyun (plan)
+
+### Neden bu adim
+
+F8-22.8: damitma ogrenciyi ogretmenin hatasinin altina indiremez. F8-23
+bunu **olctu**: +%3,3 CE kazanci 0 ppg kazanci uretti. Kol A ve Kol B
+mevcut 2-ply ogretmenini daha iyi kullanir, ama **gecemez**. Ogretmensiz
+tek hedef TD kendi kendine oyundur.
+
+### On kosul: altyapi olculdu (duman testi)
+
+| Bilesen | Durum | Olcum |
+|---|---|---|
+| `Backgammon.SelfPlay`, depth 0 | calisiyor | **3,23 oyun/s**, 1 is parcacigi, 532 KB/oyun |
+| `Backgammon.SelfPlay`, depth 1 | calisiyor | 0,02 oyun/s (**160x pahali**) |
+| H2H kapi (`--eval-model`) | calisiyor | **5,6 oyun/s**, 40 oyun 7,2 s |
+| `ml/train_v2.py` TD dongusu | mevcut | `--init-from`, `--resume`, `td_lambda`, `replay.py` |
+| Shard icerigi | yeterli | `ChosenVector`, `Q`, `PolicyTargetCs`, `CandidateVectors`, `Winner`, `ResultPoints`, `CubeValue` |
+
+H2H duman testi: F8-21 tohum 0 vs F8-22 tohum 0, 40 oyun, depth 0 ->
+%60 galibiyet, ortalama **+0,55 +/- 0,29**, %95 GA [-0,02; +1,12].
+Anlamsiz -- F8-23'un ppg sonucuyla **tutarli** (iki model arasinda fark
+yok). Kapi dogru calisiyor.
+
+### Tasarim
+
+- **Baslangic**: F8-21 tohum 0 (`ml/runs/f821/seed0/checkpoint.pt`; v3 ER
+  0,005934, ppg -0,223). Sifirdan TD backgammon'da hesaplanamaz.
+- **Oyun uretimi**: **depth 0** (arama yok). Klasik TD-Gammon kurulumu ve
+  160x ucuz. Arama iyilestirmesi egitim dongusunde degil, **cikarimda**
+  (`search1`) yapilir.
+- **Deger hedefi**: TD(lambda) getirisi, **lambda = 0,7** (Tesauro), gamma = 1.
+- **Politika hedefi**: Q tabanli arama-iyilestirilmis politika, tau = 0,05.
+- **Hibrit**: her iterasyonda kendi kendine oyunun yanina sabit oranda
+  gnubg etiketli veri (F8-20 korpusu) karistirilir. Amac: damitma
+  seviyesinden **uzaklasmayi** engellemek (catastrophic forgetting).
+- **Kapi (her iterasyon)**: yeni denetim noktasi, **onceki** denetim
+  noktasina karsi H2H, 500 oyun, depth 0 (~90 s). Gecme kosulu: ortalama
+  puan > 0 VE %95 GA sifiri disliyor. Gecmeyen denetim noktasi **atilir**.
+- **Karar metrigi (son)**: ppg, gnubg 2-ply, 1.000 oyun, `search1`.
+  ER yalnizca tani.
+
+### Neden H2H kapi, ppg degil
+
+ppg'nin cozunurlugu 1.000 oyunda ~0,15 ppg (F8-23 guc analizi). Her
+iterasyonda ppg olcmek ~45 dk surer ve yine de kucuk kazanclari goremez.
+H2H 90 s surer ve **dogrudan** mevcut sampiyona karsi gucu olcer. ppg
+yalnizca **son** karar icin, bir kez.
+
+### Maliyet
+
+| Is | Sure |
+|---|---|
+| 20 iterasyon x 2.000 oyun (depth 0, 8 is parcacigi) | ~25 dk |
+| 20 iterasyon x 2.000 adim egitim (GPU) | ~40 dk |
+| 20 H2H kapi x 500 oyun | ~30 dk |
+| Son ppg (1.000 oyun) | ~45 dk |
+| **Toplam** | **~2,5 saat** |
+
+### Riskler ve onlemler
+
+1. **TD geriler.** Damitilmis modelden baslayan TD, gnubg seviyesinden
+   uzaklasabilir. Onlem: hibrit veri + H2H kapi + F8-21 yedek.
+2. **Politika cokmesi.** Kendi kendine oyun cesitliligi kaybettirir.
+   Onlem: `--exploration 10`, `--sel-temp 0.05`, `policy_min_sharpness 0.99`
+   (F4-40).
+3. **Deger olcegi kaymasi.** TD getirisi kupsuz para oyunu olceginde;
+   mevcut deger kafasi ayni olcekte. Onlem: her iterasyonda deger MSE'sini
+   izle; 0,02'nin uzerine cikarsa LR'yi dusur.
+4. **Olcum yanliligi.** H2H ayni zar dizisini kullanirsa eslesmis olur;
+   `--seed` sabit + renk takasi zaten var.
+
+### On-kayitli karar kurali
+
+F8-24 **kabul** edilir ancak ve ancak:
+
+- (a) son ppg, F8-21 tohum 0'a karsi eslesmis tasarimda anlamli iyiyse
+  (GA sifiri disliyor VE fark lehe), VE
+- (b) v3 ER anlamli kotulesmiyorsa.
+
+Aksi halde F8-24 **reddedilir** ve F8-21 uretimde kalir; bir sonraki adim
+daha guclu ogretmen (gnubg 4-ply / rollout etiketleri) olur.
+
+### Ilk komut
+
+`train_v2.py` dongusu oyun uretimini **kendi icinde** yapar (her iterasyonda
+`Backgammon.SelfPlay` cagirir ve ONNX'i yeniden ihrac eder), yani tek komut
+yeterlidir:
+
+```
+python ml/train_v2.py --config ml/config.yaml --out ml/runs/f824/td ^
+  --init-from ml/runs/f821/seed0/checkpoint.pt --profile large ^
+  --iterations 20 --games 2000 --steps 2000 --lam 0.7 --device cuda
+```
+
+`ml/config.yaml` icindeki `selfplay.depth` **0** yapilmalidir (varsayilan 1;
+depth 1 160x pahali). H2H kapi her iterasyondan sonra ayri cagrilir:
+
+```
+dotnet run --project Backgammon.SelfPlay/Backgammon.SelfPlay.csproj -c Release --no-build -- ^
+  --model ml/runs/f824/td/onnx/model_vN.onnx --games 0 --seed 20261206 --threads 8 ^
+  --out ml/runs/f824/gate --prefix g --depth 0 ^
+  --eval-model 500 --eval-model-path ml/runs/f824/td/onnx/model_v{N-1}.onnx ^
+  --eval-json ml/runs/f824/gate/vN.json
+```
+

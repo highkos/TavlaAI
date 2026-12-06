@@ -5350,3 +5350,47 @@ oyun** olmalidir.
 
 Ayrinti: `ml/artifacts/f823_ppg_compare.{json,md}`, `ASSUMPTIONS.md`
 F8-23.1 - F8-23.2.
+
+## 81. F8-24 -- TD kendi kendine oyun: olculmus altyapi ve kapi tasarimi
+
+F8-23, damitmanin ogretmen tavanini asmadigini olctu. F8-24 ogretmensiz
+hedefe gecer. Bu bolum **plani** ve planin dayandigi **olcumleri**
+kaydeder; sonuclar ayri bir bolumde islenecektir.
+
+### Olculen altyapi
+
+| Bilesen | Olcum | Not |
+|---|---|---|
+| `Backgammon.SelfPlay`, depth 0 | 3,23 oyun/s, 532 KB/oyun | 1 is parcacigi, 12 etiketleme dilimi CPU'yu doldururken |
+| `Backgammon.SelfPlay`, depth 1 | 0,02 oyun/s, 501 KB/oyun | 160x pahali |
+| H2H kapi (`--eval-model`) | 5,6 oyun/s | 40 oyun 7,2 s |
+| Shard alanlari | `ChosenVector`, `Q`, `PolicyTargetCs`, `CandidateVectors`, `Winner`, `ResultPoints`, `CubeValue`, `LearnerSide` | TD(lambda) ve Q politika hedefi icin yeterli |
+| `ml/train_v2.py` | `--init-from`, `--resume`, `--lam`, `--iterations`, `--games`, `--steps` | her iterasyonda ONNX ihrac eder |
+
+H2H duman testi (F8-21 tohum 0 vs F8-22 tohum 0, 40 oyun, depth 0): %60
+galibiyet, ortalama +0,55 +/- 0,29, %95 GA [-0,02; +1,12]. Anlamsiz ve
+F8-23'un ppg sonucuyla tutarli -- kapi dogru calisiyor.
+
+### Tasarim kararlari
+
+1. **Depth 0 oyun uretimi.** TD'de arama hedefi ureten surectir; pahali
+   arama oyun sayisini dusurur ve varyansi patlatir. Klasik TD-Gammon
+   aramasiz oynar. Arama iyilestirmesi cikarimda (`search1`) yapilir.
+2. **H2H iterasyon kapisi.** ppg 1.000 oyunda ~0,15 ppg cozunurluk verir
+   ve 45 dk surer; 20 iterasyon = 15 saat ve hala kor. H2H 500 oyun 90 s
+   surer ve dogrudan mevcut sampiyona karsi gucu olcer.
+3. **Hibrit veri.** Her iterasyonda kendi kendine oyunun yanina gnubg
+   etiketli veri (F8-20 korpusu) karistirilir; damitma seviyesinden
+   uzaklasmayi engeller.
+4. **Warm start.** F8-21 tohum 0 checkpoint'inden baslanir. Sifirdan TD
+   backgammon'da hesaplanamaz.
+5. **Yedek.** F8-21 tohum 0 uretimde kalir; F8-24 kapiyi gecemezse
+   reddedilir.
+
+### On-kayitli karar kurali
+
+Kabul: son ppg eslesmis tasarimda anlamli iyi VE v3 ER anlamli
+kotulesmiyor. Aksi halde ret; sonraki adim daha guclu ogretmen
+(gnubg 4-ply / rollout etiketleri).
+
+Ayrinti: `PHASES.md` §76, `ASSUMPTIONS.md` F8-24.1 - F8-24.2.

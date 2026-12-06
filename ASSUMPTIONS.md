@@ -10396,3 +10396,36 @@ SE'den (0,062) **buyuk** cikti.
 **Sonuc.** ppg olcumunde tek guc kaynagi **oyun sayisidir**. Eslesmis
 tasarim yine de zar gurultusunu kontrol ettigi icin korunur, ama
 "eslesmis test daha az oyunla karar verir" varsayimi **kullanilmaz**.
+
+### F8-24.1 -- TD kendi kendine oyun depth 0 ile uretilir
+
+**Soru.** F8-24'un oyun uretimi aramali mi (depth 1) yoksa aramasiz mi
+(depth 0) olmali?
+
+**Karar.** Aramasiz (depth 0).
+
+**Gerekce.** Olculdu: depth 0 **3,23 oyun/s**, depth 1 **0,02 oyun/s** --
+160 kat fark. TD kendi kendine oyunda arama, hedefi ureten surectir; arama
+pahali oldugunda oyun sayisi duser ve TD'nin varyansi patlar. Klasik
+TD-Gammon da aramasiz oynar. Arama iyilestirmesi egitim dongusunde degil
+**cikarimda** (`search1`) yapilir; F8-23'un ppg olcumu zaten `search1`
+kullanir, yani karar metrigi degismez.
+
+**Sonuc.** F8-24 oyun uretimi depth 0. Depth 1 yalnizca son kapi
+olcumunde, gerekirse.
+
+### F8-24.2 -- Iterasyon kapisi H2H, ppg degil
+
+**Soru.** Her TD iterasyonundan sonra ilerleme ppg ile mi olculmeli?
+
+**Karar.** Hayir; iterasyon kapisi **kendi onceki denetim noktasina karsi
+H2H** olmali. ppg yalnizca **son** karar icin bir kez olculur.
+
+**Gerekce.** F8-23 guc analizi: 1.000 oyun ~0,15 ppg cozunurluk verir ve
+~45 dk surer. Her iterasyonda ppg olcmek 20 x 45 dk = 15 saat eder ve
+yine de tek iterasyonluk kazanclari goremez. H2H 500 oyun ~90 s surer
+(5,6 oyun/s) ve **dogrudan** mevcut sampiyona karsi gucu olcer. Bu,
+AlphaZero tarzi kapi standardidir.
+
+**Sonuc.** Kapi: ortalama puan > 0 VE %95 GA sifiri disliyor. Gecmeyen
+denetim noktasi atilir; F8-21 yedek olarak kalir.
