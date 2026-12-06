@@ -7917,7 +7917,29 @@ adim) **gercek oyunda** karsilastirilir: `search1`, gnubg 2-ply,
 1.000 oyun/kol, eslesmis zar + renk takasi, tohum 2026.
 
 Bu kosu F8-22'nin "CE kazanci oyun gucune gecmiyor" hukmunu **bagimsiz**
-bir metrikle sinar. Sonuc gelince bu bolume islenecektir.
+bir metrikle sinar. Sonuc gelince bu bolume islenecektir.
+
+#### Guc analizi (olcumden once)
+
+`ppg_xlarge_100k.json` 4.400 oyunda fark 0,0736 ve SE 0,0367 verdi. SE
+oyun sayisinin karekokuyle olceklenir, yani 1.000 oyunda SE ~0,077 ve
+%95 GA yari-genisligi ~0,151 olur. **Bu kosunun cozunurlugu ~0,15
+ppg'dir.**
+
+F8-22'nin ER farki %13,9 idi; ppg karsiligi bunun cok altinda kalir.
+Bu yuzden bu kosu **bir guc karari degil, bir "felaket yok" kontroludur**:
+F8-22 belirgin sekilde daha kotu olsaydi gorurduk, ama 0,05'lik bir
+farki bu orneklem buyuklugu **goremez**. Sonuc "GA sifiri iceriyor"
+cikarsa bu F8-22'nin aleyhine kanit degil, **gucsuzluk** olarak
+okunmalidir.
+
+Ikincil (on-kayitli olmayan) analiz: iki kol da `seed 2026` ile ayni
+zar dizisini gorur ve `vs_gnubg.py` kontrol noktasina **cift basina
+skor** yazar. Bu yuzden kollar arasi eslesmis fark testi (cift basina
+`d_i = skorA_i - skorB_i`) yapilabilir. Iki ag hamlelerin cogunda
+anlasirsa oyunlar ayni gider ve `d_i = 0` olur; bu degiskenligi buyuk
+olcude dusurur. Bu analiz **karar kurali degildir**, yalnizca yon
+gosterir.
 
 ### Maliyet ozeti
 
