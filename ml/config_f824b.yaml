@@ -1,0 +1,64 @@
+# F8-24b TD self-play configuration (duzeltilmis ogrenme orani)
+# F8-24a (lr 1e-3) 2. iterasyondan sonra ayristi: v3'ten itibaren H2H
+# sampiyona karsi anlamli kotu. Bu kosu lr'yi 10x dusurur ve iterasyon
+# basina oyun sayisini 2x artirir.
+
+run:
+  name: f824b_td_selfplay
+  out_dir: ml/runs/f824b/td
+  seed: 20261207
+  device: cuda
+  iterations: 10
+  eval_every: 1
+  log_every: 1
+  val_er_every: 0
+  val_er_cases: 0
+  val_er_plies: 2
+
+selfplay:
+  project: Backgammon.SelfPlay/Backgammon.SelfPlay.csproj
+  configuration: Release
+  games: 4000
+  threads: 8
+  depth: 0
+  max_candidates_root: 0
+  max_candidates_inner: 0
+  log_top_candidates: 12
+  exploration_plies: 10
+  selection_temperature: 0.05
+  policy_temperature: 0.05
+  max_plies: 500
+  gzip: true
+  games_per_shard: 0
+  pool_fraction: 0.0
+  max_batch: 2048
+  intra_op_threads: 1
+  cuda: false
+
+buffer:
+  max_games: 20000
+
+train:
+  steps_per_iteration: 2000
+  value_batch: 4096
+  policy_batch: 256
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+  clip_grad_norm: 1.0
+  c_policy: 1.0
+  tau_train: 0.05
+  lam: 0.7
+  gamma: 1.0
+  value_loss: mse
+  huber_delta: 1.0
+  value_target_mode: td_lambda
+  policy_min_sharpness: 0.99
+
+model:
+  profile: large
+
+league:
+  enabled: false
+
+eval:
+  random_games: 0

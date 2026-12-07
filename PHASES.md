@@ -8309,3 +8309,131 @@ dotnet run --project Backgammon.SelfPlay/Backgammon.SelfPlay.csproj -c Release -
   --eval-json ml/runs/f824/gate/vN.json
 ```
 
+### Kosu notu (uygulamadaki sapmalar)
+
+Kosu `ml/config_f824.yaml` + `ml/runs/f824/start_td_training.ps1` ile
+baslatildi. Plandan **iki sapma** vardir ve ikisi de kayda gecirilmistir:
+
+1. **Hibrit gnubg verisi yok.** Plan her iterasyonda F8-20 korpusundan
+   sabit oranda gnubg etiketli veri karistirmayi ongoruyordu. F8-20
+   korpusu bir **politika npz**'sidir (`x/offsets/best/dist`), oyun kaydi
+   (`bgsp`) degil; `ReplayBuffer` yalnizca `bgsp` shard'i alir. Karistirma
+   ayri bir mekanizma gerektirir ve bu kosuya **dahil edilmedi**. Koruma
+   F8-21 baslangici + on-kayitli karar kuralidir.
+2. **Iterasyon ici VAL-ER kapali.** `er_harness` kalici olmayan gnubg
+   kullaniyor (vaka basina ~10 s surec baslatma); 70 vakalik val bolunmesi
+   iterasyon basina ~20 dk ediyor ve 20 iterasyonda kosuyu 7 saate cikarirdi.
+   Degerlendirme kosu sonunda `race_recipe.py measure` (v3, 2-ply) ve H2H
+   kapi ile yapilir; denetim noktalari (`ckpt_vN.pt`, `onnx/model_vN.onnx`)
+   saklandigi icin istenen iterasyon sonradan olculebilir.
+
+Olculen ilk iterasyon: 236 s (kendi kendine oyun 32 s, hedefler 6 s,
+egitim 172 s), tampon 2.000 oyun, 128.758 deger / 97.462 politika ornegi.
+20 iterasyon ~80-100 dk.
+
+### Sonuclar (F8-24a + F8-24b)
+
+#### F8-24a -- lr 1e-3 ayristi
+
+`ml/config_f824.yaml`, 2.000 oyun/iterasyon, lr 1e-3, 8 iterasyon kosuldu
+(~236-370 s/iterasyon). `probe_ce` monoton artti (1,0486 -> 1,1836),
+`probe_mc_ce` dustu (1,592 -> 1,3425). H2H kapi (depth 0, 400 oyun,
+F8-21 tohum 0'a karsi):
+
+| Denetim | Galibiyet | Ortalama puan | %95 GA | Karar |
+|---|---|---|---|---|
+| v2 | %55,25 | +0,2200 +/- 0,0839 | [+0,0555; +0,3845] | anlamli iyi |
+| v2 (800 oyun) | %54,50 | +0,2087 +/- 0,0577 | [+0,0957; +0,3218] | dogrulandi |
+| v2 (800 oyun, tohum 7) | %49,25 | +0,0612 +/- 0,0573 | [-0,0510; +0,1735] | **tekrarlanmadi** |
+| v3 | %44,75 | -0,1700 +/- 0,0823 | [-0,3313; -0,0087] | anlamli kotu |
+| v4 | %47,75 | -0,0200 +/- 0,0824 | [-0,1815; +0,1415] | notr |
+| v6 | %45,25 | -0,1025 +/- 0,0852 | [-0,2695; +0,0645] | notr |
+| v4 (depth 1, 200 oyun) | %39,00 | -0,3850 +/- 0,1022 | [-0,5852; -0,1848] | anlamli kotu |
+
+v2'nin v3 ER'si 0,012743 (temas 0,010182 / bar 0,010943 / yaris 0,025556)
+-- sampiyonun 0,005934'unun **2,1 kati**, yarista **10 kati**. Yani
+depth-0 H2H kazanci ER ile **celisiyor** ve tohuma bagli. Kosu durduruldu.
+
+#### F8-24b -- lr 1e-4, 4.000 oyun/iterasyon, 10 iterasyon
+
+`ml/config_f824b.yaml`, tohum 20261207, 10 iterasyon tamamlandi
+(~290-560 s/iterasyon; toplam ~80 dk).
+
+| It | probe_ce | probe_mc_ce | probe_eq_mae | mc_slope | probe_p_loss | value_loss | policy_loss | tampon |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 1,0530 | 1,5562 | 0,1753 | 1,1985 | 1,3348 | 1,0121 | 1,3879 | 4.000 |
+| 2 | 1,0587 | 1,5095 | 0,1760 | 1,1701 | 1,3461 | 0,9803 | 1,3734 | 8.000 |
+| 3 | 1,0663 | 1,4805 | 0,1797 | 1,1628 | 1,3618 | 0,9725 | 1,3664 | 12.000 |
+| 4 | 1,0742 | 1,4573 | 0,1828 | 1,1515 | 1,3706 | 0,9631 | 1,3642 | 16.000 |
+| 5 | 1,0826 | **1,4256** | 0,1862 | **1,1402** | 1,3785 | 0,9559 | 1,3629 | 20.000 |
+| 6 | 1,0813 | **1,4237** | 0,1842 | 1,1603 | 1,4393 | 0,9328 | 1,3391 | 20.000 |
+| 7 | 1,0842 | 1,4266 | 0,1838 | 1,1725 | 1,4793 | 0,9233 | 1,3343 | 20.000 |
+| 8 | 1,0867 | 1,4352 | 0,1837 | 1,1746 | 1,5055 | 0,9073 | 1,3364 | 20.000 |
+| 9 | 1,0883 | 1,4380 | 0,1842 | 1,1696 | 1,5164 | 0,9011 | 1,3378 | 20.000 |
+| 10 | 1,0875 | 1,4445 | 0,1835 | 1,1737 | 1,5164 | 0,8943 | 1,3398 | 20.000 |
+
+**Kritik teshis:** `value_loss` monoton **duser** (1,0121 -> 0,8943) ama
+gnubg ER monoton **kotulesir**. Ag kendi TD hedeflerini daha iyi oturturken
+gercek degerlendirme dogrulugunu kaybediyor -- saf kendini-pekistirme
+kaymasi. `probe_mc_ce` (agdan bagimsiz) 6. iterasyonda dibi goruyor
+(1,4237) ve sonra yukseliyor; yani **gercek optimum it5-6**, ama H2H kapi
+v10'u secti.
+
+H2H kapi (depth 0, F8-21 tohum 0'a karsi):
+
+| Denetim | tohum 1, 400 oyun | tohum 7, 800 oyun | Karar |
+|---|---|---|---|
+| v2 | %50,25, +0,0975 [-0,0629; +0,2579] | -- | notr |
+| v4 | %48,75, +0,0650 [-0,0946; +0,2246] | -- | notr |
+| v5 | %53,50, +0,2150 [+0,0607; +0,3693] | %50,75, +0,1062 [-0,0085; +0,2210] | zayif |
+| v6 | %53,25, +0,2075 [+0,0491; +0,3659] | %50,12, +0,1338 [+0,0219; +0,2456] | anlamli iyi |
+| v8 | %52,50, +0,1875 [+0,0351; +0,3399] | -- | anlamli iyi |
+| v10 | %55,25, +0,2250 [+0,0691; +0,3809] | %52,88, +0,1663 [+0,0555; +0,2770] | **iki tohumda anlamli iyi** |
+
+v3 ER (2-ply, 350 test vakasi) ve eslesmis bootstrap (20.000 yeniden
+ornekleme, F8-21 tohum 0'a karsi):
+
+| Denetim | toplam ER | fark | %95 GA | temas | bar | yaris |
+|---|---|---|---|---|---|---|
+| F8-21 s0 | 0,005934 | -- | -- | 0,006876 | 0,005782 | 0,002537 |
+| v5 | 0,009169 | +0,003234 | [+0,001240; +0,005617] | 0,011474 **A** | 0,006851 | 0,003981 **A** |
+| v6 | 0,009614 | +0,003680 | [+0,001549; +0,006114] | 0,012545 **A** | 0,006471 | 0,003333 |
+| v10 | 0,012414 | +0,006480 | [+0,003286; +0,010014] | 0,015660 **A** | 0,011310 | **0,001630** |
+
+(A = eslesmis bootstrap'ta anlamli.)
+
+**Karar: F8-24 REDDEDILDI.** On-kayitli kuralin (b) kosulu her denetim
+noktasinda ihlal ediliyor: toplam ER anlamli kotulesiyor. (a) kosulu ppg
+ile olculmedi, cunku (b) tek basina yeterli.
+
+#### Uc bulgu
+
+1. **depth-0 H2H kapi gecerli bir vekil degil.** v10 iki tohumda da
+   anlamli "daha iyi" cikiyor (+0,17 ile +0,23 ppg) ama ER'si 2,1 kat
+   kotu. Sebep: depth-0 kendi kendine oyun **tam olarak depth-0 oyunu**
+   optimize eder; depth-0 ayna macini kazanir, ama aramanin ihtiyac
+   duydugu degerlendirme dogrulugunu kaybeder. F8-24a'da v4 depth 1'de
+   %39 ile anlamli **kotu** cikmisti -- kazanc depth 1'e **tasinmiyor**.
+   Kapi yalnizca "ayni rejimde daha iyi mi" sorusunu yanitlar.
+2. **Faz asimetrisi.** Temas ER monoton ve anlamli kotulesir
+   (0,006876 -> 0,011474 -> 0,012545 -> 0,015660). Bar notr. Yaris ise
+   iterasyonla **iyilesme egiliminde**: 0,002537 -> 0,003981 -> 0,003333
+   -> **0,001630** (v10'da %36 iyi). n=54 oldugu icin anlamli degil
+   (GA [-0,002519; +0,000315]), ama monoton ve buyuk. Yaris pozisyonlari
+   temiz terminal sonuclara sahip oldugu icin TD onlari ogrenebiliyor;
+   temas pozisyonlarinda depth-0 hedefleri gurultulu.
+3. **Veri olcegi iki mertebe eksik.** TD-Gammon 1,5 milyon oyunla
+   egitildi. F8-24b 40.000 oyun gordu (37 kat az). Depth-0 hizi 8 is
+   parcacigiyla ~80 oyun/s oldugu icin 1,5 milyon oyun **~5,2 saat**
+   kendi kendine oyun demek; 2.000 adim/4.000 oyun oraniyla egitim de
+   ~21 saat. Yani eksik olan oyun sayisi degil, **capalama**: hibrit
+   gnubg verisi (planda vardi, uygulanmadi) olmadan TD yalnizca kendi
+   hedeflerine yakinsiyor.
+
+#### Siradaki adim
+
+F8-25: **capalanmis TD** -- her iterasyonda kendi kendine oyunun yanina
+F8-20 korpusundan sabit oranda gnubg etiketli ornek karistirilir
+(`train_v2.py`'ye `--anchor-npz` + `--anchor-fraction`). Karar kurali
+ayni kalir. Ikincil kol: **yalniz yaris** uzerinde TD (faz asimetrisi
+bulgusu), buyutulmus yaris test kumesiyle (n=54 -> ~200) olculur.

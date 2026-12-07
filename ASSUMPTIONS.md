@@ -10499,3 +10499,72 @@ AlphaZero tarzi kapi standardidir.
 
 **Sonuc.** Kapi: ortalama puan > 0 VE %95 GA sifiri disliyor. Gecmeyen
 denetim noktasi atilir; F8-21 yedek olarak kalir.
+
+### F8-24.3 -- depth-0 H2H kapi oyun gucunun gecerli bir vekili DEGILDIR
+
+**Soru.** F8-24.2'de kapi olarak secilen depth-0 H2H, TD
+denetim noktalarinin oyun gucunu dogru olcer mi?
+
+**Karar.** Hayir. Kapi yalnizca "ayni rejimde (depth 0) daha iyi mi"
+sorusunu yanitlar; **ER veya ppg yerine gecmez**. F8-24.2 bu yonuyle
+**kismen gecersizdir**.
+
+**Gerekce.** Olculdu (F8-24b v10, F8-21 tohum 0'a karsi): depth 0'da
+%55,25 / +0,2250 [+0,0691; +0,3809] (tohum 1) ve %52,88 / +0,1663
+[+0,0555; +0,2770] (tohum 7) -- iki tohumda da anlamli **iyi**. Ayni
+denetim noktasinin v3 ER'si 0,012414, sampiyonun 0,005934'unun **2,1
+kati** ve eslesmis bootstrap'ta anlamli kotu. F8-24a'da v4 depth 1'de
+%39,00 (-0,3850 [-0,5852; -0,1848]) ile anlamli **kotu** cikmisti: yani
+depth-0 kazanci depth 1'e **tasinmiyor**. Sebep yapisal: depth-0 kendi
+kendine oyun tam olarak depth-0 politika dagilimini optimize eder; arama
+kullanan bir ajanin ihtiyac duydugu degerlendirme dogrulugunu kaybeder.
+
+**Sonuc.** Kapi yalnizca **ayni rejimde** karsilastirma icin kullanilir.
+Herhangi bir denetim noktasi uretime alinmadan once v3 ER (ve nihai karar
+icin ppg) olculmelidir. F8-24'un karari ER uzerinden verildi.
+
+### F8-24.4 -- Egitim kaybi TD'de durma olcutu degildir; dis referans sarttir
+
+**Soru.** TD dongusunde `value_loss` / `probe_ce` dususu ilerleme sayilir mi?
+
+**Karar.** Hayir. TD'de hedefler **hareket eder** (ag kendi hedefini
+ureter), bu yuzden egitim kaybi dususu ilerleme kaniti degildir. Dis
+referans (gnubg ER veya agdan bagimsiz MC probe) zorunludur.
+
+**Gerekce.** Olculdu (F8-24b): `value_loss` monoton dustu
+(1,0121 -> 0,8943, -%11,6) ama gnubg ER monoton **kotulesti**
+(0,005934 -> 0,012414, +%109). `probe_ce` de monoton artti
+(1,0530 -> 1,0875) -- bu TD'de **beklenen** yondur, cunku ag sabit
+probe hedeflerinden uzaklasir. Agdan bagimsiz `probe_mc_ce` 6.
+iterasyonda dibi gordu (1,4237) ve sonra yukseldi; yani gercek optimum
+**it5-6** iken H2H kapi v10'u secti. Tek guvenilir sinyal dis referanstir.
+
+**Sonuc.** TD kosularinda `value_loss`/`probe_ce` yalnizca tani amaclidir.
+Karar `race_recipe.py measure` (v3 ER) ve ppg ile verilir.
+
+### F8-24.5 -- TD'nin faz etkisi asimetriktir: temas bozulur, yaris iyilesir
+
+**Soru.** TD kendi kendine oyun butun fazlara ayni sekilde mi etki eder?
+
+**Karar.** Hayir. Temas fazi **anlamli bozulur**, bar notr kalir, yaris
+fazi **monoton iyilesir**. Faz uzmanlasmis aglar icin bu dogrudan bir
+tasarim ipucudur.
+
+**Gerekce.** Olculdu (F8-24b, v3 test, eslesmis bootstrap):
+
+| Denetim | temas | bar | yaris |
+|---|---|---|---|
+| F8-21 s0 | 0,006876 | 0,005782 | 0,002537 |
+| v5 | 0,011474 (anlamli kotu) | 0,006851 (notr) | 0,003981 (anlamli kotu) |
+| v6 | 0,012545 (anlamli kotu) | 0,006471 (notr) | 0,003333 (notr) |
+| v10 | 0,015660 (anlamli kotu) | 0,011310 (notr) | **0,001630** (notr, %36 iyi) |
+
+Yaris pozisyonlarinin terminal sonucu temiz ve gurultusuzdur; TD onlari
+ogrenebilir. Temas pozisyonlarinda depth-0 hedefleri gurultuludur ve ag
+kendi hatasini pekistirir. Yaris kazanci n=54 ile anlamli degil; buyutulmus
+bir yaris test kumesi (n~200) gerekir.
+
+**Sonuc.** F8-25'in ikincil kolu **yalniz yaris** uzerinde TD'dir. Birincil
+kol, planda olup uygulanmayan **hibrit capalama**dir (`--anchor-npz` +
+`--anchor-fraction`): F8-20 korpusu politika npz'sidir, `ReplayBuffer`
+yalnizca `bgsp` alir, bu yuzden karistirma ayri mekanizma gerektirir.

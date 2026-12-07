@@ -5458,3 +5458,49 @@ kotulesmiyor. Aksi halde ret; sonraki adim daha guclu ogretmen
 (gnubg 4-ply / rollout etiketleri).
 
 Ayrinti: `PHASES.md` §76, `ASSUMPTIONS.md` F8-24.1 - F8-24.2.
+
+### Sonuclar -- F8-24 reddedildi
+
+Iki kosu yapildi. **F8-24a** (lr 1e-3, 2.000 oyun/iterasyon) 2. iterasyondan
+sonra ayristi: v3 ve sonrasi sampiyondan anlamli kotu (v3 %44,75,
+-0,1700 [-0,3313; -0,0087]; v4 depth 1'de %39,00, -0,3850
+[-0,5852; -0,1848]). **F8-24b** (lr 1e-4, 4.000 oyun/iterasyon, 10
+iterasyon) kararli kaldi ama ER'yi anlamli kotulestirdi.
+
+| Denetim | v3 toplam ER | fark (eslesmis GA) | temas | bar | yaris |
+|---|---|---|---|---|---|
+| F8-21 s0 (sampiyon) | 0,005934 | -- | 0,006876 | 0,005782 | 0,002537 |
+| F8-24b v5 | 0,009169 | +0,003234 [+0,001240; +0,005617] | 0,011474 | 0,006851 | 0,003981 |
+| F8-24b v6 | 0,009614 | +0,003680 [+0,001549; +0,006114] | 0,012545 | 0,006471 | 0,003333 |
+| F8-24b v10 | 0,012414 | +0,006480 [+0,003286; +0,010014] | 0,015660 | 0,011310 | **0,001630** |
+
+On-kayitli kuralin (b) kosulu her denetim noktasinda ihlal edildi ->
+**reddedildi**; F8-21 tohum 0 uretimde kalir.
+
+### Uc mimari ders
+
+1. **depth-0 H2H kapi gecerli bir vekil degil.** v10 depth 0'da iki
+   tohumda da anlamli iyi (+0,2250 [+0,0691; +0,3809] ve +0,1663
+   [+0,0555; +0,2770]) ama ER'si 2,1 kat kotu. Depth-0 kendi kendine
+   oyun **depth-0 oyununu** optimize eder; aramanin ihtiyac duydugu
+   degerlendirme dogrulugunu kaybeder. Kapi yalnizca "ayni rejimde daha
+   iyi mi" sorusunu yanitlar; **ER veya ppg yerine gecmez**.
+2. **Kendini-pekistirme kaymasi olculebilir.** `value_loss` (kendi TD
+   hedeflerine uyum) monoton duserken (1,0121 -> 0,8943) gnubg ER monoton
+   kotulesir. Agdan bagimsiz `probe_mc_ce` 6. iterasyonda dibi gorur
+   (1,4237) -- gercek optimum it5-6, H2H kapi ise v10'u secer. Yani
+   **egitim kaybi bir durma olcutu degildir**; dis referans sarttir.
+3. **Faz asimetrisi.** Temas ER monoton ve anlamli kotulesir; bar notr;
+   yaris monoton **iyilesir** (0,002537 -> 0,001630, %36; n=54, anlamsiz).
+   Yaris pozisyonlarinin terminal sonucu temiz oldugu icin TD onlari
+   ogrenebiliyor. Bu, faz uzmanlasmis aglar icin dogrudan bir ipucudur.
+
+### Eksik kalan mimari parca
+
+Plandaki **hibrit capalama** uygulanmadi: F8-20 korpusu bir politika
+npz'sidir (`x/offsets/best/dist`), `ReplayBuffer` ise yalnizca `bgsp`
+oyun kaydi alir; karistirma ayri bir mekanizma gerektirir. Capasiz TD
+yalnizca kendi hedeflerine yakinsar. F8-25 bu parcayi ekler
+(`--anchor-npz` + `--anchor-fraction`).
+
+Ayrinti: `PHASES.md` §76, `ASSUMPTIONS.md` F8-24.3 - F8-24.5.

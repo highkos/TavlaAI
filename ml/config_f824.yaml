@@ -9,6 +9,12 @@ run:
   iterations: 20
   eval_every: 1  # H2H kapi her iterasyondan sonra
   log_every: 1
+  # VAL-ER kapali: er_harness kalici olmayan gnubg kullaniyor (vaka basina
+  # ~10 s surec baslatma) -> 70 vakalik val bolunmesi ~20 dk/iterasyon.
+  # Degerlendirme kosu sonunda race_recipe.py measure (v3) + H2H kapi ile yapilir.
+  val_er_every: 0
+  val_er_cases: 0
+  val_er_plies: 2
 
 selfplay:
   project: Backgammon.SelfPlay/Backgammon.SelfPlay.csproj
@@ -31,7 +37,7 @@ selfplay:
   cuda: false
 
 buffer:
-  max_games: 50000  # 20 iterasyon x 2000 oyun
+  max_games: 20000  # FIFO; 20 iterasyon x 2000 oyun uretir, son 20k tutulur
 
 train:
   steps_per_iteration: 2000
