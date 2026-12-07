@@ -10397,6 +10397,76 @@ SE'den (0,062) **buyuk** cikti.
 tasarim yine de zar gurultusunu kontrol ettigi icin korunur, ama
 "eslesmis test daha az oyunla karar verir" varsayimi **kullanilmaz**.
 
+### F8-23.3 -- 3T-cal deger hedefi oyun gucune gecmiyor (Kol A)
+
+**Soru.** 3T ile kalibre edilmis deger hedefi (`--value-target 3t-cal`)
+oyun gucunu artirir mi?
+
+**Karar.** Bu kosuda hayir; karar `receteye-girmez`.
+
+**Gerekce.** 10.000 pozisyonluk 3T korpusu (221.814 aday), 6 kol
+(ctl/t3cal x tohum 0,1,2), 6.000 adim, `large` profil. v3 test
+bolunmesinde eslesmis kume bootstrap (36 oyun kumesi): toplam ER
+0,011935 -> 0,012220 (oran 1,0239, %95 GA [-0,000163; +0,000782],
+p=0,271, anlamli degil). Yaris fazi **-4,9%** (kural en az +%10
+istiyor). F8-12'nin deger-kafasi kazanci (0,02527 -> 0,02185) oyun
+gucune tasinmadi -- F8-22.5'in CE/ER kopukluguyla tutarli.
+
+**Kapsam siniri.** Kosu uretim seviyesinde degil: isinma modeli
+`capacity30k_rd_sweep/large/seed0` v3'te 0,013760 veriyor, ince ayar
+0,011935'e cikardi, F8-21 uretim modeli 0,005934. Ezberleme:
+`trainCe 0,0733` vs `valCe 0,1053` (fark 0,0320; F8-21'de 0,0043).
+9.000 egitim pozisyonunda ~43 gecis deger kafasini ezberletiyor.
+Bu yuzden sonuc 3T-cal'in **uretim modelinde** ise yaramadigini
+kanitlamaz; kontrollu tekrar (`a2_ctl`/`a2_t3cal`, isinma = F8-21
+uretim checkpoint'i) ayri raporlanir.
+
+**Sonuc.** 3T-cal uretim recetesine **girmez**. Etiket kalitesi
+ekseni kapatilir; F8-24 (TD kendi kendine oyun) tek acik yol olarak
+kalir.
+
+### F8-23.4 -- `train-policy --out` ONNX degil, torch checkpoint yazar
+
+**Soru.** `gnubg_distill.py train-policy --out <yol>` ne uretir?
+
+**Karar.** Bir **torch checkpoint** (`torch.save`), ONNX degil.
+
+**Gerekce.** `_cmd_train_policy` sonunda `torch.save(out_state, args.out)`
+cagirir. Ilk Kol A kosusunda `--out model.onnx` verildigi icin 6 kolun
+hepsi gecersiz ONNX uretti; olcum
+`INVALID_PROTOBUF : Protobuf parsing failed` ile dustu. ONNX ayri bir
+adimdir: `ml/export_onnx.py --checkpoint <pt> --out <onnx> --profile
+large --output-version 2 --model-version 2`.
+
+**Sonuc.** Egitim akisi iki adima bolunur (`train_kol_a.ps1`). Parite
+esikleri: `max |dval| <= 1,7e-06`, `max |dpol| <= 3,5e-05` (mutlak
+1e-05 + bagil 1e-05).
+
+### F8-23.5 -- 3T-cal uretim seviyesinde de oyun gucune gecmiyor; sinirlayici korpus bilesimi
+
+Kontrollu tekrar (`a2`, isinma = F8-21 uretim checkpoint'i, ayni 10.000
+pozisyon, 6.000 adim) da `receteye-girmez` verdi: toplam ER orani
+1,0269 (GA [-0,000167; +0,000795], anlamsiz), yaris fazi kazanci
+**+0,2%** (kural en az +%10 istiyor). Kol A'nin iki kosusu da ayni
+karari verdigi icin **F8-23 etiket-kalitesi ekseni kapanmistir**;
+3T-cal uretim recetesine girmez.
+
+Ayni kosunun kontrol kolu, basladigi modelden **her tohumda**
+kotulesti (ortalama 0,006351 -> 0,007302, **+15,0%**; yaris fazi
+0,002593 -> 0,004037, **+55,7%**). Sebep korpusun faz dagilimidir:
+10.000 pozisyonun %53,7'si contact, %45,1'i bar, yalnizca %0,76
+bearoff ve %0,46 yaris. Uretim korpusunda yaris payi %4,14, bearoff payi %10,76.
+Kucuk ve faz-dengesiz bir ince ayar seti, uretim modelinin
+yaris/bearoff yetenegini seyreltir.
+
+**Kural.** Bir ince ayar korpusu, hedef modelin faz dagilimina
+yaklasmadikca (ozellikle yaris ve bearoff paylari) uretim modelinin
+uzerine uygulanmaz. Bundan sonraki etiket/veri deneylerinde once faz
+dengesine bakilir, sonra hedef degisikligine.
+
+Ayrinti: `ml/artifacts/f823_kol_a2_v3_race_recipe.{json,md}`,
+`PHASES.md` 75, `ARCHITECTURE.md` 80.
+
 ### F8-24.1 -- TD kendi kendine oyun depth 0 ile uretilir
 
 **Soru.** F8-24'un oyun uretimi aramali mi (depth 1) yoksa aramasiz mi

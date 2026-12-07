@@ -7970,6 +7970,128 @@ eder, yani 24 ile 142 arasinda olcekli bir degerdir. Iki kol da **ayni** adim sa
 alir, yani karsilastirma gecerlidir; raporlanan egitim/dogrulama farki
 ezberleme teshisi verir.
 
+### Sonuc — Kol A (10.000 pozisyon, 3T-cal)
+
+Etiketleme 01:20–07:46 arasinda 12 dilimde bitti (6 sa 26 dk,
+~26 pozisyon/dk). Birlestirme 10.000 pozisyon / 221.814 aday
+(adayOrt 22,2) verdi; `f823_verify_3t.py` `ok=True`, `bestOnly=True`,
+`sapan=0`. Egitim 6 kol x 6.000 adim ~20 dk, olcum 6 x ~4 dk surdu.
+
+| Kol | Model | Adim | v3 ER | contact | bar | race |
+|---|---|---|---|---|---|---|
+| control | a1_ctl tohum 0 | 6.000 | 0.011360 | 0.009694 | 0.009563 | 0.020704 |
+| control | a1_ctl tohum 1 | 6.000 | 0.012546 | 0.009306 | 0.010483 | 0.028407 |
+| control | a1_ctl tohum 2 | 6.000 | 0.011900 | 0.010742 | 0.008943 | 0.021148 |
+| **control ortalama** | | | **0.011935** | **0.009914** | **0.009663** | **0.023420** |
+| tedavi | a1_t3cal tohum 0 | 6.000 | 0.011083 | 0.009225 | 0.009563 | 0.020722 |
+| tedavi | a1_t3cal tohum 1 | 6.000 | 0.012794 | 0.009364 | 0.011540 | 0.028093 |
+| tedavi | a1_t3cal tohum 2 | 6.000 | 0.012783 | 0.011411 | 0.008575 | 0.024870 |
+| **tedavi ortalama** | | | **0.012220** | **0.010000** | **0.009893** | **0.024562** |
+
+Eslesmis kume bootstrap (birim = oyun, 36 kume):
+
+| Faz | Vaka | Kontrol ER | Tedavi ER | Oran | Fark | %95 GA | p | Anlamli |
+|---|---|---|---|---|---|---|---|---|
+| **toplam** | 350 | 0.011935 | 0.012220 | 1.0239 | +0.000285 | [-0.000163; +0.000782] | 0.271 | hayir |
+| contact | 209 | 0.009914 | 0.010000 | 1.0087 | +0.000086 | [-0.000439; +0.000595] | 0.797 | hayir |
+| bar | 87 | 0.009663 | 0.009893 | 1.0238 | +0.000230 | [-0.000174; +0.000681] | 0.321 | hayir |
+| race | 54 | 0.023420 | 0.024562 | 1.0488 | +0.001142 | [-0.000483; +0.004014] | 0.362 | hayir |
+
+**Karar: `receteye-girmez`.** Toplam ER anlamli kotulesmedi (kuralin (a)
+sarti saglandi) ama yaris fazi kazanci **-4,9%** (kuralin (b) sarti:
+en az +%10). 3T ile kalibre edilmis deger hedefi oyun gucune gecmedi.
+
+#### Kapsam siniri — bu kosu uretim seviyesinde degil
+
+Bu sonuc **uretim modeli hakkinda degil**, 10.000 pozisyonluk korpusun
+tasima kapasitesi hakkinda okunmalidir. Isinma noktasi
+`capacity30k_rd_sweep/large/seed0` idi ve o modelin kendisi v3'te
+**0,013760** veriyor (contact 0,010359 / bar 0,005563 / race 0,040130).
+Ince ayar onu 0,011935'e cikardi, ama F8-21 uretim modelinin
+**0,005934** seviyesinin iki kati uzaginda kaldi.
+
+Ezberleme teshisi: `trainCe 0,0733` vs `valCe 0,1053` — fark **0,0320**.
+F8-21'de ayni fark 0,0043 idi (7 kat kucuk). 9.000 egitim pozisyonu
+uzerinde 6.000 adim (~43 gecis) deger kafasini ezberletiyor. Dogrulama
+egrisi duz ve gurultulu (0,1129 -> 0,1053 -> 0,1068; 1.000 dogrulama
+pozisyonu), yani "en iyi adim" secimi de guvenilir degil.
+
+Bu yuzden Kol A'nin **negatif** sonucu, 3T-cal'in uretim modeli
+uzerinde ise yaramadigini **kanitlamaz**; yalnizca kucuk korpusta
+olculebilir bir kazanc uretmedigini gosterir. Kontrollu tekrar
+(aynı protokol, yalnizca isinma noktasi F8-21 uretim checkpoint'i)
+`a2_ctl` / `a2_t3cal` olarak kosuldu; sonuc `f823_kol_a2_v3_race_recipe.md`
+dosyasinda.
+
+#### Yan bulgu — `train-policy --out` ONNX yazmaz
+
+`gnubg_distill.py train-policy --out` bir **torch checkpoint** yazar
+(`torch.save`), ONNX degil. Ilk kosuda `--out model.onnx` verildigi icin
+6 kolun hepsi gecersiz ONNX uretti ve olcum
+`INVALID_PROTOBUF : Protobuf parsing failed` ile dustu. Dogru akis iki
+adimlidir:
+
+```powershell
+python ml\gnubg_distill.py train-policy ... --out <dir>\checkpoint.pt
+python ml\export_onnx.py --checkpoint <dir>\checkpoint.pt --out <dir>\model.onnx ^
+  --profile large --output-version 2 --model-version 2
+```
+
+`train_kol_a.ps1` bu iki adima bolundu. Parite: `max |dval| <= 1,7e-06`,
+`max |dpol| <= 3,1e-05` (tolerans 1e-05 mutlak + 1e-05 bagil).
+
+#### Kontrollu tekrar (a2) -- uretim isinma noktasiyla
+
+Kapsam sinirini kapatmak icin ayni protokol, **yalnizca isinma noktasi
+degistirilerek** tekrarlandi: `ml/runs/f821/seed{0,1,2}/checkpoint.pt`
+(F8-21 uretim modeli, v3 ortalama **0,006351**). 6.000 adim, ayni 10.000
+pozisyon, ayni hiperparametreler.
+
+| Kol | Model | Adim | v3 ER | contact | bar | race |
+|---|---|---|---|---|---|---|
+| kontrol | a2_ctl tohum 0 | 6.000 | 0.007009 | 0.007287 | 0.007437 | 0.005241 |
+| kontrol | a2_ctl tohum 1 | 6.000 | 0.007589 | 0.007947 | 0.008609 | 0.004556 |
+| kontrol | a2_ctl tohum 2 | 6.000 | 0.007309 | 0.008316 | 0.007989 | 0.002315 |
+| **kontrol ortalama** | | | **0.007302** | **0.007850** | **0.008011** | **0.004037** |
+| tedavi | a2_t3cal tohum 0 | 6.000 | 0.007037 | 0.007297 | 0.007437 | 0.005389 |
+| tedavi | a2_t3cal tohum 1 | 6.000 | 0.007666 | 0.008225 | 0.008609 | 0.003981 |
+| tedavi | a2_t3cal tohum 2 | 6.000 | 0.007791 | 0.009000 | 0.008034 | 0.002722 |
+| **tedavi ortalama** | | | **0.007498** | **0.008174** | **0.008027** | **0.004031** |
+
+Eslesmis kume bootstrap (birim = oyun, 36 kume):
+
+| Faz | Vaka | Kontrol ER | Tedavi ER | Oran | Fark | %95 GA | Anlamli |
+|---|---|---|---|---|---|---|---|
+| **toplam** | 350 | 0.007302 | 0.007498 | 1.0269 | +0.000196 | [-0.000167; +0.000795] | hayir |
+| contact | 209 | 0.007850 | 0.008174 | 1.0412 | +0.000324 | [-0.000257; +0.001289] | hayir |
+| bar | 87 | 0.008011 | 0.008027 | 1.0019 | +0.000015 | [-0.000145; +0.000213] | hayir |
+| race | 54 | 0.004037 | 0.004031 | 0.9985 | -0.000006 | [-0.000500; +0.000429] | hayir |
+
+**Karar: `receteye-girmez`** (yaris fazi kazanci **+0,2%** < %10).
+Uretim seviyesinde de 3T-cal oyun gucune gecmiyor. Kol A'nin iki kosusu
+de ayni karari verdi; **F8-23 etiket-kalitesi ekseni kapanmistir**.
+
+#### Asil bulgu -- korpus bilesimi sinirlayici
+
+a2'nin kontrol kolu, basladigi modelden **her tohumda kotulesiyor**:
+
+| Tohum | F8-21 baslangic | a2_ctl (6.000 adim) | Degisim |
+|---|---|---|---|
+| 0 | 0.005934 | 0.007009 | +18,1% |
+| 1 | 0.006911 | 0.007589 | +9,8% |
+| 2 | 0.006209 | 0.007309 | +17,7% |
+| **ortalama** | **0.006351** | **0.007302** | **+15,0%** |
+
+Yaris fazi ozellikle kotulesiyor (0,002593 -> 0,004037, **+55,7%**).
+Sebep korpusun faz dagilimi: 10.000 pozisyonun %53,7'si contact, %45,1'i
+bar, yalnizca **%0,76 bearoff ve %0,46 yaris**. Uretim korpusunda yaris
+payi %4,14, bearoff %10,76. 10.000 pozisyonluk set, uretim modelinin
+yaris/bearoff yetenegini **seyreltiyor**.
+
+Yani Kol A'nin negatif sonucunun birincil nedeni 3T-cal degil,
+**korpusun faz dengesizligidir**. 3T-cal'in kendisi notr davrandi
+(race orani 0,9985; toplam 1,0269, anlamsiz).
+
 ### Kol B — cikarim aramasi
 
 `search1` (1-ply) zaten uretimde. Sonraki basamak **2-ply arama**.

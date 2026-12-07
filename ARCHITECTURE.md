@@ -5351,6 +5351,70 @@ oyun** olmalidir.
 Ayrinti: `ml/artifacts/f823_ppg_compare.{json,md}`, `ASSUMPTIONS.md`
 F8-23.1 - F8-23.2.
 
+### Kol A sonucu -- 3T-cal deger hedefi oyun gucune gecmiyor
+
+10.000 pozisyonluk 3T korpusu (221.814 aday, adayOrt 22,2) uzerinde
+6 kol egitildi (ctl/t3cal x tohum 0,1,2; 6.000 adim, `large` profil,
+isinma `capacity30k_rd_sweep/large/seed0`). v3 test bolunmesinde
+eslesmis kume bootstrap (birim = oyun, 36 kume):
+
+| Faz | Vaka | Kontrol ER | Tedavi ER | Oran | %95 GA | Anlamli |
+|---|---|---|---|---|---|---|
+| **toplam** | 350 | 0.011935 | 0.012220 | 1.0239 | [-0.000163; +0.000782] | hayir |
+| contact | 209 | 0.009914 | 0.010000 | 1.0087 | [-0.000439; +0.000595] | hayir |
+| bar | 87 | 0.009663 | 0.009893 | 1.0238 | [-0.000174; +0.000681] | hayir |
+| race | 54 | 0.023420 | 0.024562 | 1.0488 | [-0.000483; +0.004014] | hayir |
+
+Karar `receteye-girmez`: toplam ER anlamli kotulesmedi ama yaris fazi
+kazanci **-4,9%** (kural en az +%10 istiyor).
+
+**Kapsam siniri.** Bu kosu uretim seviyesinde degil. Isinma modelinin
+kendisi v3'te 0,013760 veriyor; ince ayar 0,011935'e cikardi, ama
+F8-21 uretim modelinin 0,005934 seviyesinin iki kati uzaginda kaldi.
+Ezberleme teshisi: `trainCe 0,0733` vs `valCe 0,1053` (fark 0,0320;
+F8-21'de 0,0043). 9.000 egitim pozisyonu uzerinde ~43 gecis deger
+kafasini ezberletiyor. Bu yuzden negatif sonuc 3T-cal'in uretim
+modelinde ise yaramadigini **kanitlamaz**; kontrollu tekrar (ayni
+protokol, isinma = F8-21 uretim checkpoint'i) `a2_ctl` / `a2_t3cal`
+olarak kosuldu.
+
+**Arac dersi.** `gnubg_distill.py train-policy --out` bir torch
+checkpoint yazar, ONNX degil. ONNX ayri bir adimdir
+(`ml/export_onnx.py --checkpoint ... --out ... --profile large
+--output-version 2`). Ilk kosuda `--out model.onnx` verildigi icin
+olcum `INVALID_PROTOBUF : Protobuf parsing failed` ile dustu; akis
+`train_kol_a.ps1` icinde iki adima bolundu.
+
+Ayrinti: `ml/artifacts/f823_kol_a_v3_race_recipe.{json,md}`,
+`PHASES.md` §75.
+
+### Kontrollu tekrar (a2) -- uretim isinma noktasi
+
+Ayni protokol, isinma noktasi F8-21 uretim checkpoint'i
+(`ml/runs/f821/seed{0,1,2}/checkpoint.pt`, v3 ortalama 0,006351):
+
+| Kol | v3 ER | contact | bar | race |
+|---|---|---|---|---|
+| kontrol (a2_ctl, 3 tohum) | 0.007302 | 0.007850 | 0.008011 | 0.004037 |
+| tedavi (a2_t3cal, 3 tohum) | 0.007498 | 0.008174 | 0.008027 | 0.004031 |
+| oran | 1.0269 | 1.0412 | 1.0019 | 0.9985 |
+| %95 GA (toplam) | [-0.000167; +0.000795] | | | |
+
+Karar yine `receteye-girmez` (yaris kazanci +0,2% < %10). Uretim
+seviyesinde de 3T-cal oyun gucune gecmiyor; **F8-23 etiket-kalitesi
+ekseni kapanmistir**.
+
+**Asil bulgu: korpus bilesimi sinirlayici.** a2'nin kontrol kolu
+basladigi modelden her tohumda kotulesiyor (0,005934 -> 0,007009;
+0,006911 -> 0,007589; 0,006209 -> 0,007309; ortalama **+15,0%**), yaris
+fazi ise **+55,7%** (0,002593 -> 0,004037). Sebep faz dagilimi: 10.000
+pozisyonun %53,7'si contact, %45,1'i bar, yalnizca %0,76 bearoff ve
+%0,46 yaris. Uretim korpusunda yaris payi %4,14, bearoff payi %10,76. Kucuk ve
+faz-dengesiz bir set, uretim modelinin yaris/bearoff yetenegini
+seyreltiyor. 3T-cal'in kendisi notr davrandi.
+
+Ayrinti: `ml/artifacts/f823_kol_a2_v3_race_recipe.{json,md}`.
+
 ## 81. F8-24 -- TD kendi kendine oyun: olculmus altyapi ve kapi tasarimi
 
 F8-23, damitmanin ogretmen tavanini asmadigini olctu. F8-24 ogretmensiz
