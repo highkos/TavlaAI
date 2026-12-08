@@ -8590,3 +8590,88 @@ sonuc verebilir.
 3. **Yaris kolu.** Yaris ER'si F8-24b'de %36 iyilesmisti (0,002537 ->
    0,001630), F8-25'te notr. Yaris test kumesi n=54; ~200'e cikarilmadan
    karar verilemez.
+
+## 78. F8-26 -- Kol B: cikarim aramasi kazanc saglamiyor
+
+F8-23'un denenmemis kolu (Kol B, cikarim aramasi) olculdu. Soru: 1-ply
+arama, politika kafasinin 0-ply argmax'ina gore oyun gucu kazandiriyor mu?
+
+### Kurulum
+
+Sampiyon `ml/runs/f821/seed0/model.onnx` (F8-21 tohum 0, `large`), ayni
+zar dizisi (tohum 2026), gnubg 2-ply, 1000 oyun / 500 cift, 6 is parcacigi.
+Uc yol ayni kosulda olculdu:
+
+- `policy` -- politika kafasi argmax (0-ply)
+- `value` -- deger kafasi argmax (0-ply)
+- `search1` -- 1-ply arama (`V1(a) = -E_zar[max_o V_o(o)]`)
+
+`search1` degeri F8-23/F8-24b/F8-25 olcumlerinden zaten biliniyordu
+(-0,2230); `policy` ve `value` ilk kez olculdu.
+
+### Sonuc -- ppg
+
+| Yol | ppg | %95 GA | Kazanma | Ort. hamle |
+|---|---|---|---|---|
+| `policy` | **-0,2080** | [-0,2940; -0,1240] | 0,428 | 56,7 |
+| `search1` | -0,2230 | [-0,3100; -0,1360] | 0,433 | -- |
+| `value` | -0,4260 | [-0,5250; -0,3270] | 0,387 | 60,0 |
+
+Eslesmis farklar (ayni zar):
+
+| Karsilastirma | Fark | %95 GA | Ayni skorlu cift | Anlamli |
+|---|---|---|---|---|
+| `policy` - `search1` | +0,0300 | [-0,1900; +0,2480] | 118/500 (0,236) | **hayir** |
+| `value` - `policy` | -0,4360 | [-0,6440; -0,2280] | 122/500 (0,244) | **evet** |
+
+**1-ply arama politika kafasina gore +0,03 ppg ediyor; anlamli degil.**
+Deger kafasi tek basina 0,44 ppg daha kotu.
+
+### Sonuc -- yol basina ER (v3, 350 vaka)
+
+| Yol | ER | %95 GA | bar | contact | race | Tam isabet |
+|---|---|---|---|---|---|---|
+| `policy` | **0,005934** | [0,003957; 0,008289] | 0,005782 | 0,006876 | **0,002537** | %74,3 |
+| `value` | 0,017209 | [0,008491; 0,028089] | 0,007264 | 0,009124 | **0,064519** | %70,0 |
+
+Deger kafasi butunde 2,9 kat, **yarista 25,4 kat** daha kotu. `policy`
+satiri bilinen sampiyon ER'siyle (0,005934) birebir ayni -- olcum tutarli.
+
+### Teshis -- arama degerlendiricisini asamaz
+
+`search1`'in `policy`'yi gecememesinin nedeni arama derinligi degil,
+aramanin dayandigi **deger kafasinin politika kafasindan kotu olmasi**.
+1-ply arama her aday icin 21 zar x rakip afterstate'i deger kafasiyla
+puanlar; deger kafasi 0,0172 ER'deyken arama, politika kafasinin 0,0059
+ER'lik bilgisini geri getiremez. Yaristaki 25 kat fark bunu en net
+gosteren yerdir: yaris pozisyonlarinda deger kafasi neredeyse ise yaramaz.
+
+Ek teshis: deger kafasi **bakisa gore simetrik degil**. 200 vaka / 4880
+afterstate uzerinde `max |V(turn) + V(opp)| = 1,986` ve iki bakistan
+argmax uyusmasi yalnizca %58,5. Bu bir kod hatasi degil (iki yol da
+mantiksal olarak dogru); agin kendisi simetrik degil, cunku F8-21
+egitimi bakis artirmasi (`--augment-perspectives`) kullanmadi.
+
+### Karar: `receteye-girmez`
+
+Kol B on-kayitli kurala gore **receteye-girmez**: 1-ply arama anlamli
+ppg kazanci saglamiyor (+0,03, GA sifiri iceriyor). F8-23 boylece
+tamamen kapanir -- Kol A (3T-cal) da Kol B (arama) da kazanc vermedi.
+
+Ama teshis yeni bir kol aciyor: **darboaz arama degil, deger kafasidir.**
+F8-25.3'un "capa kalitesi tavan" bulgusuyla ayni yone bakar: politika
+kafasi zaten ogretmen seviyesinde, deger kafasi ise onun cok gerisinde.
+
+### Siradaki yol
+
+1. **Deger kafasini duzelt (en yuksek getiri).** Uc alt kol:
+   (a) bakis artirmasi (`--augment-perspectives`) ile simetriyi zorla;
+   (b) yaris icin faz uzmani deger kafasi (kullanici planindaki
+   faz-uzmanlastirma ile ortusur); (c) daha iyi deger hedefleri.
+   Basari olcutu: `value` yolunun ER'si `policy`'nin altina insin.
+2. **Deger kafasi duzelince Kol B'yi tekrarla.** Arama o zaman anlamli
+   olabilir; bugun olculemez cunku degerlendirici zayif.
+3. **Yaris test kumesini buyut** (n=54 -> ~200). Yaristaki 25 kat fark
+   n=54 uzerinde olculdu; yon net ama buyukluk belirsiz.
+
+Ayrinti: `ARCHITECTURE.md` §83, `ASSUMPTIONS.md` F8-26.1 - F8-26.3.

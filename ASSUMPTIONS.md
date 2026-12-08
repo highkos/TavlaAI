@@ -10655,3 +10655,52 @@ zaten bilinen sey.
 **Sonuc.** F8-25'in mekanizmasi korunur; siradaki kol **daha guclu
 ogretmen** (gnubg 4-ply veya rollout etiketleri) ile ayni mekanizmayi
 tekrarlamaktir. Yalnizca `--anchor-npz` degisir.
+
+### F8-26.1 -- Arama, degerlendiricisinin ER'sini asamaz
+
+`search1` (1-ply) sampiyon uzerinde `policy` (0-ply argmax) karsisinda
++0,0300 ppg ediyor, %95 GA [-0,1900; +0,2480] -- anlamli degil. Ayni
+zarda 500 ciftin 118'i (%23,6) ayni skorla bitti.
+
+Nedeni arama derinligi degil, degerlendirici kalitesidir. Yol basina
+v3 ER'si: `policy` 0,005934, `value` 0,017209. Arama her aday icin
+21 zar x rakip afterstate'i deger kafasiyla puanladigi icin, deger
+kafasi politika kafasindan 2,9 kat kotuyken arama politika seviyesine
+yapisir. **Kural: bir arama yolunun oyun gucu, dayandigi deger
+fonksiyonunun ER'siyle ustten sinirlidir.** Arama derinligini artirmak
+(2-ply, 3T) bu tavani yukseltmez.
+
+Bu, F8-23 Kol A'nin (3T-cal) neden `receteye-girmez` ciktigini da
+aciklar: 3T etiketleri politika hedeflerini iyilestirir, ama arama
+yolunun degerlendiricisini iyilestirmez.
+
+### F8-26.2 -- Deger kafasi yarista neredeyse ise yaramaz
+
+Deger kafasinin faz kirilimi dengesiz: bar 0,007264 (n=87), contact
+0,009124 (n=209), **race 0,064519 (n=54)**. Politika kafasi ayni
+fazlarda 0,005782 / 0,006876 / 0,002537. Yani deger kafasi bar ve
+contact'ta politikaya yakin, yarista **25,4 kat** gerisinde.
+
+Sonuc: "deger kafasi biraz kotu" ifadesi yaniltici. Deger kafasi
+contact'ta kullanilabilir, yarista kullanilamaz. Faz-uzmanlastirma
+planinin ilk hedefi yaris olmalidir; orada hem ER kazanci hem arama
+kazanci potansiyeli en yuksektir.
+
+Uyari: yaris test kumesi n=54. Yon net (25 kat), buyukluk belirsiz.
+~200 vakaya cikarilmadan yaris iddiasi kesinlestirilemez.
+
+### F8-26.3 -- Deger kafasi bakisa gore simetrik degil
+
+200 vaka / 4880 afterstate uzerinde `max |V(turn) + V(opp)| = 1,986`
+ve iki bakistan argmax uyusmasi %58,5. Beklenen deger 0 ve %100'dur.
+
+Bu bir kod hatasi degil: `choose_value` (`perspective=turn`) ve
+`search1_values` (`perspective=opponent`, sonra negatif) mantiksal
+olarak esdegerdir; ikisi de dogru bakisi kullanir. Fark, agin kendisi
+simetrik olmadigi icin olusur. F8-21 egitimi `--augment-perspectives`
+kullanmadi; `large` (642 567 parametre) ag simetriyi veriden
+ogrenemedi.
+
+Simetri arama icin onkosuldur: asimetrik bir degerlendiriciyle 1-ply
+arama sistematik olarak yanli aday secer. Bu yuzden deger kafasi
+duzeltmesinin ilk adimi bakis artirmasidir.

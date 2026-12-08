@@ -5573,3 +5573,57 @@ F8-24b'de 1,4237, F8-25'te 1,4428: capa agdan bagimsiz probe'a hafif bir
 tavan koyuyor. Mekanizma dogru, ogretmen yetersiz.
 
 Ayrinti: `PHASES.md` §77, `ASSUMPTIONS.md` F8-25.1 - F8-25.3.
+
+## 83. F8-26 -- Cikarim aramasi: degerlendirici aramayi sinirliyor
+
+F8-23 Kol B (cikarim aramasi) olculdu ve kapandi. Sonuc, arama
+mimarisinin degil **deger kafasinin** darboaz oldugunu gosteriyor.
+
+### Yeni bilesenler
+
+- `ml/runs/f826/run_paths.ps1` -- ayni modeli `policy` ve `value`
+  yollarinda ardisik olcen kosucu (gitignore'lu).
+- `ml/runs/f826/f821s0_{policy,value}.jsonl` -- 500 ciftlik ppg
+  kontrol noktalari; `search1` kolu `ml/runs/f823/f821s0_search1.jsonl`
+  ile ayni zar dizisini (tohum 2026) paylasir, yani eslesmis test gecerli.
+- `ml/runs/f826/er_pv_f821s0.json` -- `er_paths.py measure --paths
+  policy,value` ciktisi; yol basina ER ve faz kirilimi.
+
+### Olcum
+
+| Yol | ppg | %95 GA | ER (v3) | bar | contact | race |
+|---|---|---|---|---|---|---|
+| `policy` | -0,2080 | [-0,2940; -0,1240] | 0,005934 | 0,005782 | 0,006876 | 0,002537 |
+| `search1` | -0,2230 | [-0,3100; -0,1360] | -- | -- | -- | -- |
+| `value` | -0,4260 | [-0,5250; -0,3270] | 0,017209 | 0,007264 | 0,009124 | 0,064519 |
+
+Eslesmis: `policy` - `search1` = +0,0300 [-0,1900; +0,2480] anlamsiz;
+`value` - `policy` = -0,4360 [-0,6440; -0,2280] anlamli.
+
+### Iki mimari ders
+
+1. **Arama, degerlendiricisinin ER'sini asamaz.** `search1` her aday
+   icin 21 zar x rakip afterstate'i deger kafasiyla puanlar. Deger
+   kafasi 0,0172 ER'deyken arama, politika kafasinin 0,0059 ER'lik
+   bilgisini geri getiremez; sonuc politika seviyesine yapisir
+   (-0,2230 vs -0,2080). Arama derinligini artirmak (2-ply, 3T) bu
+   tavani yukseltmez -- once degerlendirici duzelmelidir. Bu, F8-23
+   Kol A'nin (3T-cal) neden kazanc vermedigini de aciklar.
+
+2. **Deger kafasi bakisa gore simetrik degil.** 200 vaka / 4880
+   afterstate: `max |V(turn) + V(opp)| = 1,986`, argmax uyusmasi
+   %58,5. Iki yol da mantiksal olarak dogru oldugu icin bu bir kod
+   hatasi degil; F8-21 egitimi `--augment-perspectives` kullanmadi ve
+   ag simetriyi veriden ogrenemedi. Simetri, arama icin onkosuldur:
+   asimetrik bir degerlendiriciyle 1-ply arama sistematik olarak yanli
+   aday secer.
+
+### Faz kirilimi neden onemli
+
+Deger kafasinin faz kirilimi cok dengesiz: bar 0,0073 ve contact
+0,0091 politika kafasina yakin (0,0058 / 0,0069), ama **race 0,0645
+vs 0,0025 -- 25,4 kat**. Yani deger kafasi butunde "biraz kotu"
+degil, yarista neredeyse ise yaramaz. Faz-uzmanlastirma planinin ilk
+hedefi yaris olmalidir.
+
+Ayrinti: `PHASES.md` §78, `ASSUMPTIONS.md` F8-26.1 - F8-26.3.
