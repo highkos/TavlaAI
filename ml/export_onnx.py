@@ -241,17 +241,39 @@ def main(argv: list[str] | None = None) -> int:
                     choices=[LEGACY_OUTPUT_VERSION, 2])
     ap.add_argument("--profile", default=DEFAULT_PROFILE, choices=sorted(CAPACITY_PROFILES))
     ap.add_argument("--trained-by", default="faz4-stage-a")
+    ap.add_argument("--symmetry", action="store_true",
+                    help="antisimetrik (F7-116) mimari; denetim noktasi "
+                         "kendi bayragini tasiyorsa gerekmez")
+    ap.add_argument("--symmetry-mode", default=None,
+                    choices=["basis", "higgins"])
     args = ap.parse_args(argv)
 
     version = args.output_version
     if args.checkpoint:
+        state = torch.load(args.checkpoint, map_location="cpu")
+        # Antisimetrik (F7-116) agirliklar duz modele yuklenemez: girdi
+        # izdusumu 221 yerine 109/112'dir. Bayrak denetim noktasindan okunur.
+        symmetry = bool(args.symmetry)
+        symmetry_mode = args.symmetry_mode
+        if isinstance(state, dict):
+            symmetry = symmetry or bool(state.get("symmetry", False))
+            if symmetry_mode is None:
+                symmetry_mode = state.get("symmetryMode")
+        if symmetry_mode is None:
+            symmetry_mode = "basis"
         if version >= 2:
             # ``BackgammonNetV2`` imzasi ``(in_dim, *hidden)``; profil listesi
             # yalnizca gizli katmanlari verir, girdi boyutu ayrica gecirilmelidir.
-            model = BackgammonNetV2(VECTOR_SIZE, *CAPACITY_PROFILES[args.profile])
+            model = build_model(
+                VECTOR_SIZE, output_version=2, profile=args.profile,
+                symmetry=symmetry, symmetry_mode=symmetry_mode,
+            )
         else:
+            if symmetry:
+                raise SystemExit(
+                    "antisimetrik mimari yalnizca --output-version 2 ile export edilir"
+                )
             model = BackgammonNet(h1=args.h1, h2=args.h2)
-        state = torch.load(args.checkpoint, map_location="cpu")
         # Egitim laboratuvari (ml/train.py) denetim noktasini {"model", "optimizer", ...}
         # olarak sarar; duz state_dict de kabul edilir.
         if isinstance(state, dict) and "model" in state:

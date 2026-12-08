@@ -234,6 +234,10 @@ def build_markdown(report: dict[str, Any]) -> str:
         "",
         "- model: `%s`" % report.get("model", "?"),
         "- vaka: %d" % report.get("caseCount", 0),
+        "- bolunme: `%s`%s" % (
+            report.get("split", "?"),
+            "" if not report.get("phase") else " / faz `%s`" % report["phase"],
+        ),
         "- gnubg: %d-ply" % report.get("plies", DEFAULT_PLIES),
         "",
         "| secici | ER | %95 GA | tam | bar | contact | race |",
@@ -260,6 +264,15 @@ def build_markdown(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def filter_phase(
+    cases: Sequence[dict[str, Any]], phase: str | None
+) -> list[dict[str, Any]]:
+    """Faz suzgeci (``None`` = hepsi). Yaris gibi kucuk fazlarda n buyutmek icin."""
+    if not phase or phase == "all":
+        return list(cases)
+    return [c for c in cases if str(c.get("phase", "?")) == phase]
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         description="Deger kafasi bakis acisi teshisi (bes secici)."
@@ -267,6 +280,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--model", type=Path, required=True)
     ap.add_argument("--corpus", type=Path, required=True)
     ap.add_argument("--split", default="test")
+    ap.add_argument("--phase", default=None,
+                    help="yalnizca bu fazi olc (bar/contact/race); "
+                         "kucuk fazlarda n buyutmek icin --split all ile")
     ap.add_argument("--gnubg", type=Path, default=DEFAULT_GNUBG)
     ap.add_argument("--plies", type=int, default=DEFAULT_PLIES)
     ap.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT)
@@ -282,7 +298,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     names = [n.strip() for n in args.paths.split(",") if n.strip()]
 
     corpus = json.load(open(args.corpus, encoding="utf-8"))
-    cases = corpus2.select_cases(corpus, args.split)
+    cases = filter_phase(corpus2.select_cases(corpus, args.split), args.phase)
     usable, skipped = gnubg_er.split_cases(cases)
 
     cached = load_reference(args.cache, len(usable)) if args.cache else None
@@ -302,6 +318,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     report["model"] = str(args.model)
     report["corpus"] = str(args.corpus)
     report["split"] = args.split
+    report["phase"] = args.phase
     report["plies"] = args.plies
     report["skipped"] = list(skipped)
 

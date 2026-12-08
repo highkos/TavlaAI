@@ -246,6 +246,27 @@ def test_build_markdown_contains_rows(monkeypatch) -> None:
     assert "Antisimetri" in text
 
 
+def test_filter_phase_none_returns_all() -> None:
+    cases = [_case("contact"), _case("race")]
+    assert value_diag.filter_phase(cases, None) == cases
+
+
+def test_filter_phase_all_returns_all() -> None:
+    cases = [_case("contact"), _case("race")]
+    assert value_diag.filter_phase(cases, "all") == cases
+
+
+def test_filter_phase_selects_one_phase() -> None:
+    cases = [_case("contact"), _case("race"), _case("race")]
+    kept = value_diag.filter_phase(cases, "race")
+    assert len(kept) == 2
+    assert all(c["phase"] == "race" for c in kept)
+
+
+def test_filter_phase_unknown_phase_is_empty() -> None:
+    assert value_diag.filter_phase([_case("contact")], "bearoff") == []
+
+
 def test_build_parser_defaults() -> None:
     args = value_diag.build_parser().parse_args(
         ["--model", "m.onnx", "--corpus", "c.json"]
@@ -253,3 +274,4 @@ def test_build_parser_defaults() -> None:
     assert args.split == "test"
     assert args.plies == value_diag.DEFAULT_PLIES
     assert args.paths == ",".join(value_diag.CHOOSER_NAMES)
+    assert args.phase is None

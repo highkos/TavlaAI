@@ -422,13 +422,19 @@ class HigginsNet(nn.Module):
         return self.probs_head(h), self.policy_head(h), rank
 
     def forward(self, x: torch.Tensor):
+        # Iki bakis **tek** ileri gecise katlanir: govde batch'e gore
+        # bagimsiz oldugu icin ``cat([x, Tx])`` matematiksel olarak ayni
+        # sonucu verir, ama iki ayri cagri yerine bir cagri yapar.
         flipped = x.index_select(1, self.flip_index) * self.flip_sign
-        logits_a, policy_a, rank_a = self._raw(x)
-        logits_b, policy_b, rank_b = self._raw(flipped)
+        n = x.shape[0]
+        logits_both, policy_both, rank_both = self._raw(torch.cat([x, flipped], dim=0))
+        logits_a, logits_b = logits_both[:n], logits_both[n:]
+        policy_a, policy_b = policy_both[:n], policy_both[n:]
         logits = 0.5 * (logits_a + logits_b.index_select(1, self.prob_perm))
         policy_logit = 0.5 * (policy_a - policy_b)
         probs = torch.softmax(logits, dim=-1)
         if self.rank_head is not None:
+            rank_a, rank_b = rank_both[:n], rank_both[n:]
             return probs, policy_logit, 0.5 * (rank_a - rank_b)
         return probs, policy_logit
 
