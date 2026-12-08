@@ -5522,3 +5522,54 @@ yalnizca kendi hedeflerine yakinsar. F8-25 bu parcayi ekler
 (`--anchor-npz` + `--anchor-fraction`).
 
 Ayrinti: `PHASES.md` §76, `ASSUMPTIONS.md` F8-24.3 - F8-24.5.
+## 82. F8-25 -- Capalanmis TD: kayma durdu, guc kazanci yok
+
+F8-24'un teshis ettigi ER kaymasi (0,005934 -> 0,012414) **denetimli capa**
+ile durduruldu. Her yinelemede TD orneklerine F8-20 korpusundan sabit %30
+oraninda gnubg etiketli ornek karistirildi.
+
+### Yeni bilesenler
+
+- **`ml/anchors.py`** -- npz yukleyici + ornek uretici. `load_anchor_npz`
+  semayi dogrular (221 vektor, monoton `offsets`, `best` sinirlari);
+  `build_anchor_samples` NaN `dist` satirlarini deger egitiminden cikarir
+  ve NaN `cand_equity` adaylarini **dusurur** (maskelemez -- `critical.py`
+  sonlu olmayan `q`'da hata verir). Politika hedefi
+  `softmax(cand_equity / 0,05)`.
+- **`train_v2.py` capa kablolamasi** -- `--anchor-npz`, `--anchor-fraction`,
+  `--anchor-max`, `--anchor-temperature`, `--anchor-seed`; `_mix_anchors()`
+  hedef payi **beyin basina ayri** uygular, TD havuzu hedefe yetmiyorsa
+  capa sayisini kucultur (hedefi asla asmaz); 7 yeni metrik alani.
+  Yan urun: `subsample_value` `equity_target`'i dusuruyordu, duzeltildi.
+- **`ml/config_f825.yaml`** -- pay 0,3, lr 1e-4, 4.000 oyun/iterasyon,
+  10 iterasyon, `large` profil.
+
+### Olcumler
+
+| Olcut | F8-24b v10 | F8-25 v10 | Karar |
+|---|---|---|---|
+| v3 ER | 0,012414 (+0,006480 **A**) | **0,006586 (+0,000651, GA sifiri iceriyor)** | kayma durdu |
+| Ayni vaka | 266/350 (%76,0) | **290/350 (%82,9)** | daha sadik |
+| ppg | -0,1180 (+0,2100, anlamsiz) | -0,2020 (+0,0420, anlamsiz) | kazanc yok |
+| H2H depth 0 | %55,25 (+0,2250 **A**) | %53,75 (+0,2075 **A**) | korundu |
+| H2H depth 1 | %58,00 (+0,2150 **A**) | %44,00 (-0,1200, notr) | kayboldu |
+
+ER egrisi F8-24b'de **monoton kotulesiyordu** (0,009169 -> 0,009614 ->
+0,012414); F8-25'te **monoton iyilesiyor** (0,008829 -> 0,007686 ->
+0,006586). On-kayitli kuralin (b) kosulu saglandi, (a) saglanmadi ->
+**notr**; F8-21 tohum 0 uretimde kalir.
+
+### Mimari ders
+
+**Capalama ER ile arama gucu arasinda gercek bir takastir.** Capa
+politikayi referansa cektigi icin ER'yi kurtarir; ama ayni sekilde
+**deger sinyalini de** referansa ceker, bu yuzden depth-1 arama kazanci
+kaybolur (F8-24b'de +0,2150 anlamli, F8-25'te -0,1200 notr). Depth-0
+kazanci korunur cunku depth-0 tam olarak politika dagilimini olcer.
+
+Ikinci ders: **capa kalitesi bir tavandir.** F8-20 korpusu 2-ply gnubg
+etiketidir -- zaten sahip oldugumuz ogretmen seviyesi. `probe_mc_ce` dibi
+F8-24b'de 1,4237, F8-25'te 1,4428: capa agdan bagimsiz probe'a hafif bir
+tavan koyuyor. Mekanizma dogru, ogretmen yetersiz.
+
+Ayrinti: `PHASES.md` §77, `ASSUMPTIONS.md` F8-25.1 - F8-25.3.

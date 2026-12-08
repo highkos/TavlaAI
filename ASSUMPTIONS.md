@@ -10597,3 +10597,61 @@ bir yaris test kumesi (n~200) gerekir.
 kol, planda olup uygulanmayan **hibrit capalama**dir (`--anchor-npz` +
 `--anchor-fraction`): F8-20 korpusu politika npz'sidir, `ReplayBuffer`
 yalnizca `bgsp` alir, bu yuzden karistirma ayri mekanizma gerektirir.
+### F8-25.1 -- Denetimli capa TD'nin ER kaymasini durdurur
+
+**Soru.** F8-24'te olculen ER kaymasi (0,005934 -> 0,012414) denetimli
+capa karistirmayla durdurulabilir mi?
+
+**Karar.** Evet. Pay 0,3 ile ER kaymasi **10 kat kuculdu** ve
+anlamsizliga girdi.
+
+**Gerekce.** Olculdu (F8-25, eslesmis bootstrap 20.000, 36 oyun kumesi):
+v10 ER 0,006586, fark +0,000651 [-0,000835; +0,002133] -- **anlamli
+degil**. F8-24b'de ayni olcum +0,006480 [+0,003286; +0,010014] idi.
+Egri yonu de degisti: F8-24b monoton **kotulesiyordu** (0,009169 ->
+0,009614 -> 0,012414), F8-25 monoton **iyilesiyor** (0,008829 -> 0,007686
+-> 0,006586). Ayni-vaka orani %76,0 -> %82,9; kotulesen vaka 61 -> 37.
+Faz kirilimi da duzeldi: F8-24b'de temas anlamli kotuydu (+0,008784),
+F8-25'te notr (+0,000876 [-0,001551; +0,003235]).
+
+**Sonuc.** On-kayitli kuralin (b) kosulu bu mekanizmayla saglanabilir.
+Capa payi 0,3 makul bir varsayilandir; taranmadi.
+
+### F8-25.2 -- Capalama ER ile arama gucu arasinda takas yaratir
+
+**Soru.** Capalama yalnizca ER'yi mi duzeltir, yoksa arama kazancini da
+goturur mu?
+
+**Karar.** Ikisini birden yapar. Capa ER'yi kurtarir ama **depth-1 arama
+kazancini goturur**.
+
+**Gerekce.** Olculdu (F8-25 v10 vs F8-21 tohum 0): depth 0 %53,75 /
++0,2075 [+0,0546; +0,3604] **anlamli iyi**; depth 1 %44,00 / -0,1200
+[-0,3082; +0,0682] **notr**. F8-24b'de ayni iki olcum %55,25 / +0,2250 ve
+%58,00 / +0,2150 idi -- yani capasiz TD depth-1'de anlamli kazaniyordu,
+capali TD kazanmiyor. Sebep yapisal: capa politikayi referansa cektigi
+gibi deger sinyalini de referansa ceker; depth-1 arama tam olarak bu
+sinyali kullanir. Depth-0 kazanci korunur cunku depth-0 politika
+dagilimini olcer.
+
+**Sonuc.** Capa payi bir **takas dugmesidir**, ucretsiz iyilestirme
+degil. Pay taramasi (0,1 / 0,3 / 0,5) yapilmadan "en iyi pay" iddia
+edilemez.
+
+### F8-25.3 -- Capa kalitesi bir tavandir; ogretmen yukseltilmelidir
+
+**Soru.** Capalama neden guc kazanci uretmedi?
+
+**Karar.** Cunku capa korpusu (F8-20) **2-ply gnubg** etiketidir -- zaten
+sahip oldugumuz ogretmen seviyesi. Capa, ogretmenden daha iyi bir sinyal
+veremez.
+
+**Gerekce.** Olculdu: ppg -0,2020 vs sampiyon -0,2230, eslesmis fark
++0,0420 [-0,1560; +0,2400] -- **anlamli degil**. Agdan bagimsiz
+`probe_mc_ce` dibi F8-24b'de 1,4237, F8-25'te 1,4428: capa probe'a hafif
+bir **tavan** koyuyor. Yani mekanizma dogru calisiyor, ama ogrettigi sey
+zaten bilinen sey.
+
+**Sonuc.** F8-25'in mekanizmasi korunur; siradaki kol **daha guclu
+ogretmen** (gnubg 4-ply veya rollout etiketleri) ile ayni mekanizmayi
+tekrarlamaktir. Yalnizca `--anchor-npz` degisir.

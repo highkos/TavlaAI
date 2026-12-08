@@ -8474,3 +8474,119 @@ F8-20 korpusundan sabit oranda gnubg etiketli ornek karistirilir
 (`train_v2.py`'ye `--anchor-npz` + `--anchor-fraction`). Karar kurali
 ayni kalir. Ikincil kol: **yalniz yaris** uzerinde TD (faz asimetrisi
 bulgusu), buyutulmus yaris test kumesiyle (n=54 -> ~200) olculur.
+## 77. F8-25 -- Capalanmis TD: ER kaymasi durdu, guc kazanci yok
+
+F8-24'un teshisi su idi: TD deger fonksiyonunu iyilestiriyor ama politikayi
+pozisyonlarin %76'sinda bit-bit ayni birakip ~20 temas/bar blunder'i ekliyor
+(v3 ER 0,005934 -> 0,012414). F8-25 bu kaymayi **denetimli capa** ile
+durdurmayi denedi: her yinelemede kendi kendine oyun orneklerinin yanina
+F8-20 korpusundan (`ml/runs/f820/split/all.npz`, 118.371 pozisyon) sabit
+%30 oraninda gnubg etiketli ornek karistirildi.
+
+### Kurulum
+
+`ml/anchors.py` (yeni) npz'yi yukler ve ornek uretir. Onemli ayrintilar:
+`cand_equity`'nin 1.766.111/2.727.272 girdisi NaN (etiketlenmemis adaylar);
+`dist`'in 3.719/118.371 satiri tamamen NaN (F7-126). NaN adaylar
+**maskelenmez, dusurulur** -- `critical.py` sonlu olmayan `q`'da hata verir.
+Politika hedefi `softmax(cand_equity / 0,05)`.
+
+`ml/train_v2.py`'ye `--anchor-npz`, `--anchor-fraction`, `--anchor-max`,
+`--anchor-temperature`, `--anchor-seed` eklendi; `_mix_anchors()` hedef payi
+**beyin basina ayri** uygular ve TD havuzu hedefe yetmiyorsa capa sayisini
+kucultur (asla hedefi asmaz). Yol boyunca onceden var olan bir hata
+duzeltildi: `subsample_value` `equity_target` alanini dusuruyordu.
+
+`ml/config_f825.yaml`: pay 0,3, lr 1e-4, 4.000 oyun/iterasyon, 10 iterasyon,
+tohum 20261208, `large` profil, baslangic F8-21 tohum 0 agirliklari.
+Kosu ~80 dk surdu (~8 dk/iterasyon). Pay her iterasyonda tam 0,3000 olctu
+(`anchor_value_share` 0,29999946, `anchor_policy_share` 0,30000071).
+
+### Egitim egrisi
+
+| It | probe_ce | probe_mc_ce | probe_eq_mae | mc_slope | probe_p_loss | value_loss | policy_loss |
+|---|---|---|---|---|---|---|---|
+| 1 | 1,0732 | 1,5721 | 0,1885 | 1,1892 | 1,2827 | 1,0254 | 1,3027 |
+| 2 | 1,0765 | 1,5279 | 0,1908 | 1,1685 | 1,3038 | 1,0810 | 1,4037 |
+| 3 | 1,0839 | 1,4962 | 0,1930 | 1,1580 | 1,3071 | 1,0751 | 1,3566 |
+| 4 | 1,0907 | 1,4740 | 0,1982 | 1,1483 | 1,3107 | 1,0711 | 1,4826 |
+| 5 | 1,0976 | **1,4493** | 0,2016 | 1,1427 | 1,3165 | 1,0563 | 1,4898 |
+| 6 | 1,0965 | 1,4506 | 0,2017 | 1,1529 | 1,3529 | 1,0357 | 1,3941 |
+| 7 | 1,0998 | 1,4513 | 0,2012 | 1,1598 | 1,3734 | 1,0071 | 1,3421 |
+| 8 | 1,1036 | 1,4444 | 0,2029 | 1,1546 | 1,3844 | 0,9968 | 1,3916 |
+| 9 | 1,1048 | **1,4428** | 0,2020 | 1,1553 | 1,3993 | 1,0044 | 1,2875 |
+| 10 | 1,1093 | 1,4544 | 0,2054 | 1,1488 | 1,3997 | 0,9995 | 1,3658 |
+
+`probe_mc_ce` 9. iterasyonda dibi gordu (1,4428) -- F8-24b'de 6. iterasyonda
+1,4237 idi. Yani capalama optimumu **geciktirdi** ama dibi **daha yuksege**
+tasiyor (1,4428 vs 1,4237): capa, agdan bagimsiz probe'a gore hafif bir
+tavan koyuyor. `probe_p_loss` F8-24b'nin ayni iterasyonlarindan **daha iyi**
+(it1 1,2827 vs 1,3348) -- capa politikayi tutuyor.
+
+### Uc olcut
+
+**(1) v3 ER -- kayma durdu.** Eslesmis bootstrap (20.000 yeniden ornekleme,
+36 oyun kumesi, tohum 20261207):
+
+| Denetim | toplam ER | fark | %95 GA | temas | bar | yaris | ayni vaka |
+|---|---|---|---|---|---|---|---|
+| F8-21 s0 | 0,005934 | -- | -- | 0,006876 | 0,005782 | 0,002537 | -- |
+| F8-25 v4 | 0,008829 | +0,002894 | [+0,001114; +0,004862] **A** | -- | -- | -- | 291/350 |
+| F8-25 v6 | 0,007686 | +0,001751 | [+0,000445; +0,003152] **A** | -- | -- | -- | 292/350 |
+| F8-25 v10 | **0,006586** | **+0,000651** | **[-0,000835; +0,002133]** | +0,000876 (notr) | +0,000770 (notr) | -0,000407 (notr) | **290/350** |
+
+(A = anlamli.) F8-24b'de ER **monoton kotulesiyordu** (0,009169 -> 0,009614
+-> 0,012414). F8-25'te **monoton iyilesiyor** (0,008829 -> 0,007686 ->
+0,006586) ve v10'da anlamsizliga giriyor. Fark 10 kat kucuk
+(+0,000651 vs +0,006480). Ayni-vaka orani %76,0 -> **%82,9**; kotulesen
+vaka 61 -> **37**, iyilesen 23 -> 23. **On-kayitli kuralin (b) kosulu
+saglandi.**
+
+**(2) ppg -- kazanc yok.** 1.000 oyun, `search1`, gnubg 2-ply, tohum 2026,
+6 is parcacigi, 500 cift:
+
+| Kol | ppg | %95 GA | SE | Kazanma |
+|---|---|---|---|---|
+| F8-21 s0 (kontrol) | -0,2230 | [-0,3100; -0,1360] | 0,0445 | 0,433 |
+| F8-25 v10 (tedavi) | **-0,2020** | [-0,2860; -0,1190] | 0,0426 | 0,423 |
+
+Eslesmis fark **+0,0420**, %95 GA **[-0,1560; +0,2400]**, SE 0,1003,
+ayni skorlu cift 119/500 (%23,8). **Anlamli degil.** Nokta tahmini
++0,021 ppg iyi ama 500 ciftte ayrilamiyor. **(a) kosulu saglanmadi.**
+
+**(3) H2H -- depth 0 iyi, depth 1 notr.**
+
+| Derinlik | Oyun | Galibiyet | Ortalama puan | %95 GA | Karar |
+|---|---|---|---|---|---|
+| 0 | 400 | %53,75 | +0,2075 | [+0,0546; +0,3604] | anlamli iyi |
+| 1 | 200 | %44,00 | -0,1200 | [-0,3082; +0,0682] | notr |
+
+F8-24b'de ayni iki olcum %55,25 / +0,2250 ve %58,00 / +0,2150 idi. Yani
+capalama depth-0 kazancini **korudu** ama depth-1 kazancini **goturdu**.
+Bu, capalama ile serbest TD arasindaki gercek takas: capa politikayi
+referansa cekerek ER'yi kurtariyor, ama aramanin kullanabildigi deger
+sinyalini de referansa cekiyor.
+
+### Karar: F8-25 NOTR
+
+On-kayitli kural (a) **ve** (b) istiyor. (b) saglandi, (a) saglanmadi.
+F8-24 **reddedilmisti** (ER anlamli kotu); F8-25 **notr** (ne kazanc ne
+kayip). F8-21 tohum 0 uretimde kalir.
+
+F8-25 yine de **basarili bir teshis-duzeltme**dir: hedeflenen sorun
+(ER kaymasi) tam olarak durduruldu ve 10 kat kucultuldu. Eksik olan sey
+capalama mekanizmasi degil, **capa kalitesi**: F8-20 korpusu 2-ply gnubg
+etiketidir, yani zaten sahip oldugumuz ogretmen seviyesi. Daha guclu bir
+ogretmen (gnubg 4-ply veya rollout etiketleri) ayni mekanizmayla farkli
+sonuc verebilir.
+
+### Siradaki adim
+
+1. **Daha guclu ogretmen.** F8-20 korpusunu 4-ply / rollout etiketleriyle
+   yeniden etiketle ve F8-25'i ayni hiperparametrelerle tekrarla. Mekanizma
+   hazir; yalnizca `--anchor-npz` degisir.
+2. **Pay taramasi.** 0,3 tek nokta. Pay 0,1 (daha serbest TD) ve 0,5 (daha
+   sadik) ile iki kol; ER ile ppg arasindaki takasin egrisini verir.
+3. **Yaris kolu.** Yaris ER'si F8-24b'de %36 iyilesmisti (0,002537 ->
+   0,001630), F8-25'te notr. Yaris test kumesi n=54; ~200'e cikarilmadan
+   karar verilemez.
