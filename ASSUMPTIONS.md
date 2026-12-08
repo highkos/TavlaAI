@@ -10500,28 +10500,36 @@ AlphaZero tarzi kapi standardidir.
 **Sonuc.** Kapi: ortalama puan > 0 VE %95 GA sifiri disliyor. Gecmeyen
 denetim noktasi atilir; F8-21 yedek olarak kalir.
 
-### F8-24.3 -- depth-0 H2H kapi oyun gucunun gecerli bir vekili DEGILDIR
+### F8-24.3 -- H2H kapi tek basina oyun gucunu olcmez; ppg zorunludur
 
-**Soru.** F8-24.2'de kapi olarak secilen depth-0 H2H, TD
-denetim noktalarinin oyun gucunu dogru olcer mi?
+**Soru.** F8-24.2'de kapi olarak secilen H2H, TD denetim noktalarinin
+oyun gucunu dogru olcer mi?
 
-**Karar.** Hayir. Kapi yalnizca "ayni rejimde (depth 0) daha iyi mi"
-sorusunu yanitlar; **ER veya ppg yerine gecmez**. F8-24.2 bu yonuyle
-**kismen gecersizdir**.
+**Karar.** Hayir. Kapi yalnizca "ayni rejimde daha iyi mi" sorusunu
+yanitlar; **ER veya ppg yerine gecmez**. F8-24.2 bu yonuyle **kismen
+gecersizdir**.
 
 **Gerekce.** Olculdu (F8-24b v10, F8-21 tohum 0'a karsi): depth 0'da
 %55,25 / +0,2250 [+0,0691; +0,3809] (tohum 1) ve %52,88 / +0,1663
-[+0,0555; +0,2770] (tohum 7) -- iki tohumda da anlamli **iyi**. Ayni
-denetim noktasinin v3 ER'si 0,012414, sampiyonun 0,005934'unun **2,1
-kati** ve eslesmis bootstrap'ta anlamli kotu. F8-24a'da v4 depth 1'de
-%39,00 (-0,3850 [-0,5852; -0,1848]) ile anlamli **kotu** cikmisti: yani
-depth-0 kazanci depth 1'e **tasinmiyor**. Sebep yapisal: depth-0 kendi
-kendine oyun tam olarak depth-0 politika dagilimini optimize eder; arama
-kullanan bir ajanin ihtiyac duydugu degerlendirme dogrulugunu kaybeder.
+[+0,0555; +0,2770] (tohum 7); depth 1'de %58,00 / +0,2150
+[+0,0186; +0,4114] -- **her uc olcumde de anlamli iyi**. Ayni denetim
+noktasinin v3 ER'si 0,012414, sampiyonun 0,005934'unun **2,1 kati** ve
+eslesmis bootstrap'ta anlamli kotu. Yani kazanc depth 1'e **tasiyor**,
+fakat gnubg'ye karsi olculebilir bir ustunluge donusmuyor: 1.000
+oyunluk ppg'de v10 -0,1180 [-0,2040; -0,0320] vs sampiyon -0,2230
+[-0,3100; -0,1360], eslesmis fark +0,2100 [-0,0080; +0,4280] --
+**anlamli degil**.
+
+Depth-1 kazanci ayrica **monoton degil**: v5 %49,50 (notr), v6 %53,50
+(GA sifiri iceriyor, notr), v10 %58,00 (anlamli). Gec ortaya cikan bir
+etki; duzgun bir trend degil. F8-24a'da v4'un depth 1'de %39,00 ile
+anlamli kotu cikmasi bununla celismez: o kosu lr 1e-3 ile ayristigi
+icin farkli bir rejimdir.
 
 **Sonuc.** Kapi yalnizca **ayni rejimde** karsilastirma icin kullanilir.
-Herhangi bir denetim noktasi uretime alinmadan once v3 ER (ve nihai karar
-icin ppg) olculmelidir. F8-24'un karari ER uzerinden verildi.
+Herhangi bir denetim noktasi uretime alinmadan once v3 ER **ve** ppg
+olculmelidir. F8-24'un karari iki olcut uzerinden verildi ve ikisi de
+ihlal edildi.
 
 ### F8-24.4 -- Egitim kaybi TD'de durma olcutu degildir; dis referans sarttir
 
@@ -10541,6 +10549,27 @@ iterasyonda dibi gordu (1,4237) ve sonra yukseldi; yani gercek optimum
 
 **Sonuc.** TD kosularinda `value_loss`/`probe_ce` yalnizca tani amaclidir.
 Karar `race_recipe.py measure` (v3 ER) ve ppg ile verilir.
+
+### F8-24.6 -- ER yalnizca politika sadakatini olcer, deger fonksiyonunu gormez
+
+**Soru.** gnubg ER'si bir TD denetim noktasinin gercek gucunu olcer mi?
+
+**Karar.** Hayir, tek basina olcmez. ER **yalnizca politika
+sadakatini** olcer. Deger fonksiyonundaki iyilesme ER'de gorunmez;
+depth-1 H2H'de gorunur.
+
+**Gerekce.** Olculdu (F8-24b v10 vs sampiyon, 350 v3 test vakasi): 266
+vaka **bit-bit ayni** (%76,0), 61 kotulesen, 23 iyilesen. En kotu 5 vaka
+toplam farkin %41,3'u, en kotu 10 vaka %64,3'u, en kotu 20 vaka %94,4'u.
+Yani ER kaybi genel bir bozulma degil, ~20 uctan uca temas/bar
+blunder'i. Ayni-vaka orani v5 %81,7, v6 %80,9, v10 %76,0. Buna karsin
+depth-1 H2H'de ayni denetim noktasi anlamli **daha iyi** (%58,00) --
+cunku depth-1 arama deger fonksiyonunu kullanir.
+
+**Sonuc.** Iki olcut farkli seyleri olcer ve on-kayitli kural bu yuzden
+ikisini birden ister. Yalnizca ER'ye bakmak deger fonksiyonu
+iyilesmelerini carpitir; yalnizca H2H'ye bakmak politika
+bozulmalarini gizler.
 
 ### F8-24.5 -- TD'nin faz etkisi asimetriktir: temas bozulur, yaris iyilesir
 

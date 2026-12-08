@@ -1,0 +1,72 @@
+# F8-25: capali (anchored) TD kendi kendine oyun
+#
+# F8-24'un teshisi: TD deger fonksiyonunu iyilestirdi (depth-1 H2H v10'da
+# +0.2150, CI [+0.0186, +0.4114]) ama politikayi 76-82% pozisyonda bit-bit
+# ayni birakip ~20 temas/bar hatasi ekledi (v3 ER 0.005934 -> 0.012414).
+# Cozum: her yinelemede denetimli capa orneklerini (ml/runs/f820/split/all.npz,
+# 118 371 gnubg etiketli pozisyon) TD orneklerine karistir.
+#
+# Baslangic sampiyonun agirliklari: capali ince ayar, sifirdan egitim degil.
+
+run:
+  name: f825_anchored_td
+  out_dir: ml/runs/f825/td
+  seed: 20261208
+  device: cuda
+  iterations: 10
+  eval_every: 1
+  log_every: 1
+  val_er_every: 0
+  val_er_cases: 0
+  val_er_plies: 2
+  anchor_fraction: 0.3
+  anchor_max: 0
+  anchor_temperature: 0.05
+
+selfplay:
+  project: Backgammon.SelfPlay/Backgammon.SelfPlay.csproj
+  configuration: Release
+  games: 4000
+  threads: 8
+  depth: 0
+  max_candidates_root: 0
+  max_candidates_inner: 0
+  log_top_candidates: 12
+  exploration_plies: 10
+  selection_temperature: 0.05
+  policy_temperature: 0.05
+  max_plies: 500
+  gzip: true
+  games_per_shard: 0
+  pool_fraction: 0.0
+  max_batch: 2048
+  intra_op_threads: 1
+  cuda: false
+
+buffer:
+  max_games: 20000
+
+train:
+  steps_per_iteration: 2000
+  value_batch: 4096
+  policy_batch: 256
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+  clip_grad_norm: 1.0
+  c_policy: 1.0
+  tau_train: 0.05
+  lam: 0.7
+  gamma: 1.0
+  value_loss: mse
+  huber_delta: 1.0
+  value_target_mode: td_lambda
+  policy_min_sharpness: 0.99
+
+model:
+  profile: large
+
+league:
+  enabled: false
+
+eval:
+  random_games: 0

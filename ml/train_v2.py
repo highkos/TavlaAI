@@ -38,6 +38,7 @@ import numpy as np
 import torch
 import yaml
 
+import anchors
 import calibration
 import er_harness
 import gnubg_er
@@ -689,6 +690,134 @@ def _read_jsonl(path: Path) -> list[dict[str, Any]]:
 # ----------------------------------------------------------------------
 
 
+#: F8-25: capa payini tuttururken TD havuzunun kucultulebilecegi en kucuk boy.
+#: Altina inmek ayni ornekleri tekrar tekrar gormek (ezberlemek) demektir.
+_ANCHOR_TD_FLOOR = 20000
+
+
+def _mix_anchors(
+    value_samples: ExclusiveSamples,
+    policy_samples: Sequence[PolicySample],
+    anchor_value: ExclusiveSamples,
+    anchor_policy: Sequence[PolicySample],
+    fraction: float,
+    rng: np.random.Generator,
+) -> tuple[ExclusiveSamples, list[PolicySample], dict[str, float]]:
+    """F8-25: capa orneklerini TD orneklerine karistirir.
+
+    ``fraction`` **hedef paydir**: ``n_capa / (n_capa + n_td)``. Iki kafa ayri
+    havuzlara sahip oldugu icin pay her kafa icin ayri uygulanir.
+
+    Pay **tam** tutturulur: capa havuzu kucuk oldugunda TD tarafi alt orneklenir
+    (``_ANCHOR_TD_FLOOR`` altina inmeden). TD havuzu zaten her yinelemede
+    ``steps * batch`` kez cekildigi icin (ornegin 2000 x 4096 = 8.2M cekilis,
+    260k ornek) alt ornekleme istatistiksel olarak bedava; capa havuzu ise
+    sabittir ve buyutulemez. Tabanin altina inilirse **gercek** pay raporlanir.
+
+    Capa ornekleri her yinelemede **yeniden** orneklenir; boylece ayni 118k
+    pozisyon ezberlenmez.
+    """
+    report = {"value_share": 0.0, "policy_share": 0.0, "value_td_used": 0.0,
+              "policy_td_used": 0.0}
+    if fraction <= 0.0:
+        return value_samples, list(policy_samples), report
+
+    def _plan(pool: int, n_td: int, floor: int) -> tuple[int, int]:
+        """``(n_capa, n_td)`` -- payi tutturacak sekilde."""
+        if pool <= 0 or n_td <= 0:
+            return 0, n_td
+        want_td = int(round(float(pool) * (1.0 - fraction) / fraction))
+        if want_td >= n_td:
+            # TD havuzu zaten kucuk: kucultulemez, bu yuzden **capa** sayisi
+            # kisilir; aksi halde pay hedefi asilirdi.
+            n_anchor = int(round(float(n_td) * fraction / (1.0 - fraction)))
+            return min(n_anchor, pool), n_td
+        if want_td < floor:
+            # Taban: TD'yi daha fazla kucultmek ezberlemeye yol acar.
+            want_td = min(floor, n_td)
+            n_anchor = int(round(float(want_td) * fraction / (1.0 - fraction)))
+            return min(n_anchor, pool), want_td
+        return pool, want_td
+
+    def _sub_idx(n: int, k: int) -> np.ndarray:
+        if k >= n:
+            return np.arange(n)
+        return np.sort(rng.choice(n, size=k, replace=False))
+
+    out_value = value_samples
+    k_anchor, k_td = _plan(len(anchor_value), len(value_samples), _ANCHOR_TD_FLOOR)
+    if k_anchor > 0:
+        aidx = _sub_idx(len(anchor_value), k_anchor)
+        tidx = _sub_idx(len(value_samples), k_td)
+        picked = ExclusiveSamples(
+            x=anchor_value.x[aidx],
+            y=anchor_value.y[aidx],
+            game_index=anchor_value.game_index[aidx],
+            decision_index=anchor_value.decision_index[aidx],
+            margin=None if anchor_value.margin is None else anchor_value.margin[aidx],
+            best_equity=(
+                None if anchor_value.best_equity is None else anchor_value.best_equity[aidx]
+            ),
+            equity_target=(
+                None
+                if anchor_value.equity_target is None
+                else anchor_value.equity_target[aidx]
+            ),
+        )
+        td = ExclusiveSamples(
+            x=value_samples.x[tidx],
+            y=value_samples.y[tidx],
+            game_index=value_samples.game_index[tidx],
+            decision_index=value_samples.decision_index[tidx],
+            margin=None if value_samples.margin is None else value_samples.margin[tidx],
+            best_equity=(
+                None
+                if value_samples.best_equity is None
+                else value_samples.best_equity[tidx]
+            ),
+            equity_target=(
+                None
+                if value_samples.equity_target is None
+                else value_samples.equity_target[tidx]
+            ),
+        )
+        out_value = ExclusiveSamples(
+            x=np.concatenate([td.x, picked.x], axis=0),
+            y=np.concatenate([td.y, picked.y], axis=0),
+            game_index=np.concatenate([td.game_index, picked.game_index]),
+            decision_index=np.concatenate([td.decision_index, picked.decision_index]),
+            margin=(
+                None
+                if td.margin is None or picked.margin is None
+                else np.concatenate([td.margin, picked.margin])
+            ),
+            best_equity=(
+                None
+                if td.best_equity is None or picked.best_equity is None
+                else np.concatenate([td.best_equity, picked.best_equity])
+            ),
+            equity_target=(
+                None
+                if td.equity_target is None or picked.equity_target is None
+                else np.concatenate([td.equity_target, picked.equity_target])
+            ),
+        )
+        report["value_share"] = float(k_anchor) / float(len(out_value))
+        report["value_td_used"] = float(k_td)
+
+    out_policy = list(policy_samples)
+    kp_anchor, kp_td = _plan(len(anchor_policy), len(policy_samples), _ANCHOR_TD_FLOOR)
+    if kp_anchor > 0:
+        pidx = _sub_idx(len(anchor_policy), kp_anchor)
+        tidx = _sub_idx(len(policy_samples), kp_td)
+        out_policy = [policy_samples[int(i)] for i in tidx]
+        out_policy.extend(anchor_policy[int(i)] for i in pidx)
+        report["policy_share"] = float(kp_anchor) / float(len(out_policy))
+        report["policy_td_used"] = float(kp_td)
+
+    return out_value, out_policy, report
+
+
 def subsample_value(samples: ExclusiveSamples, n: int, rng: np.random.Generator) -> ExclusiveSamples:
     """Sabit boyutlu, deterministik alt ornek (probe kumesi)."""
     if n <= 0 or len(samples) <= n:
@@ -701,6 +830,9 @@ def subsample_value(samples: ExclusiveSamples, n: int, rng: np.random.Generator)
         decision_index=samples.decision_index[idx],
         margin=None if samples.margin is None else samples.margin[idx],
         best_equity=None if samples.best_equity is None else samples.best_equity[idx],
+        equity_target=(
+            None if samples.equity_target is None else samples.equity_target[idx]
+        ),
     )
 
 
@@ -1042,6 +1174,42 @@ def build_parser() -> argparse.ArgumentParser:
         choices=[VALUE_TARGET_TD_LAMBDA, VALUE_TARGET_SEARCH_DISTILL],
         help="deger hedefi: td_lambda (varsayilan) | search_distill (Faz 7 Bolum 5.4)",
     )
+    p.add_argument(
+        "--anchor-npz",
+        default=None,
+        help=(
+            "F8-25: denetimli capa veri kumesi (or. ml/runs/f820/split/all.npz). "
+            "Her yinelemede TD orneklerine eklenir; politika denetimli referanstan "
+            "uzaklasamaz."
+        ),
+    )
+    p.add_argument(
+        "--anchor-fraction",
+        type=float,
+        default=None,
+        help=(
+            "F8-25: capa orneklerinin **ornekleme havuzundaki** hedef payi (0-1). "
+            "0 = kapali. Ulasilan pay raporlanir; havuz capa sayisiyla sinirlidir."
+        ),
+    )
+    p.add_argument(
+        "--anchor-max",
+        type=int,
+        default=None,
+        help="F8-25: capa pozisyon siniri (0 = hepsi)",
+    )
+    p.add_argument(
+        "--anchor-temperature",
+        type=float,
+        default=None,
+        help="F8-25: capa politika hedefi sicakligi (gnubg_distill varsayilani 0.05)",
+    )
+    p.add_argument(
+        "--anchor-seed",
+        type=int,
+        default=None,
+        help="F8-25: capa alt ornekleme tohugu (varsayilan --seed)",
+    )
     p.add_argument("--no-deterministic", action="store_true", help="deterministik algoritmalari kapat")
     p.add_argument(
         "--augment-perspectives",
@@ -1245,6 +1413,61 @@ def main(argv: list[str] | None = None) -> int:
     if (val_er_every > 0 or args.test_er) and gnubg_path is None:
         print("[uyari] gnubg bulunamadi; ER olcumu atlanacak", file=sys.stderr)
 
+    # F8-25: denetimli capa ornekleri. Bir kez yuklenir, her yinelemede TD
+    # orneklerine eklenir. Gerekce: F8-24'te TD politikayi 76-82% pozisyonda
+    # bit-bit ayni birakti ama ~20 temas/bar hatasi ekledi (v3 ER 0.0059 ->
+    # 0.0124). Capa, politikayi denetimli referanstan kopmaktan alikoyar.
+    anchor_fraction = float(
+        args.anchor_fraction
+        if args.anchor_fraction is not None
+        else run_cfg.get("anchor_fraction", 0.0)
+    )
+    anchor_value: ExclusiveSamples | None = None
+    anchor_policy: list[PolicySample] = []
+    anchor_report: dict[str, Any] = {}
+    if args.anchor_npz:
+        if not (0.0 <= anchor_fraction < 1.0):
+            raise ValueError("--anchor-fraction [0, 1) araliginda olmali")
+        anchor_path = Path(args.anchor_npz)
+        if not anchor_path.is_absolute():
+            anchor_path = repo_root() / anchor_path
+        anchor_data = anchors.load_anchor_npz(anchor_path)
+        anchor_samples = anchors.build_anchor_samples(
+            anchor_data,
+            temperature=float(
+                args.anchor_temperature
+                if args.anchor_temperature is not None
+                else run_cfg.get("anchor_temperature", anchors.DEFAULT_TEMPERATURE)
+            ),
+            max_positions=int(
+                args.anchor_max
+                if args.anchor_max is not None
+                else run_cfg.get("anchor_max", 0)
+            ),
+            seed=int(args.anchor_seed if args.anchor_seed is not None else seed),
+        )
+        n_anchor_value = len(anchor_samples)
+        anchor_value = ExclusiveSamples(
+            x=anchor_samples.value_x,
+            y=anchor_samples.value_y,
+            game_index=np.full((n_anchor_value,), -1, dtype=np.int32),
+            decision_index=np.arange(n_anchor_value, dtype=np.int32),
+            margin=anchor_samples.value_margin,
+            best_equity=anchor_samples.value_best_equity,
+        )
+        anchor_policy = list(anchor_samples.policy)
+        anchor_report = dict(anchor_samples.report)
+        print(
+            "[capa] "
+            + str(anchor_path)
+            + " -> deger "
+            + str(n_anchor_value)
+            + ", politika "
+            + str(len(anchor_policy))
+            + ", hedef pay "
+            + ("%.3f" % anchor_fraction)
+        )
+
     t_start = time.time()
 
     for it in range(start_iteration + 1, iterations + 1):
@@ -1287,6 +1510,16 @@ def main(argv: list[str] | None = None) -> int:
             model, usable, lam=lam, device=device, target_mode=value_target_mode
         )
         policy_samples = build_policy_samples(usable, tau_train=tau_train, min_group=2)
+        anchor_share: dict[str, float] = {"value_share": 0.0, "policy_share": 0.0}
+        if anchor_value is not None:
+            value_samples, policy_samples, anchor_share = _mix_anchors(
+                value_samples,
+                policy_samples,
+                anchor_value,
+                anchor_policy,
+                anchor_fraction,
+                rng,
+            )
         target_seconds = time.time() - t_tgt
 
         if probe_value is None:
@@ -1435,6 +1668,13 @@ def main(argv: list[str] | None = None) -> int:
             "buffer_target_entropy_ratio": target_entropy_ratio(policy_samples),
             "val_er": None,
             "val_er_count": 0,
+            "anchor_fraction": anchor_fraction if anchor_value is not None else 0.0,
+            "anchor_value_share": anchor_share["value_share"],
+            "anchor_policy_share": anchor_share["policy_share"],
+            "anchor_value_td_used": anchor_share.get("value_td_used", 0.0),
+            "anchor_policy_td_used": anchor_share.get("policy_td_used", 0.0),
+            "anchor_value_pool": 0 if anchor_value is None else len(anchor_value),
+            "anchor_policy_pool": len(anchor_policy),
         }
         record.update(stats.summary())
 

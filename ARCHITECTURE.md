@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     2228/2229  (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır)
+ml/tests                     2239/2240  (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   120/120
 Backgammon.UI.Tests           91/91
 ```
 
-Toplam **2737**.
+Toplam **2748**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -5474,23 +5474,41 @@ iterasyon) kararli kaldi ama ER'yi anlamli kotulestirdi.
 | F8-24b v6 | 0,009614 | +0,003680 [+0,001549; +0,006114] | 0,012545 | 0,006471 | 0,003333 |
 | F8-24b v10 | 0,012414 | +0,006480 [+0,003286; +0,010014] | 0,015660 | 0,011310 | **0,001630** |
 
-On-kayitli kuralin (b) kosulu her denetim noktasinda ihlal edildi ->
-**reddedildi**; F8-21 tohum 0 uretimde kalir.
+On-kayitli kuralin (a) kosulu 1.000 oyunluk ppg ile de olculdu
+(`ml/runs/f824b/v10_search1.json`, yol `search1`, gnubg 2-ply, tohum
+2026, 500 cift): v10 **-0,1180** [-0,2040; -0,0320] vs sampiyon
+**-0,2230** [-0,3100; -0,1360]. Eslesmis fark **+0,2100**
+[-0,0080; +0,4280] -- **anlamli degil** (ayni skorlu cift 123/500).
 
-### Uc mimari ders
+Vaka duzeyi ER teshisi: 350 vakanin **266'si bit-bit ayni (%76,0)**,
+61 kotulesen, 23 iyilesen; en kotu 20 vaka farkin **%94,4**'u. Yani
+ER kaybi genel bir bozulma degil, ~20 temas/bar blunder'i.
 
-1. **depth-0 H2H kapi gecerli bir vekil degil.** v10 depth 0'da iki
-   tohumda da anlamli iyi (+0,2250 [+0,0691; +0,3809] ve +0,1663
-   [+0,0555; +0,2770]) ama ER'si 2,1 kat kotu. Depth-0 kendi kendine
-   oyun **depth-0 oyununu** optimize eder; aramanin ihtiyac duydugu
-   degerlendirme dogrulugunu kaybeder. Kapi yalnizca "ayni rejimde daha
-   iyi mi" sorusunu yanitlar; **ER veya ppg yerine gecmez**.
+**Iki kosul da ihlal edildi -> reddedildi**; F8-21 tohum 0 uretimde
+kalir.
+
+### Dort mimari ders
+
+1. **H2H kapi tek basina karar verdirmez.** v10 depth 0'da iki tohumda
+   da anlamli iyi (+0,2250 [+0,0691; +0,3809] ve +0,1663
+   [+0,0555; +0,2770]), depth 1'de de anlamli iyi (%58,00, +0,2150
+   [+0,0186; +0,4114]) -- ama ER'si 2,1 kat kotu ve ppg farki anlamli
+   degil. Kazanc depth 1'e **tasiyor**, fakat gnubg'ye karsi olculebilir
+   bir ustunluge donusmuyor. Depth-1 kazanci monoton degil (v5 %49,50
+   notr, v6 %53,50 notr, v10 %58,00 anlamli). Kapi yalnizca "ayni
+   rejimde daha iyi mi" sorusunu yanitlar; **ER veya ppg yerine
+   gecmez**.
 2. **Kendini-pekistirme kaymasi olculebilir.** `value_loss` (kendi TD
    hedeflerine uyum) monoton duserken (1,0121 -> 0,8943) gnubg ER monoton
    kotulesir. Agdan bagimsiz `probe_mc_ce` 6. iterasyonda dibi gorur
    (1,4237) -- gercek optimum it5-6, H2H kapi ise v10'u secer. Yani
    **egitim kaybi bir durma olcutu degildir**; dis referans sarttir.
-3. **Faz asimetrisi.** Temas ER monoton ve anlamli kotulesir; bar notr;
+3. **ER yalnizca politika sadakatini olcer.** v10 pozisyonlarin
+   %76'sinda politikayi bit-bit ayni birakir; ayni egitim deger
+   fonksiyonunu iyilestirir, ki bunu ER goremez, depth-1 H2H gorur.
+   Iki olcut farkli seyleri olcer; on-kayitli kural bu yuzden ikisini
+   birden ister.
+4. **Faz asimetrisi.** Temas ER monoton ve anlamli kotulesir; bar notr;
    yaris monoton **iyilesir** (0,002537 -> 0,001630, %36; n=54, anlamsiz).
    Yaris pozisyonlarinin terminal sonucu temiz oldugu icin TD onlari
    ogrenebiliyor. Bu, faz uzmanlasmis aglar icin dogrudan bir ipucudur.

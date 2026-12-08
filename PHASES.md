@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **91** | ~12 s | ✅ 91/91 |
-| Python | `ml/tests` | **2229** | ~32 dk | ✅ 2228/2229 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2737** | | **✅ 1 bilinen hata** |
+| Python | `ml/tests` | **2240** | ~32 dk | ✅ 2239/2240 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2748** | | **✅ 1 bilinen hata** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -8402,27 +8402,64 @@ ornekleme, F8-21 tohum 0'a karsi):
 
 (A = eslesmis bootstrap'ta anlamli.)
 
-**Karar: F8-24 REDDEDILDI.** On-kayitli kuralin (b) kosulu her denetim
-noktasinda ihlal ediliyor: toplam ER anlamli kotulesiyor. (a) kosulu ppg
-ile olculmedi, cunku (b) tek basina yeterli.
+#### F8-24b -- ppg hakemi ve vaka duzeyi teshis
 
-#### Uc bulgu
+On-kayitli kuralin (a) kosulu 1.000 oyunluk ppg ile olculdu
+(`ml/runs/f824b/v10_search1.json`, yol `search1`, gnubg 2-ply, tohum 2026,
+6 is parcacigi, 500 cift):
 
-1. **depth-0 H2H kapi gecerli bir vekil degil.** v10 iki tohumda da
-   anlamli "daha iyi" cikiyor (+0,17 ile +0,23 ppg) ama ER'si 2,1 kat
-   kotu. Sebep: depth-0 kendi kendine oyun **tam olarak depth-0 oyunu**
-   optimize eder; depth-0 ayna macini kazanir, ama aramanin ihtiyac
-   duydugu degerlendirme dogrulugunu kaybeder. F8-24a'da v4 depth 1'de
-   %39 ile anlamli **kotu** cikmisti -- kazanc depth 1'e **tasinmiyor**.
-   Kapi yalnizca "ayni rejimde daha iyi mi" sorusunu yanitlar.
-2. **Faz asimetrisi.** Temas ER monoton ve anlamli kotulesir
+| Kol | Cift | ppg | %95 GA | SE | Kazanma |
+|---|---|---|---|---|---|
+| F8-21 s0 (kontrol) | 500 | -0,2230 | [-0,3100; -0,1360] | 0,0445 | 0,433 |
+| v10 (tedavi) | 500 | **-0,1180** | [-0,2040; -0,0320] | 0,0440 | 0,455 |
+
+Eslesmis fark (tedavi - kontrol): **+0,2100**, %95 GA
+**[-0,0080; +0,4280]**, SE 0,1112, ayni skorlu cift 123/500 (%24,6).
+**Anlamli degil** -- GA sifiri iceriyor. Yani v10 gnubg'ye karsi
+0,105 ppg daha iyi oynuyor gibi gorunuyor ama bu fark 500 ciftte
+istatistiksel olarak ayrilamiyor.
+
+Vaka duzeyi ER teshisi (v10 vs sampiyon, 350 test vakasi): **266 vaka
+bit-bit ayni (%76,0)**, 61 kotulesen, 23 iyilesen. En kotu 5 vaka
+toplam farkin **%41,3**'u, en kotu 10 vaka **%64,3**'u, en kotu 20 vaka
+**%94,4**'u. Yani ER kaybi birkac uctan uca blunder'dan geliyor, genel
+bir bozulmadan degil. En kotu: `v2-4906` 0,0000 -> 0,2750, `v2-1849`
+0,0000 -> 0,2060, `v2-5099` 0,0000 -> 0,1840. En iyi: `v2-6081`
+0,1340 -> 0,0000, `v2-0454` 0,1340 -> 0,0000. Blunder-20 faz dagilimi:
+v5 16 temas / 3 bar / 1 yaris, v6 17 temas / 3 bar, v10 15 temas /
+5 bar. Ayni-vaka orani: v5 %81,7, v6 %80,9, v10 %76,0.
+
+**Karar: F8-24 REDDEDILDI.** On-kayitli kuralin **iki kosulu da**
+ihlal ediliyor: (a) ppg eslesmis farkta anlamli degil (GA sifiri
+iceriyor), (b) toplam ER her denetim noktasinda anlamli kotulesiyor
+(v10 +0,006480 [+0,003286; +0,010014]). F8-21 tohum 0 sampiyon kalir.
+
+#### Dort bulgu
+
+1. **H2H kapi tek basina karar verdirmez.** v10 depth 0'da iki
+   tohumda da anlamli "daha iyi" (+0,17 ile +0,23 ppg), depth 1'de de
+   anlamli "daha iyi" (%58,00, +0,2150 [+0,0186; +0,4114]) -- ama ER'si
+   2,1 kat kotu ve ppg farki anlamli degil. Yani kazanc depth 1'e
+   **tasiyor**, fakat gnubg'ye karsi olculebilir bir ustunluge
+   donusmuyor. Depth-1 kazanci **monoton degil**: v5 %49,50 (notr),
+   v6 %53,50 (GA sifiri iceriyor, notr), v10 %58,00 (anlamli). Gec
+   ortaya cikan bir etki, duzgun bir trend degil. Ders: H2H "ayni
+   rejimde daha iyi mi" sorusunu yanitlar; "gercekten daha guclu mu"
+   sorusunu yalnizca ppg yanitlar.
+2. **ER yalnizca politika sadakatini olcer.** v10 pozisyonlarin
+   %76'sinda politikayi **bit-bit ayni** birakiyor; ER kaybi 20 kadar
+   temas/bar blunder'indan geliyor (en kotu 20 vaka farkin %94,4'u).
+   Ayni egitim deger fonksiyonunu **iyilestiriyor** -- bunu ER goremez,
+   depth-1 H2H gorur. Iki olcut farkli seyleri olcuyor; on-kayitli kural
+   bu yuzden ikisini birden istiyor.
+3. **Faz asimetrisi.** Temas ER monoton ve anlamli kotulesir
    (0,006876 -> 0,011474 -> 0,012545 -> 0,015660). Bar notr. Yaris ise
    iterasyonla **iyilesme egiliminde**: 0,002537 -> 0,003981 -> 0,003333
    -> **0,001630** (v10'da %36 iyi). n=54 oldugu icin anlamli degil
    (GA [-0,002519; +0,000315]), ama monoton ve buyuk. Yaris pozisyonlari
    temiz terminal sonuclara sahip oldugu icin TD onlari ogrenebiliyor;
    temas pozisyonlarinda depth-0 hedefleri gurultulu.
-3. **Veri olcegi iki mertebe eksik.** TD-Gammon 1,5 milyon oyunla
+4. **Veri olcegi iki mertebe eksik.** TD-Gammon 1,5 milyon oyunla
    egitildi. F8-24b 40.000 oyun gordu (37 kat az). Depth-0 hizi 8 is
    parcacigiyla ~80 oyun/s oldugu icin 1,5 milyon oyun **~5,2 saat**
    kendi kendine oyun demek; 2.000 adim/4.000 oyun oraniyla egitim de
