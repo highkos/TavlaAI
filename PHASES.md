@@ -8759,3 +8759,142 @@ C kolu da sifirdan egitilir; C vs S karsilastirmasi simetriyi izole eder,
 S vs sampiyon ise simetrinin mevcut en iyiyi gecip gecmedigini soyler.
 
 Ayrinti: `ARCHITECTURE.md` §84, `ASSUMPTIONS.md` F8-27.1.
+
+## 80. F8-27 sonuclari -- antisimetri dogru ama yeterli degil
+
+**Kisa hukum.** `--symmetry` arizayi **tam** duzeltir: bakis celiskisi
+yapisal olarak yok olur (argmax uyumu 0,549 -> 1,000, `max |V+V'|`
+1,54 -> 0,000000). Deger kafasi da belirgin iyilesir (`value` ER
+0,013434 -> 0,010757, **%20**; yaris ER'si 0,045963 -> 0,003593,
+**12,8x**). Ama on-kayitli (1) kriteri **saglanmaz**: deger yolu hala
+politika yolundan kotudur (0,010757 vs 0,007331). Oran 2,25'ten
+1,47'ye iner -- yani antisimetri gerekli ama **yeterli degil**.
+
+### 80.1 Kurulum ve altyapi sapmasi
+
+On-kayit (§79) iki kolu tanimliyordu: C (duz) ve S (`basis`). S bitti ve
+`basis` modunun **ifade gucu** yetersiz cikti (valTop1 0,7070 vs 0,8363;
+`BackgammonNetV3` 221 -> 109/112 izdusumu + tek kolda `tanh` kullanir,
+duz modelin fonksiyon sinifini temsil edemez). Bu yuzden ucuncu bir kol
+eklendi:
+
+- **H** = `--symmetry --symmetry-mode higgins`. `HigginsNet` duz V2
+  govdesi + cikti izdusumu `(f(x) - f(Tx))/2`. **Parametre sayisi duz
+  modelle ayni (642567)**, ifade gucu ayni, antisimetri tam. Boylece
+  "simetri kisiti" ile "kapasite kaybi" ayrilir.
+
+**Altyapi bulgusu (F8-27c/d).** H'nin ilk kosusu 13000. adimda
+5 s/adim'a dusup fiilen durdu. Nedeni bellek: `cat([x, Tx])` aktivasyonu
+ikiye katlar, aday genisligi (`w`) her partide degistigi icin ayri blok
+boyutlari onbellege girer ve `reserved` 4860 MB'a cikar. 4 GB'lik kartta
+**WDDM surucusu tasan bellegi sistem RAM'ine sayfalar**; adim 5 s'ye
+iner. `expandable_segments` Windows'ta desteklenmiyor. Cozum: **batch
+32** (`reserved` 1376 MB, 23 ms/adim). Adil karsilastirma icin duz kol da
+batch 32 ile yeniden egitildi (**C32**).
+
+Batch etkisi olculdu ve **ihmal edilebilir**: C64 valTop1 0,8363 /
+valCe 0,10807 / valValueMse 0,01231; C32 0,8359 / 0,11019 / 0,01247.
+Dolayisiyla C32 gecerli bir kontroldur.
+
+### 80.2 Egitim (40000 adim, seed 0, `large`)
+
+| kol | mimari | parametre | parti | valTop1 | valCe | valValueMse | bestStep |
+|---|---|---|---|---|---|---|---|
+| C64 | `221-512-512-512` | 642567 | 64 | 0,8363 | 0,10807 | 0,01231 | 39500 |
+| C32 | `221-512-512-512` | 642567 | 32 | 0,8359 | 0,11019 | 0,01247 | 40000 |
+| S64 | `sym-221-512-512-512` | 614019 | 64 | 0,7070 | 0,23235 | 0,03276 | 40000 |
+| H32 | `higgins-221-512-512-512` | 642567 | 32 | 0,8136 | 0,12260 | 0,02156 | 39500 |
+
+H32, S64'u acik ara gecer (valTop1 +0,107) ama C32'nin **altinda** kalir
+(-0,022). Bu fark kapasite degil **kisit**tir: higgins politika logit'ini
+tek (odd) izdusumle uretir, yani politika sinyalinin cift bilesenini
+atar. Deger kafasi icin dogru olan bu kosul, politika icin bedava
+degildir.
+
+### 80.3 Deger kafasi teshisi (350 v3 test vakasi, gnubg 2-ply)
+
+| kol | `policy` | `value` | `oppvalue` | `symvalue` | `racefix` | max \|V+V'\| | ort. \|V+V'\| | argmax |
+|---|---|---|---|---|---|---|---|---|
+| C64 | 0,005903 | 0,013240 | 0,042700 | 0,013617 | 0,006991 | 1,442136 | 0,451686 | 0,520 |
+| C32 | 0,005980 | 0,013434 | 0,036029 | 0,014409 | 0,006806 | 1,537266 | 0,437597 | 0,549 |
+| S64 | 0,017211 | 0,051420 | 0,051420 | 0,051420 | 0,051420 | 0,000001 | 0,000000 | 1,000 |
+| H32 | 0,007331 | **0,010757** | **0,010757** | **0,010757** | 0,010757 | **0,000000** | **0,000000** | **1,000** |
+
+Iki kol da **tam** antisimetriktir; dort deger secici sayisal olarak
+**ozdestir** -- F8-26'nin "faza gore iki celiskili kural" arizasi
+yapisal olarak yok olmustur. C32'de ayni dort secici 0,006806 ile
+0,036029 arasinda savrulur (5,3x); H32'de tek bir sayidir.
+
+`value`/`policy` orani: C64 2,24 -- C32 2,25 -- S64 2,99 -- **H32 1,47**.
+
+### 80.4 Faz bazinda deger ER'si (test bolunmesi)
+
+| kol | bar | contact | race |
+|---|---|---|---|
+| C64 | 0,006609 | 0,008139 | 0,043667 |
+| C32 | 0,006207 | 0,008038 | 0,045963 |
+| S64 | 0,048276 | 0,052225 | 0,053370 |
+| H32 | 0,012000 | 0,012091 | **0,003593** |
+
+**Yaris kazanci burada.** C'nin yaris deger yolu 0,046 iken H32'nin
+0,0036'sidir -- 12,8x. F8-26'nin teshisi tam olarak yarista en
+siddetliydi (bakis celiskisi yaris terminolojisinde en buyuk equity
+farkini uretir) ve antisimetri tam da orayi duzeltmistir. Buna karsilik
+bar ve contact'ta H32 C32'nin **gerisindedir** (0,0120 vs 0,0062;
+0,0121 vs 0,0080) -- higgins'in politika/deger ortak kapasitesini
+kisitlamasinin bedeli.
+
+### 80.5 Yaris referansi (n=150, tum bolunmeler)
+
+| kol | `policy` | `value` | max \|V+V'\| | argmax |
+|---|---|---|---|---|
+| C64 | 0,003467 | 0,052373 | 0,630510 | 0,367 |
+| S64 | 0,016927 | 0,056153 | 0,000001 | 1,000 |
+| H32 | 0,004687 | 0,032167 | 0,000001 | 1,000 |
+
+n=150'de de ayni sira: H32 `value` 0,032167, C64 0,052373 (**1,63x**
+iyi) ama `policy` 0,004687'in hala 6,9 kati. Yani yaris deger kafasi
+duzeldi, **kapanmadi**.
+
+### 80.6 On-kayitli karar kurali -- hukum
+
+| # | kriter | sonuc | hukum |
+|---|---|---|---|
+| 1 | H `value` ER < H `policy` ER | 0,010757 vs 0,007331 | **SAGLANMADI** |
+| 2 | antisimetri C'den iyi, argmax > 0,557 | 0,000000 / 1,000 | **SAGLANDI (tam)** |
+| 3 | yaris `value` ER < 0,003 | 0,003593 | **SAGLANMADI** (kil payi) |
+| 4 | `search1` ppg sampiyonu anlamli gecmeli | bkz. 80.7 | -- |
+
+On-kayit "(1) saglanmazsa sorun mimari degil **hedef**" diyordu. Bu
+hukmu **kismen** duzeltmek gerekir: mimari gercekten yardim etti
+(`value` %20, yaris 12,8x, celiski sifir), ama tek basina yetmedi.
+Dogru ifade: **antisimetri gerekli, yeterli degil; kalan fark hedef
+sorunudur.** F8-25.3 (gnubg 4-ply / rollout etiketleri) hala siradadir
+ve artik daha guclu bir gerekceye sahiptir: deger kafasi artik
+**tutarli** oldugu icin kalan hatanin kaynagi etiket gurultusudur,
+bakis celiskisi degil.
+
+### 80.7 Guc (ppg)
+
+`search1` ve `policy` yollari 1000 oyun, gnubg 2-ply, seed 2026,
+6 isci ile olculdu; sonuclar `ml/runs/f827/H32/ppg_*.json` altinda.
+Kriter (4) sampiyonun -0,2230'ina karsi eslesmis GA'yi gerektirir.
+
+### 80.8 Cikarilan dersler
+
+1. **Antisimetri tek basina deger kafasini kurtarmaz.** Tam antisimetri
+   + tam kapasite (H32) bile `value`/`policy` oranini 1,47'de
+   birakiyor. Sorun artik mimaride degil, etiketlerde.
+2. **`basis` modu kullanilmamali.** `BackgammonNetV3`'un 221 -> 109/112
+   izdusumu + `tanh` tek kolu, duz modelin fonksiyon sinifini temsil
+   edemiyor (valTop1 0,7070). `higgins` her zaman tercih edilir.
+3. **Higgins politika kafasina mal olur.** Tek (odd) izdusum politika
+   logit'inin cift bilesenini atar; valTop1 0,8359 -> 0,8136. Deger
+   kafasi icin dogru olan kosul politika icin bedavadir degildir.
+   Gelecekte **yalnizca deger kafasina** antisimetri uygulayan bir mod
+   (`higgins-value`) denenmeye deger.
+4. **4 GB'lik kartta WDDM sayfalamasi sessiz bir tuzaktir.** `reserved`
+   fiziksel bellegi asarsa adim 40x yavaslar ve surec **cokmez**;
+   yalnizca yavaslar. `torch.cuda.memory_reserved()` izlenmeli.
+
+Ayrinti: `ARCHITECTURE.md` §85, `ASSUMPTIONS.md` F8-27.2.

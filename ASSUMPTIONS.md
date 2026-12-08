@@ -10774,3 +10774,54 @@ yalnizca bakis acisi tutarliligini garanti eder. Deger hedefleri zayifsa
 (gnubg 2-ply etiketleri) antisimetrik ag da zayif olur. Bu yuzden
 F8-27 basarisiz olursa siradaki kol mimari degil **hedef** olmalidir
 (F8-25.3: gnubg 4-ply etiketleri).
+
+### F8-27.2 -- Antisimetri gerekli ama yeterli degil
+
+**Karar.** `--symmetry` mimarisi deger kafasinin bakis celiskisini
+**tam** duzeltir, ama deger kafasini tek basina kurtarmaz. Bu yuzden
+F8-27'den sonra:
+
+- **Mimari varsayilan:** `--symmetry --symmetry-mode higgins`. `basis`
+  modu **kullanilmaz** (ifade gucu yetersiz: valTop1 0,7070 vs 0,8363).
+- **Deger kafasi icin sonraki adim hedeftir**, mimari degil: F8-25.3
+  (gnubg 4-ply / rollout etiketleri).
+- **Politika antisimetriden zarar goruyor** (valTop1 -0,022); yalnizca
+  deger kafasina kisit koyan `higgins-value` modu denenmeye deger.
+
+**Kanit.**
+
+| olcum | C32 (duz) | H32 (higgins) | beklenen |
+|---|---|---|---|
+| `max \|V+V'\|` | 1,537266 | **0,000000** | 0 |
+| argmax uyumu | 0,549 | **1,000** | 1 |
+| `value` ER | 0,013434 | **0,010757** | < `policy` |
+| `policy` ER | 0,005980 | 0,007331 | -- |
+| `value`/`policy` | 2,25 | **1,47** | < 1 |
+| yaris `value` ER | 0,045963 | **0,003593** | < 0,003 |
+| valTop1 | 0,8359 | 0,8136 | ~0,836 |
+
+Antisimetri mekanizmasi **kusursuz** calisiyor (ilk iki satir), deger
+kafasi **belirgin** iyilesiyor (ucuncu ve altinci satir), ama oran hala
+1'in uzerinde. Demek ki kalan hata bakis celiskisinden **degil**,
+etiketten geliyor.
+
+**Neden bu artik daha guclu bir iddia.** F8-26'da deger kafasinin dort
+farkli secicisi 0,0068 ile 0,0360 arasinda savruluyordu; hangi sayinin
+"gercek" hata oldugu bilinmiyordu. H32'de dort secici **tek bir sayi**
+(0,010757). Yani artik tek, tutarli bir hata olcuyoruz ve o hata
+hedefin gurultusudur.
+
+**Yan bulgu -- batch etkisi yok.** C64 (valTop1 0,8363) ile C32
+(0,8359) arasindaki fark ihmal edilebilir. Bu, F8-27'nin batch 32'ye
+inme kararini (4 GB kartta WDDM sayfalamasini onlemek icin) gecersiz
+kilmaz; C32 gecerli kontroldur.
+
+**Yan bulgu -- WDDM sayfalamasi.** `reserved` fiziksel GPU bellegini
+asarsa Windows surucusu tasani sistem RAM'ine sayfalar ve egitim
+**hata vermeden** 40x yavaslar. `torch.cuda.memory_reserved()`
+izlenmeli; `nvidia-smi` %100 kullanici gostermeye devam eder.
+`expandable_segments` Windows'ta desteklenmiyor.
+
+**Yan bulgu -- Higgins politika bedeli.** Tek (odd) izdusum politika
+logit'inin cift bilesenini atar; valTop1 0,8359 -> 0,8136. Deger icin
+dogru olan kosul politika icin bedavadir degildir.

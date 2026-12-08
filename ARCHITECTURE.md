@@ -5712,3 +5712,102 @@ hem "aktif = sirada olan" kuralini destekleyebildigi icin ag ikisini
 de ogrenmis ve faz sinirinda celismis.
 
 Ayrinti: `PHASES.md` §79, `ASSUMPTIONS.md` F8-27.1.
+
+## 85. F8-27 sonuclari -- antisimetrinin mimari dersi
+
+**Amac.** §84'un on-kaydini kapatmak: `--symmetry` bakis celiskisini
+duzeltir mi, ve duzeltirse guc kazandirir mi?
+
+**Uc kol, iki mod.** On-kayit iki kol tanimliyordu (C duz, S `basis`).
+S bitti ve `basis` modunun **ifade gucu** yetersiz cikti; bu yuzden
+ucuncu kol eklendi:
+
+| kol | sinif | parametre | antisimetri | ifade gucu |
+|---|---|---|---|---|
+| C | `BackgammonNetV2` | 642567 | yok | tam |
+| S | `BackgammonNetV3` (`basis`) | 614019 | tam | **kisitli** |
+| H | `HigginsNet` (`higgins`) | 642567 | tam | tam |
+
+`HigginsNet` duz `Backbone` + cikti izdusumu kullanir:
+`g(x) = (f(x) - f(Tx))/2` (tek ciktilar), `L(x) = (l(x) + Pi l(Tx))/2`
+(cift ciktilar). Parametre sayisi duz modelle **birebir ayni**, dolayisiyla
+H vs C karsilastirmasi simetriyi kapasiteden **temiz** ayirir.
+
+### 85.1 `basis` neden kaybetti
+
+`BackgammonNetV3` 221 boyutlu girisi `Q_minus` (109) ve `Q_plus` (112)
+uzerine izduser ve tek kolda `tanh` kullanir. Bu kurulum antisimetriyi
+**tanim geregi** saglar ama duz modelin fonksiyon sinifini **temsil
+edemez**: 109 boyutlu tek kol, 221 boyutlu uzayin tek (odd) bileseninin
+tamamini tasimak zorunda, `tanh` ise doyuma girer. Sonuc: valTop1
+0,8363 -> **0,7070**, valCe 0,10807 -> 0,23235. Deger kafasi artik
+*tutarli* ama *kotu*: dort secicinin hepsi 0,051420.
+
+**Ders.** Antisimetriyi **izdusumle** dayatmak kapasiteyi oldurur.
+Antisimetriyi **cikti uzayinda** dayatmak (higgins) kapasiteyi korur.
+
+### 85.2 `higgins` ne yapti, ne yapamadi
+
+**Yaptigi (mekanizma, tam basari).** `max |V(turn) + V(opp)|`
+1,537266 -> **0,000000**; ortalama 0,437597 -> 0,000000; argmax uyumu
+0,549 -> **1,000**. Dort deger secici (`value`, `oppvalue`, `symvalue`,
+`racefix`) sayisal olarak **ozdes**. F8-26'nin "faza gore iki celiskili
+bakis kurali" arizasi yapisal olarak yok.
+
+**Yaptigi (deger kalitesi, kismi basari).** `value` ER
+0,013434 -> **0,010757** (%20 iyi). Faz bazinda en buyuk kazanc
+**yarista**: 0,045963 -> **0,003593** (12,8x). Bu beklenen yerdi:
+bakis celiskisi yaris terminolojisinde en buyuk equity farkini uretir.
+
+**Yapamadigi.** `value`/`policy` orani 2,25 -> **1,47**'ye indi ama
+1'in altina **inmedi**. Deger yolu hala politika yolundan kotu
+(0,010757 vs 0,007331). Ayrica bar ve contact'ta H, C'nin gerisinde
+kaldi (0,0120 vs 0,0062; 0,0121 vs 0,0080).
+
+### 85.3 Higgins'in politika bedeli
+
+`HigginsNet` politika logit'ini de tek (odd) izdusumle uretir:
+`policy_logit = (f(x) - f(Tx))/2`. Deger icin dogru olan bu kosul
+politika icin **bedavadir degildir**: politika sinyalinin cift bileseni
+atilir. Olculen bedel valTop1 0,8359 -> 0,8136 (-0,022) ve valCe
+0,11019 -> 0,12260.
+
+Bu, mimarinin bir sonraki adimini isaret ediyor: **yalnizca deger
+kafasina antisimetri uygulayan** bir mod (`higgins-value`). Deger
+antisimetrik olmali (equity tanim geregi tek), politika logit'i ise
+serbest kalmali. `HigginsNet` bunu destekleyecek sekilde genisletilebilir:
+`policy_head` cikisini `(f(x) + f(Tx))/2` yerine ham `f(x)` olarak
+birakmak yeterli.
+
+### 85.4 Altyapi: 4 GB'lik kartta WDDM sayfalamasi
+
+H'nin ilk kosusu 13000. adimda 5 s/adim'a dusup fiilen durdu, **hata
+vermeden**. Nedeni:
+
+- `cat([x, Tx])` aktivasyonu ikiye katlar.
+- Aday genisligi `w` her partide degistigi icin PyTorch onbellegi ayri
+  blok boyutlari biriktirir; `reserved` 4860 MB'a cikar.
+- 4 GB'lik kartta **WDDM surucusu tasan bellegi sistem RAM'ine sayfalar**;
+  adim 40x yavaslar ama surec yasamaya devam eder.
+
+`expandable_segments` Windows'ta **desteklenmiyor**. Cozum batch 32
+(`reserved` 1376 MB, 23 ms/adim). Batch etkisi olculdu ve ihmal
+edilebilir (C64 valTop1 0,8363 vs C32 0,8359), bu yuzden C32 gecerli
+kontroldur.
+
+**Ders.** `torch.cuda.memory_reserved()` fiziksel bellegi asarsa kosu
+sessizce olur; izlenmesi gerekir. `nvidia-smi` %100 GPU kullanimi
+gostermeye devam eder, bu yaniltir.
+
+### 85.5 Mimari hukum
+
+1. `basis` modu **kullanilmamali**; `higgins` her zaman tercih edilir.
+2. Antisimetri **gerekli ama yeterli degil**. Tam antisimetri + tam
+   kapasite bile `value`/`policy` oranini 1,47'de birakiyor.
+3. Kalan fark artik **hedef** sorunudur: deger kafasi tutarli oldugu
+   icin hata etiket gurultusunden gelir. F8-25.3 (gnubg 4-ply /
+   rollout etiketleri) siradadir.
+4. Politika antisimetriden zarar goruyor; `higgins-value` (yalnizca
+   deger kafasina kisit) bir sonraki mimari denemedir.
+
+Ayrinti: `PHASES.md` §80, `ASSUMPTIONS.md` F8-27.2.
