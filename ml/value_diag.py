@@ -20,6 +20,7 @@ sonraki kosular gnubg'siz calisir (saniyeler).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -202,27 +203,40 @@ def measure_reference(
     return equities, best
 
 
+def case_digest(cases: Sequence[dict[str, Any]]) -> str:
+    """Vaka adlarinin ozeti -- onbellegin **ayni** kumeye ait oldugunu dogrular.
+
+    Yalnizca sayi kontrolu yetmez: 150 yarist vakasi ile 150 baska vaka
+    ayni sayiya sahiptir ve onbellek sessizce yanlis referans verirdi.
+    """
+    names = "\n".join(str(c.get("name", "")) for c in cases)
+    return hashlib.sha256(names.encode("utf-8")).hexdigest()[:16]
+
+
 def load_reference(
-    path: Path, case_count: int
+    path: Path, cases: Sequence[dict[str, Any]]
 ) -> tuple[list[list[float]], list[int]] | None:
-    """Onbellekten referans okur; vaka sayisi uyusmuyorsa None."""
+    """Onbellekten referans okur; kume uyusmuyorsa None."""
     if not path.exists():
         return None
     data = json.load(open(path, encoding="utf-8"))
-    if data.get("caseCount") != case_count:
+    if data.get("caseCount") != len(cases):
+        return None
+    if data.get("digest") != case_digest(cases):
         return None
     return data["equities"], data["best"]
 
 
 def save_reference(
     path: Path,
+    cases: Sequence[dict[str, Any]],
     equities: Sequence[Sequence[float]],
     best: Sequence[int],
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     json.dump(
-        {"caseCount": len(equities), "equities": [list(e) for e in equities],
-         "best": list(best)},
+        {"caseCount": len(equities), "digest": case_digest(cases),
+         "equities": [list(e) for e in equities], "best": list(best)},
         open(path, "w", encoding="utf-8"),
     )
 
@@ -301,7 +315,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     cases = filter_phase(corpus2.select_cases(corpus, args.split), args.phase)
     usable, skipped = gnubg_er.split_cases(cases)
 
-    cached = load_reference(args.cache, len(usable)) if args.cache else None
+    cached = load_reference(args.cache, usable) if args.cache else None
     if cached is not None:
         print("referans onbellekten: %s" % args.cache, file=sys.stderr)
         equities, best = cached
@@ -311,7 +325,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         equities, best = measure_reference(session, usable, args.plies)
         if args.cache:
-            save_reference(args.cache, equities, best)
+            save_reference(args.cache, usable, equities, best)
 
     scorer = gnubg_er.OnnxScorer(args.model)
     report = diagnose(scorer, usable, equities, best, names=names)

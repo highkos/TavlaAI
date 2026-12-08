@@ -216,7 +216,7 @@ def test_measure_reference_negates_equity(monkeypatch) -> None:
 
 
 def test_load_reference_missing_returns_none(tmp_path) -> None:
-    assert value_diag.load_reference(tmp_path / "nope.json", 3) is None
+    assert value_diag.load_reference(tmp_path / "nope.json", [_case()]) is None
 
 
 def test_load_reference_case_count_mismatch(tmp_path) -> None:
@@ -225,13 +225,27 @@ def test_load_reference_case_count_mismatch(tmp_path) -> None:
         json.dumps({"caseCount": 2, "equities": [[0.0]], "best": [0]}),
         encoding="utf-8",
     )
-    assert value_diag.load_reference(path, 3) is None
+    assert value_diag.load_reference(path, [_case()]) is None
+
+
+def test_case_digest_is_stable_and_name_sensitive() -> None:
+    a = [_case("contact"), _case("race")]
+    assert value_diag.case_digest(a) == value_diag.case_digest(list(a))
+    b = [_case("contact"), _case("bar")]
+    assert value_diag.case_digest(a) != value_diag.case_digest(b)
+
+
+def test_load_reference_rejects_same_count_different_cases(tmp_path) -> None:
+    path = tmp_path / "ref.json"
+    value_diag.save_reference(path, [_case("contact")], [[0.1, -0.2]], [0])
+    assert value_diag.load_reference(path, [_case("race")]) is None
 
 
 def test_save_and_load_reference_roundtrip(tmp_path) -> None:
     path = tmp_path / "sub" / "ref.json"
-    value_diag.save_reference(path, [[0.1, -0.2]], [0])
-    equities, best = value_diag.load_reference(path, 1)
+    cases = [_case("contact")]
+    value_diag.save_reference(path, cases, [[0.1, -0.2]], [0])
+    equities, best = value_diag.load_reference(path, cases)
     assert equities == [[0.1, -0.2]]
     assert best == [0]
 
