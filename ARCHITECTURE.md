@@ -5626,4 +5626,37 @@ vs 0,0025 -- 25,4 kat**. Yani deger kafasi butunde "biraz kotu"
 degil, yarista neredeyse ise yaramaz. Faz-uzmanlastirma planinin ilk
 hedefi yaris olmalidir.
 
-Ayrinti: `PHASES.md` §78, `ASSUMPTIONS.md` F8-26.1 - F8-26.3.
+### Secici teshisi: ag faza gore farkli bakis kurali ogrenmis
+
+Ayni 350 vaka uzerinde bes secici olculdu (`ml/runs/f826/sym_diag.py`):
+
+| Secici | ER | bar | contact | race |
+|---|---|---|---|---|
+| `policy` | 0,005934 | 0,005782 | 0,006876 | 0,002537 |
+| `value` (pers=turn) | 0,017209 | 0,007264 | 0,009124 | 0,064519 |
+| `oppvalue` (pers=opp) | 0,038194 | 0,029839 | 0,050278 | 0,004889 |
+| `symvalue` (ortalama) | 0,013229 | 0,013943 | 0,015569 | 0,003019 |
+| `racefix` | 0,007720 | 0,007264 | 0,009124 | 0,003019 |
+
+Uc mimari sonuc:
+
+1. **Bakis acisi hatasi yok.** `oppvalue` butunde en kotu (0,0382);
+   egitim korpusu aday vektorlerini `perspective=turn` ile kuruyor
+   (`gnubg_distill.py:688`), yani `choose_value` egitimle tutarli.
+   `search1`'in rakip cevaplari icin `perspective=opponent` kullanmasi
+   da tutarli: orada "hamleyi yapan" rakibin kendisidir.
+
+2. **Ag faza gore farkli kural ogrenmis.** `value` contact/bar'da iyi,
+   yarista cokuyor; `oppvalue` tam tersi. Bu, "ag simetrik degil"
+   teshisinin mekanizmasidir: ag contact/bar'da "aktif = hamleyi yapan",
+   yarista "aktif = sirada olan" kuralini ogrenmis. Iki kural ayni
+   anda dogru olamaz, bu yuzden tek bir bakis butunde ise yaramaz.
+
+3. **Faz kosullu duzeltme acigi neredeyse kapatiyor.** `racefix`
+   (yarista `symvalue`, digerlerinde `value`) 0,007720 veriyor --
+   `policy`'nin 0,005934'unun hemen ustunde. Yani deger kafasi
+   yarista duzeltilirse kullanilabilir. Dogru cozum yamalamak degil,
+   `--symmetry` (F7-116) ile **antisimetrik egitmek**: ag tek bir
+   kural ogrenmek zorunda kalir.
+
+Ayrinti: `PHASES.md` §78, `ASSUMPTIONS.md` F8-26.1 - F8-26.4.

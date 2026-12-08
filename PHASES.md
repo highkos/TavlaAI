@@ -8662,16 +8662,49 @@ Ama teshis yeni bir kol aciyor: **darboaz arama degil, deger kafasidir.**
 F8-25.3'un "capa kalitesi tavan" bulgusuyla ayni yone bakar: politika
 kafasi zaten ogretmen seviyesinde, deger kafasi ise onun cok gerisinde.
 
+### Secici teshisi -- arizanin tam yeri
+
+Deger kafasinin nerede bozuldugunu bulmak icin ayni 350 vaka uzerinde
+bes secici olculdu (`ml/runs/f826/sym_diag.py`, referans equity'ler
+`ml/runs/f826/ref_v3_test.json` onbelleginde):
+
+| Secici | ER | %95 GA | Tam | bar | contact | race |
+|---|---|---|---|---|---|---|
+| `policy` | **0,005934** | [0,003957; 0,008289] | 0,743 | 0,005782 | 0,006876 | 0,002537 |
+| `value` (pers=turn) | 0,017209 | [0,008491; 0,028089] | 0,700 | 0,007264 | 0,009124 | **0,064519** |
+| `oppvalue` (pers=opp) | 0,038194 | [0,030743; 0,046403] | 0,523 | 0,029839 | 0,050278 | 0,004889 |
+| `symvalue` (ortalama) | 0,013229 | [0,009726; 0,017183] | 0,660 | 0,013943 | 0,015569 | 0,003019 |
+| `racefix` | **0,007720** | [0,005340; 0,010560] | 0,706 | 0,007264 | 0,009124 | **0,003019** |
+
+`racefix` = yarista `symvalue`, diger fazlarda `value`.
+
+**Uc okuma.**
+
+1. **`perspective=turn` dogru bakis.** `oppvalue` butunde 0,0382 ile en
+   kotu; egitim korpusu aday vektorlerini `perspective=turn` ile kuruyor
+   (`gnubg_distill.py:688`), yani `choose_value` egitimle tutarli ve
+   dogru. Bakis acisi hatasi **yok**.
+2. **Ariza yalnizca yarista.** `value` bar 0,0073 ve contact 0,0091 ile
+   `policy`'ye yakin (0,0058 / 0,0069); yarista 0,0645 ile 25 kat geride.
+   `oppvalue` ve `symvalue` yarista iyi (0,0049 / 0,0030) ama bar ve
+   contact'ta cokuyor (0,0298 / 0,0503). Yani ag **faza gore farkli
+   bakis kurali** ogrenmis: contact/bar'da "aktif = hamleyi yapan",
+   yarista "aktif = sirada olan".
+3. **Faz kosullu duzeltme neredeyse acigi kapatiyor.** `racefix`
+   0,007720 -- `policy`'nin 0,005934'unun hemen ustunde, `value`'nun
+   0,017209'unun yarisi. Yani deger kafasi yarista duzeltilirse
+   kullanilabilir hale geliyor.
+
 ### Siradaki yol
 
-1. **Deger kafasini duzelt (en yuksek getiri).** Uc alt kol:
-   (a) bakis artirmasi (`--augment-perspectives`) ile simetriyi zorla;
-   (b) yaris icin faz uzmani deger kafasi (kullanici planindaki
-   faz-uzmanlastirma ile ortusur); (c) daha iyi deger hedefleri.
-   Basari olcutu: `value` yolunun ER'si `policy`'nin altina insin.
+1. **Yaris icin deger kafasini duzelt (en yuksek getiri).** Iki alt kol:
+   (a) `--symmetry` (F7-116 Higgins antisimetrisi) ile **egit**; ag
+   antisimetrik dogar, faz kosullu yama gerekmez. (b) Yaris agirlikli
+   deger hedefi / yaris faz uzmani. Basari olcutu: `value` yolunun
+   yaris ER'si 0,003'un altina, butun ER'si `policy`'nin altina insin.
 2. **Deger kafasi duzelince Kol B'yi tekrarla.** Arama o zaman anlamli
-   olabilir; bugun olculemez cunku degerlendirici zayif.
+   olabilir; bugun olculemez cunku degerlendirici yarista cokuyor.
 3. **Yaris test kumesini buyut** (n=54 -> ~200). Yaristaki 25 kat fark
    n=54 uzerinde olculdu; yon net ama buyukluk belirsiz.
 
-Ayrinti: `ARCHITECTURE.md` §83, `ASSUMPTIONS.md` F8-26.1 - F8-26.3.
+Ayrinti: `ARCHITECTURE.md` §83, `ASSUMPTIONS.md` F8-26.1 - F8-26.4.

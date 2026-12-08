@@ -10704,3 +10704,44 @@ ogrenemedi.
 Simetri arama icin onkosuldur: asimetrik bir degerlendiriciyle 1-ply
 arama sistematik olarak yanli aday secer. Bu yuzden deger kafasi
 duzeltmesinin ilk adimi bakis artirmasidir.
+
+
+### F8-26.4 -- Ag faza gore farkli bakis kurali ogrenmis
+
+Ayni 350 vaka uzerinde bes secici olculdu (`ml/runs/f826/sym_diag.py`,
+referans equity onbellegi `ml/runs/f826/ref_v3_test.json`):
+
+| Secici | ER | bar | contact | race |
+|---|---|---|---|---|
+| `policy` | 0,005934 | 0,005782 | 0,006876 | 0,002537 |
+| `value` (pers=turn) | 0,017209 | 0,007264 | 0,009124 | 0,064519 |
+| `oppvalue` (pers=opp) | 0,038194 | 0,029839 | 0,050278 | 0,004889 |
+| `symvalue` (ortalama) | 0,013229 | 0,013943 | 0,015569 | 0,003019 |
+| `racefix` | 0,007720 | 0,007264 | 0,009124 | 0,003019 |
+
+**Bakis acisi hatasi yok.** `oppvalue` butunde en kotu (0,0382). Egitim
+korpusu aday vektorlerini `perspective=turn` ile kuruyor
+(`gnubg_distill.py:688`), yani `choose_value` egitimle tutarli ve
+dogru. `search1`'in rakip cevaplari `perspective=opponent` ile
+vektorlestirmesi de tutarli, cunku orada "hamleyi yapan" rakibin
+kendisidir. Yani F8-26.3'teki asimetri bir kod hatasi degil.
+
+**Mekanizma: ag iki farkli kural ogrenmis.** `value` contact ve bar'da
+`policy`'ye yakin (0,0073 / 0,0091 vs 0,0058 / 0,0069) ama yarista 25
+kat geride (0,0645 vs 0,0025). `oppvalue` tam tersi: yarista iyi
+(0,0049) ama contact'ta 0,0503. Yani ag contact/bar'da "aktif = hamleyi
+yapan", yarista "aktif = sirada olan" kuralini ogrenmis. Iki kural ayni
+anda dogru olamaz; bu yuzden tek bir bakis butunde ise yaramaz.
+
+**Faz kosullu yama acigi neredeyse kapatiyor.** `racefix` (yarista
+`symvalue`, digerlerinde `value`) 0,007720 -- `policy`'nin
+0,005934'unun hemen ustunde, `value`'nun 0,017209'unun yarisi. Yani
+deger kafasi yarista duzeltilirse kullanilabilir hale geliyor.
+
+**Dogru cozum yamalamak degil, antisimetrik egitmek.** `--symmetry`
+(F7-116 Higgins agirlik simetrisi) agi antisimetrik dogurur; ag tek bir
+kural ogrenmek zorunda kalir ve faz kosullu yama gereksizlesir. F7-116
+bu mimariyi kurdu ve 300 adimlik duman testinde `corr = -1,0000`,
+ER farki 0,0000 ile kapidan gecirdi, ama **uretim kosusunda hic
+kullanilmadi** -- F8-21 `--symmetry` olmadan egitildi. F8-26'nin
+actigi kol budur.
