@@ -5660,3 +5660,55 @@ Uc mimari sonuc:
    kural ogrenmek zorunda kalir.
 
 Ayrinti: `PHASES.md` §78, `ASSUMPTIONS.md` F8-26.1 - F8-26.4.
+
+
+## 84. F8-27 -- Antisimetrik egitim on-kaydi
+
+**Amac.** F8-26'nin teshis ettigi "faza gore iki celiskili bakis kurali"
+arizasinin mimari mi yoksa hedef mi oldugunu ayirmak. Tedavi F7-116
+`--symmetry` (Higgins agirlik simetrisi).
+
+**Neden bu mimari dogru arac.** `T = flip_perspective` bir involusyon
+(`T^2 = I`), bu yuzden 221 boyutlu giris uzayi `V-` (109) ve `V+` (112)
+olarak ikiye ayrilir. Tek kol `u = x @ Q_minus` uzerinde **yanlilik
+(bias) icermeyen** dogrusal katmanlar + `tanh` ile `h(Tx) = -h(x)`
+**tam** saglanir; cift kol `s = x @ Q_plus` uzerinde serbest GELU MLP
+`e(Tx) = e(x)` verir. Kafalar yanliliksizdir ve
+`probs = softmax(cat([a+b, a-b]))` ile `probs(Tx) = Pi probs(x)`,
+equity `2b0+4b1+6b2` **tam tek** olur. Yani ag antisimetriyi ogrenmek
+zorunda degil, **dogar**. F8-26'nin "iki celiskili kural" arizasi bu
+mimaride yapisal olarak imkansizdir.
+
+**Kurulum.** Iki kol, ikisi de sifirdan (mimari farkli, sicak baslangic
+anlamsiz), ayni korpus ve F8-21 hiperparametreleri:
+
+- **C** = kontrol, `--symmetry` yok
+- **S** = tedavi, `--symmetry --symmetry-mode basis`
+
+**On-kayitli karar kurali** (`PHASES.md` §79'da sonuclardan once
+yazildi): (1) S'de `value` ER'si `policy` ER'sinin altinda olmali;
+(2) S'de `max |V(turn) + V(opp)|` C'nin altina inmeli ve argmax uyumu
+0,557'nin ustune cikmali; (3) S'de yaris ER'si 0,003'un altina inmeli;
+(4) S'nin `search1` ppg'si -0,2230'u anlamli gecmeli.
+
+**Yeni bilesenler.**
+
+- `ml/value_diag.py` -- bes secicili teshis (`policy`, `value`,
+  `oppvalue`, `symvalue`, `racefix`), gnubg referans onbellegi ve
+  antisimetri ozeti (`max |V(turn)+V(opp)|`, ortalama, argmax uyumu).
+  F8-26'nin `ml/runs/f826/sym_diag.py`'siydi; gitignore'lu oldugu icin
+  `ml/`'ye tasindi ve 30 test eklendi. Sampiyon uzerinde F8-26
+  sayilarini **birebir** uretir (0,005934 / 0,017209 / 0,038194 /
+  0,013229 / 0,007720) ve antisimetri taban cizgisini verir:
+  `max |V+V'| = 1,372`, argmax uyumu 0,557.
+- `ml/runs/f827/eval_arm.ps1` -- bir kolun tam degerlendirmesi
+  (teshis + yol ER + ppg).
+
+**Mimari ders (on-kayit).** Antisimetri bir *kisit* olarak egitime
+verilmezse ag onu ogrenmez; verilirse ag onu ogrenmek zorunda
+kalmaz -- mimariden gelir. F8-26'nin "iki kural" arizasi, kisitsiz
+egitimin en pahali sonucudur: ayni veri hem "aktif = hamleyi yapan"
+hem "aktif = sirada olan" kuralini destekleyebildigi icin ag ikisini
+de ogrenmis ve faz sinirinda celismis.
+
+Ayrinti: `PHASES.md` §79, `ASSUMPTIONS.md` F8-27.1.

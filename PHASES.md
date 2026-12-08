@@ -8708,3 +8708,54 @@ bes secici olculdu (`ml/runs/f826/sym_diag.py`, referans equity'ler
    n=54 uzerinde olculdu; yon net ama buyukluk belirsiz.
 
 Ayrinti: `ARCHITECTURE.md` §83, `ASSUMPTIONS.md` F8-26.1 - F8-26.4.
+
+
+## 79. F8-27 -- Antisimetrik egitim on-kaydi
+
+**Soru:** F8-26'da teshis edilen "faza gore iki celiskili bakis kurali"
+arizasini F7-116 `--symmetry` (Higgins antisimetrisi) duzeltir mi?
+
+**Kurulum.** Iki kol, ikisi de **sifirdan** (mimari farkli oldugu icin
+sicak baslangic anlamsiz), ayni korpus `ml/runs/f820/split/all.npz`,
+ayni hiperparametreler (F8-21 ile birebir: 40000 adim, lr 0,001,
+batch 64, value-weight 0,5, dist-weight 0,5, policy-temperature 0,1,
+val-fraction 0,1, patience 0, eval-every 500, weight-decay 0,0001,
+cosine, lr-final-ratio 0,1, seed 0, cuda, profile large):
+
+- **C** = kontrol, `--symmetry` yok
+- **S** = tedavi, `--symmetry --symmetry-mode basis`
+
+**On-kayitli karar kurali (sonuclar okunmadan once yazildi).**
+
+1. **Mimari kriteri (birincil).** S kolunda `value` yolunun ER'si
+   `policy` yolunun ER'sinin **altinda** olmali. F8-26.1'in basari
+   olcutu budur: degerlendirici aramayi sinirlamamali.
+2. **Antisimetri kriteri (mekanizma).** S kolunda
+   `max |V(turn) + V(opp)|` C kolunun degerinin **altina** inmeli ve
+   `argmax uyumu` 0,557'nin **ustune** cikmali. Inmezse `--symmetry`
+   ONNX'e dogru islenmemis demektir; sonuc yorumlanmaz, once hata
+   aranir.
+3. **Yaris kriteri.** S kolunda `value` yolunun yaris ER'si 0,003'un
+   altina inmeli (F8-26'da 0,0645 idi).
+4. **Guc kriteri (ikincil).** S kolunun `search1` ppg'si sampiyonun
+   -0,2230'ini **anlamli** bicimde gecmeli (eslesmis GA sifiri
+   dislamali). Bu kriter saglanmazsa mimari kazanabilir ama guc
+   kazanmayabilir; o zaman Kol B tekrar olculur.
+
+**Yorumlama.**
+
+- (1) ve (2) saglanir, (4) saglanmazsa: deger kafasi duzeldi ama arama
+  hala derinlik istiyor. Kol B yeniden acilir (1-ply artik olculebilir).
+- (1) saglanmazsa: sorun mimari degil **hedef**. F8-25.3'un daha guclu
+  ogretmen sonucuna donulur (gnubg 4-ply etiketleri; 3T degil, cunku
+  F8-23 Kol A 3T-cal'in transfer olmadigini gosterdi).
+- (2) saglanmazsa: once uygulama hatasi aranir, sonuc raporlanmaz.
+
+**Kapasite uyarisi.** `--symmetry` parametre sayisini ~%16 dusurur
+(`medium` 156423 -> 131619). S kolu daha az kapasiteye sahiptir; bu
+yuzden S'nin kazanmasi daha guclu kanit, kaybetmesi ise belirsizdir
+(kapasite mi simetri mi ayirt edilemez). Bu belirsizligi azaltmak icin
+C kolu da sifirdan egitilir; C vs S karsilastirmasi simetriyi izole eder,
+S vs sampiyon ise simetrinin mevcut en iyiyi gecip gecmedigini soyler.
+
+Ayrinti: `ARCHITECTURE.md` §84, `ASSUMPTIONS.md` F8-27.1.

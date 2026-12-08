@@ -10745,3 +10745,32 @@ bu mimariyi kurdu ve 300 adimlik duman testinde `corr = -1,0000`,
 ER farki 0,0000 ile kapidan gecirdi, ama **uretim kosusunda hic
 kullanilmadi** -- F8-21 `--symmetry` olmadan egitildi. F8-26'nin
 actigi kol budur.
+
+
+### F8-27.1 -- Antisimetri egitimin kisiti olmali, ogrenilecek bir sey degil
+
+**Iddia.** Bir deger kafasi, `V(Tx) = -V(x)` iliskisini veriden
+*ogrenmemeli*; mimariden *almali*.
+
+**Gerekce.** F8-26 bes secicili teshisle gosterdi ki ayni ag, ayni
+veriden iki celiskili bakis kurali ogrenmis: contact/bar'da
+"aktif = hamleyi yapan", yarista "aktif = sirada olan". Bu bir kod
+hatasi degil (bakis acisi islemesi dogrulandi), bir **tanimlanmamislik**
+sonucudur: egitim hedefi `V(x)`'i tek bakistan tanimladigi icin ag
+`V(Tx) = -V(x)` kisitini saglamak zorunda degildi ve saglamadi
+(`max |V(turn) + V(opp)| = 1,372`, argmax uyumu 0,557).
+
+**Sonuc.** Antisimetri mimari olarak zorlanirsa (F7-116 `--symmetry`:
+`V-`/`V+` ayrisimi, yanliliksiz katmanlar, `tanh` tek kol, tek equity
+kafasi) celiski yapisal olarak imkansiz hale gelir. Bu, F8-26.3'un
+"deger kafasi antisimetrik degil" bulgusunun dogrudan cozumudur.
+
+**Test.** F8-27: S kolu (`--symmetry`) `max |V+V'|` degerini C kolunun
+altina indirmeli ve argmax uyumunu 0,557'nin ustune cikarmali. Inmezse
+`--symmetry` ONNX'e dogru islenmemistir; sonuc yorumlanmaz.
+
+**Sinir.** Antisimetri *deger* kafasinin dogru olmasini garanti etmez;
+yalnizca bakis acisi tutarliligini garanti eder. Deger hedefleri zayifsa
+(gnubg 2-ply etiketleri) antisimetrik ag da zayif olur. Bu yuzden
+F8-27 basarisiz olursa siradaki kol mimari degil **hedef** olmalidir
+(F8-25.3: gnubg 4-ply etiketleri).
