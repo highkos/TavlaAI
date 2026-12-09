@@ -11111,3 +11111,86 @@ ve pilot yeniden kosuldu. `--workers > 1` surec duzeyinde paraleldir
 acar).
 
 Ayrinti: `PHASES.md` §85, `ARCHITECTURE.md` §90.
+
+## F8-32.1 -- Deger kafasi darbogazi, aday denetimi ve olcum gucu
+
+**Soru.** F8-31'in alfa taramasi yarista neden duz? Deger kafasi mi
+kotu, okuma mi?
+
+**Cevap.** Deger kafasi. Altı modelde de deger kafasi politika
+kafasindan her fazda kotu; yarista 19,6x (0,051920 vs 0,002647,
+kesisniyor guven araliklari). Kok neden **denetim asimetrisi**:
+politika kaybi ~22 aday/pozisyon gorurken deger kaybi yalnizca
+`probs[best]` -- 1 ornek/pozisyon, ~24 kat az.
+
+**Duzeltme 1: `--value-target cand`.** Deger kaybini her adayin
+gnubg equity'si uzerinde egitir. Ortalama deger ER'i %20 dusuruyor
+(0,013434 -> 0,010700) ve uc fazda da isaret ayni (bar -25%,
+contact -6,5%, yaris -29%). **n=1000'de esli testte anlamli**
+(-0,003104, GA [-0,006947, -0,000172]). Ama yarisi tek basina
+duzeltmiyor (yaris-150: policy 0,003607 vs value 0,045480) ve deger
+kafasi hala politika kafasindan anlamli kotu.
+
+**Duzeltme 2: siralama karisimi.** `argmax(w*z(logit) + (1-w)*z(value))`.
+Iki kafa ayni ileri gecisten geldigi icin bedava. n=1000'de en iyi
+toplam ER HV32 = 0,006121, ama blend kazanci **yalnizca HV32'de
+anlamli** (-0,000366, GA [-0,000774, -0,000026]); C32, D, E berabere.
+
+**Olumsuz sonuc: `cand` + `higgins-value` catisiyor.** Kol F'nin
+deger kafasi 0,032594 -- HV32'den +0,018253, D'den +0,019184,
+C32'den +0,016080 **anlamli kotu**. Antisimetri korunuyor
+(max abs(V+V') = 0,000001), yani bozulma simetride degil kalitede.
+Politika kafasi etkilenmiyor. Iki duzeltme de deger kafasinin ayni
+kapasitesini hedefliyor; ust uste binmiyor, catisiyor.
+
+**Kabul edilen varsayimlar.**
+
+1. **Esli karsilastirma, iki ayri GA'dan ustundur.** Ayni vakalar
+   kullanildigi icin fark cok daha keskin kestirilir. F8-32'nin tum
+   hukumleri buna dayanir.
+2. **`cand` yalnizca deger kaybini degistirmeliydi.** Politika
+   kafasinin degismemesi (+0,000196, berabere) bunu dogruluyor ve
+   olcum hattinin saglamligini kanitliyor.
+3. **`veq` kosulsuz gnubg equity'sidir.** Deger hedefi 3T olamaz;
+   3T bir dagilim, deger ise tek bir equity. `ceq` (politika KL'i)
+   `target_source`'u izlemeye devam eder.
+4. **Tek bir global `w = 0,9` kullanilir.** n=1000 taramasi uc fazda da
+   `w = 0,9`'u minimum buluyor (bar 0,004404, contact 0,007642, yaris
+   0,002900). n=350'de gorunen faz basina farklar gurultuydu; faz
+   basina ayar gereksiz.
+5. **Kalici gnubg sureci olcumu degistirmez.** `persistent=True`
+   yalnizca surec baslatmayi kaldirir; `eval` ciktisi ayni
+   ayristiricidan gecer. 26x hiz, n=1000 referansin onkosulu.
+6. **n=350 kararlar icin yetersizdir.** Guc analizi bunu onceden
+   soyledi ve olcum dogruladi: n=350'de "en iyi" gorunen E blend'i
+   (0,005791) n=1000'de C32 ile ayni cikti. Bundan sonra esik
+   **n >= 1000** ve **esli** test.
+7. **`cand` ve `higgins-value` birlikte kullanilmaz.** Ikisi de
+   deger kafasinin kapasitesini hedefler; birlesim anlamli kotu.
+   Bu bir **kapasite** aciklamasidir, simetri aciklamasi degil --
+   antisimetri olcumu birlesimde de kusursuz.
+
+**Sinirlar.**
+
+- Tum dogrulayici olcumler **1000 vaka** (korpus v3'un tamami)
+  uzerinde. `leakFilter.trainingHashes = 0` -- korpus gnubg
+  kendine-oyunundan (tohum 20261118) uretildi ve f820 egitim
+  verisiyle oyun duzeyinde ortusmuyor, ama hash tabanli sizinti
+  filtresi **uygulanmadi**.
+- Yaris orneklemi kucuk (n=150). Yaris hukumleri en zayif olanlar.
+- `HigginsNet`'in ONNX'te tek gecis yaptigi **dogrulanmadi**;
+  ihracat toplu `forward`'dan yapildi (50 dugum, 1 Concat) ama C#
+  cikarim yoluyla karsilastirilmadi.
+- Siralama karisimi **henuz C# tarafina tasinmadi**.
+  `PhaseAwareEvaluator` degerleri karistirir, siralari degil; karisim
+  `PolicyValueAdapter`'a veya yeni bir dekoratore aittir. Tasima
+  karari verildi (tek global `w = 0,9`), uygulama F8-33'e kaldi.
+- `cand` + `higgins-value` birlesimi (Kol F/G) bu belge yazilirken
+  henuz olculmemisti.
+
+**Sirada.** (1) Kol F/G birlesiminin n=1000 olcumu, (2) Kol B
+aramasinin yeniden olcumu -- daha iyi deger kafasi tam olarak
+aramanin ihtiyaci olan sey, (3) daha buyuk ppg ornegi, (4) yaris
+fazina ozel etiketleme (yaris hala en zayif faz).
+
+Ayrinti: `PHASES.md` §86, `ARCHITECTURE.md` §91.

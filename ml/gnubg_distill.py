@@ -954,7 +954,7 @@ def resolve_target_source(dataset, target_source: str) -> str:
     return "3t" if dataset.target_column("3t") is not None else "gnubg"
 
 
-VALUE_TARGETS = ("auto", "gnubg", "3t", "3t-cal")
+VALUE_TARGETS = ("auto", "gnubg", "3t", "3t-cal", "cand")
 
 
 def resolve_value_target(dataset, value_target: str) -> str:
@@ -963,6 +963,9 @@ def resolve_value_target(dataset, value_target: str) -> str:
     ``"gnubg"``   -> ``dataset.y`` (en iyi hamlenin 2-ply equity'si, eski davranis).
     ``"3t"``      -> en iyi hamlenin **ham** 3T kesik rollout degeri.
     ``"3t-cal"``  -> ayni 3T degeri, gnubg olcegine **afin kalibre** edilmis.
+    ``"cand"``    -> **her** adayin gnubg equity'si (F8-32). Pozisyon basina
+                     ~22 ornek; deger kafasi siralama gorevini dogrudan
+                     ogrenir. ``cand_equity`` sutunu gerekir.
     ``"auto"``    -> ``"gnubg"``.
 
     ``"auto"`` neden ``"3t"`` degil? F8-12 olcumu (``ml/artifacts/f812_*``)
@@ -974,7 +977,14 @@ def resolve_value_target(dataset, value_target: str) -> str:
     ve kalibre edilmis kol ayri bir bayrakla olculur.
     """
     if value_target not in VALUE_TARGETS:
-        raise ValueError("value_target 'auto', 'gnubg', '3t' veya '3t-cal' olmali")
+        raise ValueError(
+            "value_target 'auto', 'gnubg', '3t', '3t-cal' veya 'cand' olmali"
+        )
+    if value_target == "cand" and not dataset.has_cand_equity():
+        raise ValueError(
+            "value_target 'cand' icin veri kumesinde aday basina equity "
+            "(cand_equity) gerekli; ``label-policy`` ile yeniden etiketleyin"
+        )
     if value_target != "auto":
         return value_target
     return "gnubg"
@@ -1022,6 +1032,10 @@ def _value_targets(dataset, value_target: str) -> "np.ndarray":
     deger kafasini yanlis egitirdi).
     """
     base = np.asarray(dataset.y, dtype=np.float32)
+    if value_target == "cand":
+        # ``cand`` kipinde hedef aday basina gelir; pozisyon basina ``yt``
+        # kullanilmaz. Yine de sekil tutarli olsun diye ``base`` donulur.
+        return base
     if value_target not in ("3t", "3t-cal"):
         return base
     raw = dataset.target_column("3t")
@@ -1180,15 +1194,20 @@ def train_policy_head(
     # R-04: aday basina equity; etiketsiz aday ``nan`` (maskelenecek).
     # ``cand_equity`` 1-B'dir; maske ile ayni genislige yastiklanir.
     # F8-06: hedef sutunu ``target_source`` ile secilir (gnubg equity / 3T).
-    ceq = None
-    if policy_temperature > 0:
+    def _padded_candidates(column: str) -> "torch.Tensor":
+        """Aday basina hedefi ``[N, width]`` (``nan`` dolgulu) hale getirir."""
         padded = np.full((n, width), np.nan, dtype=np.float32)
-        raw_equity = np.asarray(dataset.target_column(target_source), dtype=np.float32)
+        raw_equity = np.asarray(dataset.target_column(column), dtype=np.float32)
         for i in range(n):
             start = int(dataset.offsets[i])
             stop = int(dataset.offsets[i + 1])
             padded[i, : stop - start] = raw_equity[start:stop]
-        ceq = torch.from_numpy(padded)
+        return torch.from_numpy(padded)
+
+    ceq = _padded_candidates(target_source) if policy_temperature > 0 else None
+    # F8-32: ``cand`` deger hedefi **her zaman** gnubg equity'sini kullanir;
+    # ``target_source`` (varsayilan 3T) politika icin secilir, deger icin degil.
+    veq = _padded_candidates("gnubg") if value_target == "cand" else None
     tr_idx_t = torch.from_numpy(np.asarray(train_idx, dtype=np.int64))
     va_idx_t = (
         torch.from_numpy(np.asarray(val_idx, dtype=np.int64)) if n_val else None
@@ -1353,7 +1372,20 @@ def train_policy_head(
         )
         pick = bb.view(-1, 1, 1).expand(-1, 1, probs.shape[-1])
         best_probs = probs.gather(1, pick).squeeze(1)
-        vloss = F.mse_loss(equity_of_probs(best_probs), yt[idx].to(device))
+        if value_target == "cand":
+            # F8-32: deger kafasi **tum** adaylar uzerinde egitilir. Eski
+            # davranis yalnizca en iyi hamlenin degerini ogreniyordu, yani
+            # pozisyon basina 1 ornek; politika kafasi ise ~22 aday goruyordu.
+            # Aday basina equity dogrudan siralama gorevini ogretir.
+            v_pred = equity_of_probs(probs)
+            v_tgt = veq[idx][:, :wb].to(device)
+            v_ok = mb & torch.isfinite(v_tgt)
+            if bool(v_ok.any()):
+                vloss = F.mse_loss(v_pred[v_ok], v_tgt[v_ok])
+            else:
+                vloss = torch.zeros((), device=device)
+        else:
+            vloss = F.mse_loss(equity_of_probs(best_probs), yt[idx].to(device))
         loss = ce + value_weight * vloss
         if dt is not None:
             ok = dvalid[idx].to(device)
@@ -2526,9 +2558,10 @@ def build_parser() -> argparse.ArgumentParser:
     tp.add_argument(
         "--value-target",
         default="auto",
-        choices=["auto", "gnubg", "3t", "3t-cal"],
+        choices=["auto", "gnubg", "3t", "3t-cal", "cand"],
         help=(
-            "deger kafasi hedefi (F8-12): 'auto' (varsayilan) = 'gnubg'; "
+            "deger kafasi hedefi (F8-12/F8-32): 'auto' (varsayilan) = 'gnubg'; "
+            "'cand' = aday basina equity (tum adaylar uzerinde MSE); "
             "'gnubg' = 2-ply hint equity'si (eski davranis); '3t' = en iyi "
             "hamlenin HAM 3T kesik rollout degeri (ply-parite sapmasi icerir); "
             "'3t-cal' = ayni 3T degeri gnubg olcegine afin kalibre edilmis"

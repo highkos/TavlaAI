@@ -502,6 +502,7 @@ def train_expert(
     value_weight: float = 0.5,
     dist_weight: float = 0.0,
     policy_temperature: float = 0.0,
+    value_target: str = "auto",
     val_fraction: float = 0.1,
     patience: int = 5,
     eval_every: int = 500,
@@ -550,6 +551,7 @@ def train_expert(
         value_weight=value_weight,
         dist_weight=dist_weight,
         policy_temperature=policy_temperature,
+        value_target=value_target,
         val_fraction=val_fraction,
         patience=patience,
         eval_every=eval_every,
@@ -758,6 +760,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_train.add_argument("--value-weight", type=float, default=0.5)
     p_train.add_argument("--dist-weight", type=float, default=0.0)
     p_train.add_argument("--policy-temperature", type=float, default=0.0)
+    p_train.add_argument(
+        "--value-target",
+        default="auto",
+        choices=["auto", "gnubg", "3t", "3t-cal", "cand"],
+        help=(
+            "deger kafasi hedefi (F8-12/F8-32): 'auto' = 'gnubg' (en iyi "
+            "hamlenin equity'si); 'cand' = aday basina equity (F8-32)"
+        ),
+    )
     p_train.add_argument("--val-fraction", type=float, default=0.1)
     p_train.add_argument("--patience", type=int, default=5)
     p_train.add_argument("--eval-every", type=int, default=500)
@@ -891,6 +902,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             value_weight=args.value_weight,
             dist_weight=args.dist_weight,
             policy_temperature=args.policy_temperature,
+            value_target=args.value_target,
             val_fraction=args.val_fraction,
             patience=args.patience,
             eval_every=args.eval_every,

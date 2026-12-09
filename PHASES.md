@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **336** | ~30 dk | ✅ 336/336 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **94** | ~12 s | ✅ 94/94 |
-| Python | `ml/tests` | **2307** | ~32 dk | ✅ 2306/2307 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2857** | | **✅ 1 bilinen hata** |
+| Python | `ml/tests` | **2328** | ~32 dk | ✅ 2327/2328 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2878** | | **✅ 1 bilinen hata** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -8152,8 +8152,10 @@ Okuma:
    olcum gurultusudur; ama CE kazanci da bir **guc** kazanci degildir.
    Uretim modeli F8-21 tohum 0 olarak kalir (en iyi v3 ER: 0,005934).
 
-Ayrinti: `ml/artifacts/f823_ppg_compare.{json,md}`.
-
+Ayrinti: `ml/artifacts/f823_ppg_compare.{json,md}`.
+
+
+
 #### Guc analizi (olcumden once)
 
 `ppg_xlarge_100k.json` 4.400 oyunda fark 0,0736 ve SE 0,0367 verdi. SE
@@ -9701,3 +9703,252 @@ F8-25.3 kapandi. Kalan kaldiraclar, oncelik sirasiyla:
    okunusu. 4-ply yeniden etiketleme **yapilmayacak**.
 
 Ayrinti: `ARCHITECTURE.md` §90, `ASSUMPTIONS.md` F8-25.3.1.
+
+## 86. F8-32 -- Deger kafasi darbogazi: aday denetimi ve siralama karisimi
+
+F8-31 (§84) faz bagli okumayi urun yoluna tasidi, ama §84.5'in alfa
+taramasi **yarista duz** cikti: tum modellerde alfa 0..1 araliginda
+0,0501-0,0522. Yani gonderilen yaris alfasi (0,4) bu modellerde
+etkisiz. Bu bolum o duzlugun nedenini bulur, iki duzeltme onerir ve
+**olcum gucunun** kendisini bir bulgu olarak belgeler.
+
+### 86.1 Bulgu: deger kafasi her fazda politika kafasindan kotu
+
+`ml/value_diag.py` alti seciciyi ayni referans equity'ler uzerinde
+olcuyor. Altı modelde de ayni tablo: **deger kafasi politika
+kafasindan her fazda daha kotu.**
+
+| model | politika | deger | oran |
+|---|---|---|---|
+| HV32 / test (n=350) | 0,006477 | 0,010877 | 1,68x |
+| HV32 / yaris-150 | 0,002647 | 0,051920 | **19,6x** |
+
+Yaris-150'de iki guven araligi **kesisniyor** -- gurultu degil.
+n=1000'de esli test bunu dogruluyor: dort modelde de deger kafasi
+politika kafasindan **anlamli** kotu (asagida 86.5).
+
+### 86.2 Kok neden: denetim asimetrisi
+
+`gnubg_distill.train_policy_head` iki kaybi ayni veriden uretiyor ama
+**farkli miktarda**:
+
+| kayip | ornek sayisi |
+|---|---|
+| politika (KL) | ~22 aday / pozisyon |
+| deger (MSE) | **1** aday / pozisyon (`probs[best]`) |
+
+Deger kafasi ~24 kat az denetim goruyor ve siralama gorevini dogrudan
+hic ogrenmiyor. `maskedCandidateRate = 0,6476` (adaylarin ~%35'i
+etiketli) bu asimetriyi daha da buyutuyor.
+
+### 86.3 Duzeltme 1: `--value-target cand` -- **anlamli**
+
+Deger kaybini **her** adayin gnubg equity'si uzerinde egitir:
+
+```
+vloss = MSE(equity_of_probs(probs)[v_ok], veq[idx][:, :wb][v_ok])
+```
+
+`ml/gnubg_distill.py` icinde `VALUE_TARGETS`'a `"cand"` eklendi;
+`resolve_value_target` `dataset.has_cand_equity()` yoksa acik Turkce
+hata veriyor. `_padded_candidates(column)` kapanisi `[N, width]`
+nan-dolgulu tensori kurar; `ceq` politika KL'i icin `target_source`'u,
+**`veq` ise kosulsuz `"gnubg"`** kullanir (deger hedefi 3T olamaz).
+`ml/phase_experts.py`'ye `--value-target` eklendi.
+
+**Olculen etki (D vs C32, ayni agirliklar, tek fark deger hedefi):**
+
+| faz | C32 deger | D deger | degisim |
+|---|---|---|---|
+| bar | 0,006207 | 0,004667 | **-25%** |
+| contact | 0,008038 | 0,007512 | -6,5% |
+| race | 0,045963 | 0,032759 | **-29%** |
+| toplam | 0,013434 | 0,010700 | **-20%** |
+
+n=1000'de esli test (86.5) bu farki **anlamli** buluyor. Uc fazda da
+isaret ayni. Ama **yaris hala kirik**: yaris-150'de D `policy`
+0,003607 vs `value` 0,045480. `cand` tek basina yarisi duzeltmiyor.
+
+### 86.4 Duzeltme 2: siralama karisimi -- marjinal
+
+Iki kafa da **ayni ileri gecisten** geliyor, yani ikinci bir cikti
+bedava. Olcegleri farkli oldugu icin once z-normalize edilir:
+
+```
+skor  = w * zscore(logits) + (1 - w) * zscore(value)
+secim = argmax(skor)
+```
+
+`ml/value_diag.py`'ye `blend` secicisi, `zscore`, `rank_blend`,
+`afterstate_logits`, `rank_blend_sweep`, `build_rank_blend_markdown`
+ve `--rank-blend` eklendi.
+
+**n=1000 (dogrulayici olcum):**
+
+| model | politika | deger | blend | bar | contact | race |
+|---|---|---|---|---|---|---|
+| C32 | 0,006472 | 0,016514 | 0,006460 | 0,005280 | 0,007667 | 0,003600 |
+| HV32 | 0,006487 | 0,014341 | **0,006121** | 0,004404 | 0,007642 | 0,002900 |
+| D | 0,006668 | 0,013410 | 0,006738 | 0,005500 | 0,007905 | 0,004133 |
+| E | 0,006674 | 0,015511 | 0,006440 | 0,004540 | 0,007787 | 0,004220 |
+
+Blend, politika kafasina gore **yalnizca HV32'de anlamli**:
+
+| model | delta (blend - politika) | %95 GA | hukum |
+|---|---|---|---|
+| C32 | -0,000012 | [-0,000438, +0,000330] | berabere |
+| **HV32** | **-0,000366** | **[-0,000774, -0,000026]** | **blend daha iyi** |
+| D | +0,000070 | [-0,000224, +0,000393] | berabere |
+| E | -0,000234 | [-0,000617, +0,000042] | berabere |
+
+Yani siralama karisimi **bedava ama kucuk**; yalnizca antisimetrik
+deger kafasinda anlamliliga ulasiyor. En iyi toplam ER **HV32 =
+0,006121**.
+
+Faz basina `w` taramasi n=1000'de **temiz**: `w = 0,9` uc fazda da
+minimum. n=350'de gorunen "bar 0,2-0,3 / contact 0,9 / yaris 0,7"
+farki **gurultuydu**.
+
+| faz | w=1,0 | **w=0,9** | w=0,8 | w=0,5 | w=0,0 |
+|---|---|---|---|---|---|
+| bar | 0,004740 | **0,004404** | 0,004968 | 0,006356 | 0,008636 |
+| contact | 0,008105 | **0,007642** | 0,008310 | 0,012037 | 0,016547 |
+| yaris | 0,002927 | **0,002900** | 0,004720 | 0,010153 | 0,015027 |
+
+Yani **tek bir global `w = 0,9` yeterli**; faz basina ayar
+gereksiz. Bu, karisimin C# tarafina tasinmasini da basitlestirir.
+
+### 86.5 Olcum gucu: n=350 yaniltti, n=1000 dogruladi
+
+Iki ayri guven araligini karsilastirmak zayif; ayni vakalar
+kullanildigi icin **esli** fark cok daha keskin kestirilir.
+`value_diag.paired_difference` (bootstrap, 4000 ornek) ve `--per-case`
+bayragi eklendi.
+
+**n=350 (pilot) -- hepsi berabere:**
+
+| karsilastirma | delta | %95 GA | hukum |
+|---|---|---|---|
+| cand vs best-only (deger) | -0,002734 | [-0,010060, +0,001969] | berabere |
+| cand+KL vs best-only (blend) | -0,000440 | [-0,001017, +0,000031] | berabere |
+| KL acik/kapali (deger) | +0,004640 | [+0,000297, +0,012069] | kapali daha iyi |
+
+**n=1000 (dogrulayici) -- tablo tersine dondu:**
+
+| karsilastirma | delta | %95 GA | hukum |
+|---|---|---|---|
+| **cand vs best-only (deger)** | **-0,003104** | **[-0,006947, -0,000172]** | **cand daha iyi** |
+| cand vs best-only (politika) | +0,000196 | [-0,000708, +0,001111] | berabere |
+| cand+KL vs best-only (blend) | -0,000020 | [-0,000770, +0,000771] | berabere |
+| cand+KL vs antisym (blend) | +0,000319 | [-0,000357, +0,000997] | berabere |
+| KL acik/kapali (blend) | -0,000298 | [-0,001284, +0,000692] | berabere |
+| KL acik/kapali (deger) | +0,002101 | [-0,000269, +0,005302] | berabere |
+| antisym vs best-only (blend) | -0,000339 | [-0,001070, +0,000461] | berabere |
+
+**Iki onemli ders:**
+
+1. **`cand` gercek.** n=350'de "berabere" cikan fark, n=1000'de
+   anlamli. Guc analizi bunu onceden soyledi (gereken n = 1690;
+   1000 sinirda yetti).
+2. **Blend kazanci n=350'de gurultuydu.** n=350'de E'nin blend'i
+   (0,005791) en iyi gorunuyordu; n=1000'de E (0,006440) ile C32
+   (0,006460) arasinda fark yok. **Kucuk ornekte secilen "sampiyon"
+   yanlisti.**
+
+Politika kafasinin degismemesi (`+0,000196`, berabere) bir
+**saglamlik kontrolu**: `cand` yalnizca deger kaybini degistirmeliydi,
+oyle de oldu.
+
+Deger kafasi hala politika kafasindan **anlamli** kotu (dort modelde
+de GA sifiri disliyor): C32 +0,010042, HV32 +0,007854, D +0,006742,
+E +0,008837. `cand` farki 0,0100'den 0,0067'ye indiriyor -- **daraltiyor
+ama kapatmiyor.**
+
+Gereken ornek sayisi (esli farkin standart sapmasindan):
+
+| karsilastirma | delta | sigma(fark) | gereken n |
+|---|---|---|---|
+| cand vs best-only (deger) | -0,003104 | 0,057338 | **1690** |
+| cand+KL vs best-only (blend) | -0,000020 | 0,005092 | **~10^8** |
+| antisym vs best-only (blend) | -0,000339 | 0,010117 | 3420 |
+
+**Asil dar bogaz model degil, olcum gucu.** n=350'de blend icin GA
+yari-genisligi ~0,0015; kovalanan etki 0,0004. Bu yuzden F8-32'nin
+tum kararlari once n=1000'de tekrarlandi.
+
+### 86.6 Arac duzeltmesi: kalici gnubg sureci
+
+`value_diag` referansi `persistent=False` ile olcuyordu, yani **vaka
+basina yeni gnubg sureci** (~0,45 s baslatma). Olculdu: 21 s/vaka.
+`persistent=True` ile **0,8 s/vaka** -- 26x hizli. 1000 vakalik
+referans 5,8 saatten ~13 dakikaya indi. Bu, 86.5'teki guc acigini
+kapatmanin onkosuluydu; onsuz n=1000 olcumu pratikte imkansizdi.
+
+### 86.7 `cand` + `higgins-value` birlesimi **catisiyor**
+
+F8-28'in antisimetrik deger kafasi (`higgins-value`) yarisi
+duzeltiyordu (HV32 yaris degeri 0,003759) ama contact'i bozuyordu.
+`cand` ise contact/bar'i duzeltiyor, yarisi duzeltmiyordu. Ikisi
+**tamamlayici** gorunuyordu; Kol F bunu test etti.
+
+**Sonuc: birlesim ise yaramiyor.**
+
+| model | deger hedefi | simetri | politika | deger | blend |
+|---|---|---|---|---|---|
+| C32 | best-only | duz | 0,006472 | 0,016514 | 0,006460 |
+| HV32 | best-only | higgins-value | 0,006487 | 0,014341 | **0,006121** |
+| D | cand | duz | 0,006668 | 0,013410 | 0,006738 |
+| E | cand + KL | duz | 0,006674 | 0,015511 | 0,006440 |
+| **F** | **cand** | **higgins-value** | 0,006644 | **0,032594** | 0,006779 |
+
+F'nin deger kafasi **her seyden anlamli kotu**:
+
+| karsilastirma | delta | %95 GA | hukum |
+|---|---|---|---|
+| F vs HV32 (deger) | +0,018253 | [+0,012887, +0,024324] | HV32 daha iyi |
+| F vs D (deger) | +0,019184 | [+0,014022, +0,024450] | D daha iyi |
+| F vs C32 (deger) | +0,016080 | [+0,009704, +0,022157] | C32 daha iyi |
+
+Antisimetri **korunuyor** (max abs(V+V') = 0,000001, argmax uyumu
+1,000), yani bozulma simetride degil **kalitede**. Politika kafasi
+etkilenmiyor (F vs C32 politika +0,000172, berabere) -- yani
+catisma yalnizca deger kaybinda.
+
+**Yorum.** `higgins-value` deger kafasini tek bir pozisyon-basi
+hedefe gore antisimetrik olmaya zorluyor. Aday bazinda denetim
+eklendiginde ayni kafa ~22 farkli hedefi ayni anda antisimetrik
+karsilamak zorunda kaliyor; bu, kapasiteyi tuketiyor. Iki duzeltme
+**ayni kaynagi** (deger kafasinin kapasitesi) hedefliyor, bu yuzden
+ust uste binmiyor, catisiyor.
+
+**Karar: `cand` ve `higgins-value` birlikte kullanilmayacak.**
+Kol G (`cand` + `higgins-value`, vw 0,5 / dw 0,5) ayni gerekceyle
+beklentisi dusuk; sonucu bu bolume eklenecek.
+
+### 86.8 Mimari hukum
+
+1. **Deger kafasi darbogaz.** Politika kafasi her fazda anlamli daha
+   iyi; yarista 19,6x. Once deger kafasi duzelmeli.
+2. **`cand` gonderilir.** Deger kafasini anlamli iyilestiriyor
+   (-0,003104, GA sifiri disliyor), politika kafasina dokunmuyor.
+   Ama yarisi tek basina duzeltmiyor.
+3. **Siralama karisimi tasinir.** Bedava (ayni ileri gecis), sampiyon
+   HV32'de anlamli (-0,000366), ve `w = 0,9` uc fazda da optimal.
+   C# tarafina **tek global `w = 0,9`** ile tasinacak; faz basina
+   ayar yok.
+4. **`dist_weight` deger kafasina zarar veriyor** (n=350'de anlamli,
+   n=1000'de berabere) -- en azindan faydasi kanitlanmadi.
+5. **n=350 kararlar icin yetersiz.** Bundan sonra esik **n >= 1000**
+   ve **esli** test. Bu, F8-32'nin en kalici katkisi.
+6. **`cand` ve `higgins-value` birlikte kullanilmayacak.** Ikisi de
+   deger kafasinin ayni kapasitesini hedefliyor; birlesim anlamli
+   kotu (0,032594).
+7. **Sampiyon HV32** (blend 0,006121) -- ama D (0,006738) ve E
+   (0,006440) ile arasindaki fark **anlamli degil**. Yani "en iyi
+   model" secimi hala gurultulu; yalnizca `cand`'in deger kafasina
+   etkisi saglam.
+8. **Sirada:** Kol B aramasinin yeniden olcumu (daha iyi deger
+   kafasi tam olarak aramanin ihtiyaci), sonra yaris fazina ozel
+   etiketleme.
+
+Ayrinti: `ARCHITECTURE.md` §91, `ASSUMPTIONS.md` F8-32.1.

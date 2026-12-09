@@ -130,7 +130,7 @@ def test_symmetry_summary_aggregates() -> None:
 
 
 def test_chooser_names_cover_all_value_choosers() -> None:
-    assert set(value_diag.CHOOSER_NAMES) == {"policy"} | set(
+    assert set(value_diag.CHOOSER_NAMES) == {"policy", "blend"} | set(
         value_diag.VALUE_CHOOSERS
     )
 
@@ -153,12 +153,17 @@ def _diagnose_fixture(monkeypatch, names=None):
         "afterstate_values",
         lambda scorer, case: ([1.0, 0.0], [2.0, 0.0]),
     )
+    monkeypatch.setattr(
+        value_diag, "afterstate_logits", lambda scorer, case: [0.0, 1.0]
+    )
     monkeypatch.setattr(er_paths, "choose_policy", lambda scorer, case: 0)
     cases = [_case("contact"), _case("race"), _case("bar")]
     equities = [[0.0, -0.5]] * 3
     best = [0, 0, 0]
     kwargs = {"names": names} if names is not None else {}
-    return value_diag.diagnose(FakeScorer([], []), cases, equities, best, **kwargs)
+    return value_diag.diagnose(
+        FakeScorer([], [], logits=[0.0, 1.0]), cases, equities, best, **kwargs
+    )
 
 
 def test_diagnose_reports_every_chooser(monkeypatch) -> None:
@@ -429,3 +434,175 @@ def test_build_parser_alpha_sweep_defaults_off() -> None:
         ["--model", "m.onnx", "--corpus", "c.json"]
     )
     assert args.alpha_sweep is False
+
+
+def test_zscore_centres_and_scales() -> None:
+    out = value_diag.zscore([1.0, 2.0, 3.0])
+    assert sum(out) == pytest.approx(0.0, abs=1e-9)
+    assert out[0] == pytest.approx(-1.224744871, abs=1e-6)
+    assert out[2] == pytest.approx(1.224744871, abs=1e-6)
+
+
+def test_zscore_constant_column_is_zero() -> None:
+    assert value_diag.zscore([0.7, 0.7, 0.7]) == [0.0, 0.0, 0.0]
+
+
+def test_zscore_empty_is_empty() -> None:
+    assert value_diag.zscore([]) == []
+
+
+def test_rank_blend_weight_one_is_policy_order() -> None:
+    logits = [0.0, 5.0, 1.0]
+    values = [9.0, 0.0, 1.0]
+    assert value_diag.argmax(value_diag.rank_blend(logits, values, 1.0)) == 1
+
+
+def test_rank_blend_weight_zero_is_value_order() -> None:
+    logits = [0.0, 5.0, 1.0]
+    values = [9.0, 0.0, 1.0]
+    assert value_diag.argmax(value_diag.rank_blend(logits, values, 0.0)) == 0
+
+
+def test_rank_blend_rejects_bad_weight() -> None:
+    with pytest.raises(ValueError):
+        value_diag.rank_blend([0.0, 1.0], [0.0, 1.0], 1.5)
+
+
+def test_rank_blend_rejects_length_mismatch() -> None:
+    with pytest.raises(ValueError):
+        value_diag.rank_blend([0.0, 1.0], [0.0], 0.5)
+
+
+def test_afterstate_logits_uses_turn_perspective(monkeypatch) -> None:
+    seen = {}
+
+    def fake_vectors(states, perspective):
+        seen["perspective"] = perspective
+        return [(perspective, i) for i in range(len(states))]
+
+    monkeypatch.setattr(er_paths, "_vectors_for", fake_vectors)
+    scorer = FakeScorer([], [], logits=[0.25, -0.5])
+    assert value_diag.afterstate_logits(scorer, _case(turn=-1)) == [0.25, -0.5]
+    assert seen["perspective"] == -1
+
+
+def test_rank_blend_sweep_reports_every_phase_and_weight(monkeypatch) -> None:
+    monkeypatch.setattr(
+        value_diag,
+        "afterstate_values",
+        lambda scorer, case: ([1.0, 0.0], [2.0, 0.0]),
+    )
+    monkeypatch.setattr(
+        value_diag, "afterstate_logits", lambda scorer, case: [0.0, 1.0]
+    )
+    cases = [_case("contact"), _case("race")]
+    equities = [[0.0, -0.5], [0.0, -0.5]]
+    sweep = value_diag.rank_blend_sweep(
+        FakeScorer([], []), cases, equities, [0, 0], weights=(1.0, 0.0)
+    )
+    assert set(sweep) == {"contact", "race"}
+    assert set(sweep["race"]) == {1.0, 0.0}
+    # w=1 -> politika logit'i (argmax 1), w=0 -> deger (argmax 0 = en iyi).
+    assert sweep["race"][1.0] == pytest.approx(0.5, abs=1e-6)
+    assert sweep["race"][0.0] == 0.0
+
+
+def test_rank_blend_sweep_rejects_length_mismatch() -> None:
+    with pytest.raises(ValueError):
+        value_diag.rank_blend_sweep(FakeScorer([], []), [_case("race")], [], [0])
+
+
+def test_build_rank_blend_markdown_has_header_and_rows() -> None:
+    text = value_diag.build_rank_blend_markdown(
+        {"race": {1.0: 0.5, 0.0: 0.25}}, weights=(1.0, 0.0)
+    )
+    assert "| faz | 1.0 | 0.0 |" in text
+    assert "| `race` | 0.500000 | 0.250000 |" in text
+
+
+def test_build_parser_rank_blend_defaults_off() -> None:
+    args = value_diag.build_parser().parse_args(
+        ["--model", "m.onnx", "--corpus", "c.json"]
+    )
+    assert args.rank_blend is False
+
+
+def test_diagnose_blend_path_uses_rank_blend(monkeypatch) -> None:
+    report = _diagnose_fixture(monkeypatch, names=["policy", "blend"])
+    paths = report["paths"]
+    assert paths["blend"]["mean"] == pytest.approx(0.5, abs=1e-6)
+    assert paths["blend"]["exactMatchRate"] == 0.0
+
+
+def test_paired_difference_identical_is_zero() -> None:
+    out = value_diag.paired_difference([0.1, 0.2, 0.3], [0.1, 0.2, 0.3], samples=200)
+    assert out["mean"] == 0.0
+    assert out["better"] == "tie"
+
+
+def test_paired_difference_detects_consistent_gain() -> None:
+    a = [0.0] * 40
+    b = [0.5] * 40
+    out = value_diag.paired_difference(a, b, samples=200)
+    assert out["mean"] == pytest.approx(-0.5, abs=1e-9)
+    assert out["better"] == "a"
+
+
+def test_paired_difference_detects_consistent_loss() -> None:
+    a = [0.5] * 40
+    b = [0.0] * 40
+    out = value_diag.paired_difference(a, b, samples=200)
+    assert out["better"] == "b"
+
+
+def test_paired_difference_noise_is_tie() -> None:
+    a = [0.0, 1.0] * 20
+    b = [1.0, 0.0] * 20
+    out = value_diag.paired_difference(a, b, samples=400)
+    assert out["better"] == "tie"
+
+
+def test_paired_difference_rejects_length_mismatch() -> None:
+    with pytest.raises(ValueError):
+        value_diag.paired_difference([0.0], [0.0, 1.0])
+
+
+def test_paired_difference_rejects_empty() -> None:
+    with pytest.raises(ValueError):
+        value_diag.paired_difference([], [])
+
+
+def test_diagnose_per_case_records_every_chooser(monkeypatch) -> None:
+    monkeypatch.setattr(
+        value_diag,
+        "afterstate_values",
+        lambda scorer, case: ([1.0, 0.0], [2.0, 0.0]),
+    )
+    monkeypatch.setattr(
+        value_diag, "afterstate_logits", lambda scorer, case: [0.0, 1.0]
+    )
+    monkeypatch.setattr(er_paths, "choose_policy", lambda scorer, case: 0)
+    cases = [_case("contact"), _case("race")]
+    report = value_diag.diagnose(
+        FakeScorer([], []),
+        cases,
+        [[0.0, -0.5], [0.0, -0.5]],
+        [0, 0],
+        names=["policy", "value"],
+        per_case=True,
+    )
+    assert set(report["perCase"]) == {"policy", "value"}
+    assert report["perCase"]["policy"] == [0.0, 0.0]
+    assert report["perCase"]["value"] == [0.0, 0.0]
+
+
+def test_diagnose_without_per_case_omits_key(monkeypatch) -> None:
+    report = _diagnose_fixture(monkeypatch, names=["policy"])
+    assert "perCase" not in report
+
+
+def test_build_parser_per_case_defaults_off() -> None:
+    args = value_diag.build_parser().parse_args(
+        ["--model", "m.onnx", "--corpus", "c.json"]
+    )
+    assert args.per_case is False

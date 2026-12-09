@@ -7,6 +7,7 @@ Ayni vakalarda bes secici karsilastirilir:
   oppvalue  -- deger kafasi argmax, perspective=opp   (dogal bakis)
   symvalue  -- (V(turn) - V(opp)) / 2 argmax          (cikarimda simetrik)
   racefix   -- yarista symvalue, diger fazlarda value
+  blend     -- w*z(logit) + (1-w)*z(value) argmax     (F8-32 siralama karisimi)
 
 F8-26 bulgusu: ag faza gore iki celiskili bakis kurali ogrenmisti --
 temasta "aktif = en son oynayan", yarista "aktif = oynayacak olan".
@@ -22,6 +23,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
+import random
 import sys
 from pathlib import Path
 from typing import Any, Callable, Sequence
@@ -37,7 +40,7 @@ DEFAULT_GNUBG = Path(r"F:\Program Files (x86)\gnubg\gnubg-cli.exe")
 DEFAULT_PLIES = 2
 DEFAULT_TIMEOUT = 300
 
-CHOOSER_NAMES = ("policy", "value", "oppvalue", "symvalue", "racefix")
+CHOOSER_NAMES = ("policy", "value", "oppvalue", "symvalue", "racefix", "blend")
 
 
 def argmax(values: Sequence[float]) -> int:
@@ -99,6 +102,11 @@ def choose_racefix(
 
 DEFAULT_ALPHAS: tuple[float, ...] = (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.0)
 
+# F8-32: siralama karisiminda ``w`` politika logit'ine verilen agirliktir.
+# w=1 -> saf politika, w=0 -> saf deger kafasi.
+DEFAULT_BLEND_WEIGHTS: tuple[float, ...] = DEFAULT_ALPHAS
+DEFAULT_BLEND_WEIGHT = 0.9
+
 VALUE_CHOOSERS: dict[str, Callable[[Sequence[float], Sequence[float], str], int]] = {
     "value": choose_value,
     "oppvalue": choose_oppvalue,
@@ -118,6 +126,50 @@ def afterstate_values(
     v_turn = scorer.values(er_paths._vectors_for(states, turn))
     v_opp = scorer.values(er_paths._vectors_for(states, -turn))
     return list(v_turn), list(v_opp)
+
+
+def afterstate_logits(
+    scorer: gnubg_er.OnnxScorer, case: dict[str, Any]
+) -> list[float]:
+    """Bir vakanin aday afterstate'leri icin politika logit'leri."""
+    turn = int(case["turn"])
+    states = [
+        (a["board"], a["whiteOff"], a["blackOff"]) for a in case["afterStates"]
+    ]
+    return list(scorer.logits(er_paths._vectors_for(states, turn)))
+
+
+def zscore(values: Sequence[float]) -> list[float]:
+    """Ortalamasi 0, standart sapmasi 1 olcek (sabit sutun -> hepsi 0)."""
+    n = len(values)
+    if n == 0:
+        return []
+    mean = sum(values) / float(n)
+    var = sum((v - mean) ** 2 for v in values) / float(n)
+    sd = math.sqrt(var)
+    if sd <= 1e-12:
+        return [0.0] * n
+    return [(v - mean) / sd for v in values]
+
+
+def rank_blend(
+    logits: Sequence[float], values: Sequence[float], weight: float
+) -> list[float]:
+    """Siralama duzeyinde karisim: ``w*z(logit) + (1-w)*z(value)``.
+
+    F8-32: iki kafa da **ayni** ileri gecisde hesaplandigi icin bu bedava
+    bir kazanc. Olcekleme parti icinde yapilir, yani mutlak kalibrasyon
+    onemsizdir -- yalnizca siralama kullanilir.
+    """
+    if len(logits) != len(values):
+        raise ValueError(
+            "logit/deger uzunluklari farkli: %d != %d" % (len(logits), len(values))
+        )
+    if not 0.0 <= weight <= 1.0:
+        raise ValueError("agirlik [0, 1] araliginda olmali: %r" % (weight,))
+    zl = zscore(logits)
+    zv = zscore(values)
+    return [weight * a + (1.0 - weight) * b for a, b in zip(zl, zv)]
 
 
 def antisymmetry_gap(v_turn: Sequence[float], v_opp: Sequence[float]) -> float:
@@ -182,6 +234,7 @@ def diagnose(
     best: Sequence[int],
     *,
     names: Sequence[str] = CHOOSER_NAMES,
+    per_case: bool = False,
 ) -> dict[str, Any]:
     """Bes seciciyi ayni referans equity'ler uzerinde olcer."""
     if len(cases) != len(equities) or len(cases) != len(best):
@@ -203,6 +256,12 @@ def diagnose(
         for name in names:
             if name == "policy":
                 chosen = er_paths.choose_policy(scorer, case)
+            elif name == "blend":
+                chosen = argmax(
+                    rank_blend(
+                        afterstate_logits(scorer, case), v_turn, DEFAULT_BLEND_WEIGHT
+                    )
+                )
             else:
                 chosen = VALUE_CHOOSERS[name](v_turn, v_opp, phase)
             losses[name].append(eq[bi] - eq[chosen])
@@ -219,7 +278,55 @@ def diagnose(
         payload = summary.to_dict()
         payload["exactMatchRate"] = round(matches[name] / float(len(cases)), 6)
         report["paths"][name] = payload
+    if per_case:
+        # F8-32: esli karsilastirma icin vaka bazinda kayiplar (ayni vakalar
+        # uzerinde iki seciciyi karsilastirmak iki ayri GA'dan cok daha keskin).
+        report["perCase"] = {
+            name: [round(v, 9) for v in losses[name]] for name in names
+        }
     return report
+
+
+def paired_difference(
+    losses_a: Sequence[float],
+    losses_b: Sequence[float],
+    *,
+    samples: int = 2000,
+    seed: int = 0,
+) -> dict[str, float]:
+    """Ayni vakalar uzerinde iki secicinin **esli** farki (F8-32).
+
+    Iki ayri guven araligini karsilastirmak zayiftir: ayni vakalar
+    kullanildigi icin fark cok daha keskin kestirilir. ``delta = a - b``;
+    negatif deger ``a``nin daha iyi oldugunu gosterir. Bootstrap GA'si
+    vaka bazinda yeniden ornekler.
+    """
+    if len(losses_a) != len(losses_b):
+        raise ValueError(
+            "kayip uzunluklari farkli: %d != %d" % (len(losses_a), len(losses_b))
+        )
+    n = len(losses_a)
+    if n == 0:
+        raise ValueError("bos kayip listesi")
+    diffs = [a - b for a, b in zip(losses_a, losses_b)]
+    mean = sum(diffs) / float(n)
+    rng = random.Random(seed)
+    means = []
+    for _ in range(samples):
+        total = 0.0
+        for _ in range(n):
+            total += diffs[rng.randrange(n)]
+        means.append(total / float(n))
+    means.sort()
+    lo = means[int(0.025 * samples)]
+    hi = means[min(samples - 1, int(0.975 * samples))]
+    return {
+        "mean": round(mean, 6),
+        "ciLow": round(lo, 6),
+        "ciHigh": round(hi, 6),
+        "better": "a" if hi < 0.0 else ("b" if lo > 0.0 else "tie"),
+        "caseCount": n,
+    }
 
 
 def alpha_sweep(
@@ -251,6 +358,57 @@ def alpha_sweep(
         }
         for phase, bucket in sorted(losses.items())
     }
+
+
+def rank_blend_sweep(
+    scorer: gnubg_er.OnnxScorer,
+    cases: Sequence[dict[str, Any]],
+    equities: Sequence[Sequence[float]],
+    best: Sequence[int],
+    weights: Sequence[float] = DEFAULT_BLEND_WEIGHTS,
+) -> dict[str, dict[float, float]]:
+    """F8-32: faz basina siralama karisimi taramasi: {faz: {w: ER}}.
+
+    ``w=1`` saf politika kafasi, ``w=0`` saf deger kafasi. ``alpha_sweep``
+    yalnizca deger kafasinin iki bakisini karistirir; bu tarama ise
+    **politika logit'ini** degerle karistirir, yani iki kafayi birlikte
+    kullanir. Iki kafa da ayni ileri gecisde hesaplandigi icin ek maliyet
+    yoktur.
+    """
+    if len(cases) != len(equities) or len(cases) != len(best):
+        raise ValueError("vaka/equity/best uzunluklari uyusmuyor")
+    losses: dict[str, dict[float, list[float]]] = {}
+    for case, eq, bi in zip(cases, equities, best):
+        phase = str(case.get("phase", "?"))
+        v_turn, _ = afterstate_values(scorer, case)
+        logits = afterstate_logits(scorer, case)
+        bucket = losses.setdefault(phase, {w: [] for w in weights})
+        for w in weights:
+            chosen = argmax(rank_blend(logits, v_turn, w))
+            bucket[w].append(eq[bi] - eq[chosen])
+    return {
+        phase: {w: round(sum(v) / len(v), 6) for w, v in sorted(bucket.items())}
+        for phase, bucket in sorted(losses.items())
+    }
+
+
+def build_rank_blend_markdown(
+    sweep: dict[str, dict[float, float]],
+    weights: Sequence[float] = DEFAULT_BLEND_WEIGHTS,
+) -> str:
+    """Siralama karisimi taramasini markdown tabloya cevirir."""
+    lines = [
+        "| faz | " + " | ".join("%.1f" % w for w in weights) + " |",
+        "|---|" + "---|" * len(weights),
+    ]
+    for phase in sorted(sweep):
+        row = sweep[phase]
+        lines.append(
+            "| `%s` | " % phase
+            + " | ".join("%.6f" % row.get(w, 0.0) for w in weights)
+            + " |"
+        )
+    return "\n".join(lines)
 
 
 def build_alpha_markdown(
@@ -410,6 +568,12 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--paths", default=",".join(CHOOSER_NAMES))
     ap.add_argument("--alpha-sweep", action="store_true",
                     help="faz basina alfa (V(turn)/-V(opp) karisimi) taramasi")
+    ap.add_argument("--rank-blend", action="store_true",
+                    help="F8-32: faz basina siralama karisimi "
+                         "(w*z(logit) + (1-w)*z(value)) taramasi")
+    ap.add_argument("--per-case", action="store_true",
+                    help="F8-32: JSON'a vaka bazinda kayiplari da yaz "
+                         "(esli karsilastirma icin)")
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--md", type=Path, default=None)
     return ap
@@ -428,15 +592,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("referans onbellekten: %s" % args.cache, file=sys.stderr)
         equities, best = cached
     else:
+        # F8-32: kalici gnubg sureci. Olculdu: surec baslatma cagri basina
+        # ~0,45 s; kalici surecte ayni is ~0,01 s. 1000 vakalik referans
+        # olcumunu ~6 saatten ~25 dakikaya indirir.
         session = gnubg_er.GnubgSession(
-            args.gnubg, plies=args.plies, timeout=args.timeout
+            args.gnubg, plies=args.plies, timeout=args.timeout, persistent=True
         )
         equities, best = measure_reference(session, usable, args.plies)
         if args.cache:
             save_reference(args.cache, usable, equities, best)
 
     scorer = gnubg_er.OnnxScorer(args.model)
-    report = diagnose(scorer, usable, equities, best, names=names)
+    report = diagnose(scorer, usable, equities, best, names=names,
+                      per_case=args.per_case)
     report["model"] = str(args.model)
     report["corpus"] = str(args.corpus)
     report["split"] = args.split
@@ -453,6 +621,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("## Alfa taramasi")
         print()
         print(build_alpha_markdown(sweep))
+    if args.rank_blend:
+        blend = rank_blend_sweep(scorer, usable, equities, best)
+        report["rankBlendSweep"] = blend
+        print()
+        print("## Siralama karisimi (F8-32)")
+        print()
+        print(build_rank_blend_markdown(blend))
     if args.out:
         json.dump(report, open(args.out, "w", encoding="utf-8"), indent=1)
     if args.md:
