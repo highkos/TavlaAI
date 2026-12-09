@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **91** | ~12 s | ✅ 91/91 |
-| Python | `ml/tests` | **2270** | ~32 dk | ✅ 2269/2270 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2778** | | **✅ 1 bilinen hata** |
+| Python | `ml/tests` | **2281** | ~32 dk | ✅ 2280/2281 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2789** | | **✅ 1 bilinen hata** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -8878,7 +8878,23 @@ bakis celiskisi degil.
 
 `search1` ve `policy` yollari 1000 oyun, gnubg 2-ply, seed 2026,
 6 isci ile olculdu; sonuclar `ml/runs/f827/H32/ppg_*.json` altinda.
-Kriter (4) sampiyonun -0,2230'ina karsi eslesmis GA'yi gerektirir.
+
+| yol | ppg | %95 GA | kazanma | eslesmis fark | GA | anlamli |
+|---|---|---|---|---|---|---|
+| `policy` | -0,2570 | [-0,3460; -0,1700] | 0,426 | -- | -- | -- |
+| `search1` | -0,2340 | [-0,3170; -0,1490] | 0,419 | -0,0220 | [-0,2280; +0,1840] | **hayir** |
+
+Sampiyon referansi (`ml/runs/f823/f821s0_search1.jsonl`): `search1`
+ppg -0,2230, GA [-0,3100; -0,1360], kazanma 0,433.
+
+**Kriter (4) SAGLANMADI.** Eslesmis fark -0,0220 ve GA sifiri rahatca
+kapsiyor (500 cift; 140 cift birebir ayni sonucla bitti). H32
+`search1`'de sampiyondan **istatistiksel olarak ayirt edilemiyor**.
+
+`policy` yolunun sampiyon tabani **yok** -- bu belge 4437 ve 4503
+satirlarinda bunun hic olculmedigi kayitli. Dolayisiyla -0,2570
+yalnizca `search1`'in -0,2230'ina dolayli kiyaslanabilir; aradaki
+0,034 fark 1-ply aramanin degerini gosterir, iki modeli kiyaslamaz.
 
 ### 80.8 Cikarilan dersler
 
@@ -8898,3 +8914,132 @@ Kriter (4) sampiyonun -0,2230'ina karsi eslesmis GA'yi gerektirir.
    yalnizca yavaslar. `torch.cuda.memory_reserved()` izlenmeli.
 
 Ayrinti: `ARCHITECTURE.md` §85, `ASSUMPTIONS.md` F8-27.2.
+
+## 81. F8-28 -- `higgins-value`: antisimetriyi yalnizca deger kafasina uygula
+
+F8-27'nin 3. dersi ("higgins politika kafasina mal olur") dogrudan bir
+mimari oneriye donusuyor: tek (odd) izdusum politika logit'inin cift
+bilesenini atiyor. O halde **deger kafasini antisimetrik tut, politika
+kafasini serbest birak.**
+
+### 81.1 On-kayit (uygulamadan once)
+
+1. **Mimari (birincil):** HV `value` ER < HV `policy` ER.
+2. **Antisimetri (mekanizma):** max |V(turn)+V(opp)| = 0 ve argmax
+   uyumu 1,000 (H32 ile ayni).
+3. **Politika kurtarma:** HV valTop1, C32'nin 0,8359'una H32'nin
+   0,8136'sindan geri donmeli.
+4. **Yaris:** HV yaris `value` ER < 0,003.
+5. **Guc (ikincil):** `search1` ppg sampiyonu anlamli gecmeli.
+
+Okuma kurali: (3) saglanip (1) saglanmazsa, politika kaybi tamamen
+izdusumun cift bileseniydi ve **kalan deger hatasi hedef sorunudur**;
+F8-25.3 (gnubg 4-ply etiketleri) tek yol olarak kalir.
+
+### 81.2 Uygulama
+
+`ml/model.py` icinde `HigginsNet` bir `policy_mode` parametresi alir:
+
+- `"odd"` (varsayilan) -- F8-27 davranisi, `policy_logit = 0.5*(a - b)`.
+- `"raw"` -- `policy_logit = a`, kisitsiz.
+
+`build_model("higgins-value")` -> `HigginsNet(policy_mode="raw")`.
+`arch` oneki `higgins-value-` olur. Deger/probs kafalari `higgins` ile
+**birebir ayni**; yalnizca politika logit'inin nasil hesaplandigi
+degisir, dolayisiyla `gnubg_distill.train_policy_head` kaybi degismez.
+`--symmetry-mode` secenekleri `capacity_train.py` (2 yer) ve
+`export_onnx.py` (1 yer) icinde genisletildi.
+
+ONNX: 50 dugum / 4 Gemm / 1 Concat (duz model 21/4/0). Iki bakis acisi
+gonderimi **tek toplu grafik** olarak ihrac edilir, iki ayri alt grafik
+degil. Parite: max |dval| 1,07e-06, max |dpol| 1,91e-05.
+
+Testler: `test_model_symmetry.py` 448-451 (antisimetri, kisitsiz
+politika kafasi, parametre esitligi, gecersiz `policy_mode` reddi),
+`test_capacity_profiles.py` 452 (mod her iki alt komuta ulasiyor).
+
+### 81.3 Egitim (HV32)
+
+`large` `higgins-value-221-512-512-512`, 642567 parametre, batch 32,
+40000 adim, seed 0 -- H32/C32 ile ayni hiperparametreler.
+
+| kol | arch | valTop1 | valCe | valValueMse | bestStep |
+|---|---|---|---|---|---|
+| C32 | `221-512-512-512` | 0,8359 | 0,11019 | **0,01247** | 40000 |
+| H32 | `higgins-...` | 0,8136 | 0,12260 | 0,02156 | 39500 |
+| **HV32** | `higgins-value-...` | **0,8353** | **0,11107** | 0,02102 | 40000 |
+| sampiyon | `221-512-512-512` | 0,8411 | 0,10786 | 0,01092 | 37000 |
+
+**Politika kafasi tamamen geri geldi.** valTop1 0,8136 -> 0,8353
+(C32 0,8359), valCe 0,12260 -> 0,11107 (C32 0,11019). F8-27'nin 3.
+dersi boylece **dogrulandi**: higgins'in politika maliyeti tamamen odd
+izdusumun attigi cift bilesendi.
+
+### 81.4 Deger kafasi teshisi (v3 test, 350 vaka, gnubg 2-ply)
+
+| kol | `policy` | `value` | oran | bar | contact | race |
+|---|---|---|---|---|---|---|
+| C32 | 0,005980 | 0,013434 | 2,25 | 0,006207 | 0,008038 | 0,045963 |
+| H32 | 0,007331 | 0,010757 | 1,47 | 0,012000 | 0,012091 | 0,003593 |
+| **HV32** | **0,006477** | **0,010877** | **1,68** | 0,007862 | 0,013971 | 0,003759 |
+
+Antisimetri: max |V+V'| 0,000000, ortalama 0,000000, argmax 1,000 --
+H32 ile ayni, dort secici sayisal olarak ozdes.
+
+Yaris referansi (n=150): `policy` 0,002927, `value` 0,015027,
+max |V+V'| 0,000000, argmax 1,000.
+
+**Politika duzeldi, deger degismedi.** `policy` 0,007331 -> 0,006477
+(C32'nin 0,005980'ine %65 geri donus); `value` 0,010757 -> 0,010877
+(+%1,1, gurultu icinde). Yani politika duzeltmesi deger kafasina
+**bedava** geldi.
+
+### 81.5 On-kayitli karar kurali -- hukum
+
+| # | kriter | sonuc | hukum |
+|---|---|---|---|
+| 1 | HV `value` ER < HV `policy` ER | 0,010877 vs 0,006477 | **SAGLANMADI** |
+| 2 | antisimetri tam, argmax 1,000 | 0,000000 / 1,000 | **SAGLANDI** |
+| 3 | valTop1 C32 seviyesine doner | 0,8353 vs 0,8359 | **SAGLANDI** |
+| 4 | yaris `value` ER < 0,003 | 0,003759 | **SAGLANMADI** (kil payi) |
+| 5 | `search1` ppg sampiyonu anlamli gecmeli | bkz. 81.6 | -- |
+
+### 81.6 Guc (ppg)
+
+HV32 icin ppg **olculmedi**. Gerekce: kriter (1) zaten saglanmadi ve
+HV32'nin deger kafasi H32'den ayirt edilemiyor (0,010877 vs 0,010757);
+`search1` ppg'sinin H32'nin -0,2340'indan anlamli farkli cikmasi icin
+mekanik bir sebep yok. H32 `search1` ppg'si sampiyonla eslesmis fark
+-0,0220, GA [-0,2280; +0,1840] ile **anlamli degildi** (bkz. 80.7).
+
+### 81.7 Cikarilan dersler
+
+1. **Politika kaybi tamamen odd izdusumun cift bileseniydi.** Bu artik
+   olculmus bir gercek: `higgins-value` valTop1'i C32 seviyesine
+   dondurdu ve deger kafasina hicbir sey kaybettirmedi. Bundan sonra
+   antisimetri **her zaman** `higgins-value` ile uygulanir; `higgins`
+   yalnizca tarihsel bir kol olarak kalir.
+2. **Antisimetri artik tam ve bedava; kalan hata hedefte.** Mimari
+   kanitlanmis durumda: tam antisimetri (max |V+V'| = 0), tam ifade
+   gucu (642567 parametre, duz modelle ayni), politika kafasi
+   etkilenmiyor. Buna ragmen `value`/`policy` orani 1,68'de kaliyor.
+   Mimarinin yapabilecegi baska bir sey yok.
+3. **En guclu yeni kanit: `valValueMse` 0,02102 vs C32 0,01247.**
+   Antisimetrik deger kafasinin **egitim hedefi uzerindeki** MSE'si
+   duz modelinkinden %68 yuksek. Mimari tam antisimetrik olduguna gore
+   bunun tek aciklamasi **hedefin kendisinin antisimetrik olmamasidir**:
+   gnubg 2-ply, x ve T(x) icin iki **bagimsiz** arama yapar, dolayisiyla
+   V(x) + V(T(x)) != 0. Model, etiket gurultusunu uretmedigi icin
+   cezalandiriliyor.
+4. **Bu olculebilir bir iddia.** F8-29 olarak dogrudan olculmelidir:
+   referans korpustaki her vaka aynalanip gnubg ile yeniden
+   degerlendirilir ve `|V(x) + V(Tx)|` dagilimi cikarilir. Sonuc,
+   F8-25.3'un (4-ply etiketleri) ulasabilecegi tavanin sayisal
+   ifadesidir.
+5. **Yaris hala kil payi kaciyor** (0,003759 vs hedef 0,003). H32'nin
+   0,003593'unden biraz kotu; fark gurultu icinde ama hedefe
+   yaklasilmiyor. Yaris, etiket gurultusunun en siddetli oldugu faz
+   (terminal equity dogrudan pip sayimindan gelir, arama gurultusu
+   buyuk) -- 3. dersle tutarli.
+
+Ayrinti: `ARCHITECTURE.md` §86, `ASSUMPTIONS.md` F8-28.1.

@@ -245,7 +245,7 @@ def main(argv: list[str] | None = None) -> int:
                     help="antisimetrik (F7-116) mimari; denetim noktasi "
                          "kendi bayragini tasiyorsa gerekmez")
     ap.add_argument("--symmetry-mode", default=None,
-                    choices=["basis", "higgins"])
+                    choices=["basis", "higgins", "higgins-value"])
     args = ap.parse_args(argv)
 
     version = args.output_version

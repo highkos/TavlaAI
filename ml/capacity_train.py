@@ -747,7 +747,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run.add_argument(
         "--symmetry-mode",
-        choices=["basis", "higgins"],
+        choices=["basis", "higgins", "higgins-value"],
         default="basis",
         help="antisimetrik kurulum: 'higgins' = duz govde + cikti izdusumu "
         "(duz modelle ayni ifade gucu, iki ileri gecis); 'basis' = V-/V+ izdusumlu "
@@ -924,7 +924,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     swp.add_argument(
         "--symmetry-mode",
-        choices=["basis", "higgins"],
+        choices=["basis", "higgins", "higgins-value"],
         default="basis",
         help="antisimetrik kurulum (varsayilan: basis)",
     )

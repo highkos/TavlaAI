@@ -191,3 +191,77 @@ def test_378_unknown_symmetry_mode_rejected():
     """Bilinmeyen ``symmetry_mode`` sessizce yok sayilmaz."""
     with pytest.raises(ValueError):
         model.build_model(output_version=2, symmetry=True, symmetry_mode="yok")
+
+
+def test_448_higgins_value_keeps_value_head_antisymmetric():
+    """``higgins-value`` deger/dagilim kafasinda tam antisimetriyi korur.
+
+    Politika kafasi kisitlanmaz; deger tarafi F8-27 ``higgins`` ile ayni
+    garantiyi vermelidir.
+    """
+    net = model.build_model(
+        output_version=2,
+        profile="small",
+        symmetry=True,
+        symmetry_mode="higgins-value",
+        seed=7,
+    )
+    net.eval()
+    assert net.arch.startswith("higgins-value-")
+    x = torch.randn(8, model.VECTOR_SIZE)
+    with torch.no_grad():
+        probs_a, _ = net(x)
+        probs_b, _ = net(_flip_batch(x))
+    assert float((probs_b - probs_a[:, PERM]).abs().max()) < 1e-6
+    assert float((probs_a.sum(-1) - 1.0).abs().max()) < 1e-5
+
+
+def test_449_higgins_value_policy_head_is_unconstrained():
+    """``higgins-value`` politika logit'i duz modelin kafasiyla **birebir** ayni.
+
+    Aday siralama bakistan bagimsizdir; tek izdusum (``higgins``) bu kafada
+    bilgi kaybettirir (F8-27: valTop1 0,8411 -> 0,8136). ``raw`` modda ayni
+    agirliklarla duz modelin ciktisi elde edilmelidir.
+    """
+    plain = model.build_model(output_version=2, profile="small", seed=11)
+    hig = model.build_model(
+        output_version=2,
+        profile="small",
+        symmetry=True,
+        symmetry_mode="higgins-value",
+        seed=11,
+    )
+    hig.load_state_dict(plain.state_dict(), strict=False)
+    plain.eval()
+    hig.eval()
+    x = torch.randn(6, model.VECTOR_SIZE)
+    with torch.no_grad():
+        _, logit_hig = hig(x)
+        expected = plain.policy_head(plain.backbone(x))
+    assert float((logit_hig - expected).abs().max()) < 1e-6
+    # Tek izdusum uygulanmadigi icin ``logit(Tx) + logit(x)`` sifir olmamali.
+    with torch.no_grad():
+        _, logit_flipped = hig(_flip_batch(x))
+    assert float((logit_flipped + logit_hig).abs().max()) > 1e-3
+
+
+def test_450_higgins_value_matches_plain_parameter_count():
+    """``higgins-value`` ifade gucu duz V2 ile aynidir: parametre sayisi esit."""
+    plain = model.build_model(output_version=2, profile="medium", seed=3)
+    hig = model.build_model(
+        output_version=2,
+        profile="medium",
+        symmetry=True,
+        symmetry_mode="higgins-value",
+        seed=3,
+    )
+    assert model.parameter_count(hig) == model.parameter_count(plain)
+    probs, logit = hig(torch.zeros(2, model.VECTOR_SIZE))
+    assert probs.shape == (2, model.PROB_COUNT)
+    assert logit.shape == (2, 1)
+
+
+def test_451_unknown_policy_mode_rejected():
+    """Bilinmeyen ``policy_mode`` sessizce yok sayilmaz."""
+    with pytest.raises(ValueError):
+        model.HigginsNet(model.VECTOR_SIZE, 16, 8, policy_mode="yok")

@@ -376,7 +376,7 @@ class HigginsNet(nn.Module):
     ``T = flip_perspective`` icin:
 
     * Tek (odd) ciktilar: ``g(x) = (f(x) - f(Tx)) / 2`` → ``g(Tx) = -g(x)``.
-      Deger ve politika logit'i bu yolla uretilir.
+      Deger ve (``policy_mode = "odd"`` icin) politika logit'i bu yolla uretilir.
     * Cift (even) cikti: ``L(x) = (l(x) + Pi l(Tx)) / 2`` → ``L(Tx) = Pi L(x)``,
       dolayisiyla ``probs(Tx) = Pi probs(x)``.
 
@@ -384,14 +384,32 @@ class HigginsNet(nn.Module):
     iki ileri gecistir (kullanici degerlendirmesi: ONNX icin ihmal edilebilir).
     Ifade gucu duz :class:`BackgammonNetV2` ile **ayni**; yalnizca cikti uzayinin
     istenmeyen (cift/tek) bileseni atilir.
+
+    ``policy_mode`` (F8-28):
+
+    ``"odd"``
+        Politika logit'i de tek izdusumden gecer (F8-27 ``higgins``).
+    ``"raw"``
+        Politika logit'i **kisitlanmaz** (``f(x)``). Aday siralama bakistan
+        bagimsizdir, dolayisiyla tek izdusum bu kafada bilgi kaybettirir;
+        F8-27'de valTop1 0,8411 → 0,8136 dususunun kaynagi buydu.
     """
 
     output_version = 2
 
     def __init__(
-        self, in_dim: int = VECTOR_SIZE, *hidden: int, rank_head: bool = False
+        self,
+        in_dim: int = VECTOR_SIZE,
+        *hidden: int,
+        rank_head: bool = False,
+        policy_mode: str = "odd",
     ) -> None:
         super().__init__()
+        if policy_mode not in ("odd", "raw"):
+            raise ValueError(
+                f"bilinmeyen policy_mode: {policy_mode!r} (gecerli: odd, raw)"
+            )
+        self.policy_mode = policy_mode
         if not hidden:
             hidden = CAPACITY_PROFILES[DEFAULT_PROFILE]
         self.backbone = Backbone(in_dim, *hidden)
@@ -414,7 +432,8 @@ class HigginsNet(nn.Module):
     @property
     def arch(self) -> str:
         b = self.backbone
-        return "higgins-" + "-".join(str(w) for w in (b.in_dim, *b.hidden))
+        prefix = "higgins" if self.policy_mode == "odd" else "higgins-value"
+        return prefix + "-" + "-".join(str(w) for w in (b.in_dim, *b.hidden))
 
     def _raw(self, x: torch.Tensor):
         h = self.backbone(x)
@@ -431,7 +450,10 @@ class HigginsNet(nn.Module):
         logits_a, logits_b = logits_both[:n], logits_both[n:]
         policy_a, policy_b = policy_both[:n], policy_both[n:]
         logits = 0.5 * (logits_a + logits_b.index_select(1, self.prob_perm))
-        policy_logit = 0.5 * (policy_a - policy_b)
+        if self.policy_mode == "odd":
+            policy_logit = 0.5 * (policy_a - policy_b)
+        else:
+            policy_logit = policy_a
         probs = torch.softmax(logits, dim=-1)
         if self.rank_head is not None:
             rank_a, rank_b = rank_both[:n], rank_both[n:]
@@ -471,6 +493,10 @@ def build_model(
         :class:`HigginsNet` — duz V2 govdesi, cikti antisimetrikleştirilir
         (``(f(x) - f(Tx))/2``). Iki ileri gecis; **duz modelle ayni ifade
         gucu** ve tam antisimetri.
+    ``"higgins-value"``
+        :class:`HigginsNet` — ayni antisimetri, ama politika kafasi
+        **kisitlanmaz** (``policy_mode = "raw"``). Deger kafasi tam antisimetrik
+        kalir; politika kafasi duz modelle birebir ayni ifade gucune doner.
     """
     if seed is not None:
         torch.manual_seed(seed)
@@ -488,9 +514,12 @@ def build_model(
                 f"bilinmeyen kapasite profili: {name!r} (gecerli: {sorted(CAPACITY_PROFILES)})"
             )
         if symmetry:
-            if symmetry_mode == "higgins":
+            if symmetry_mode in ("higgins", "higgins-value"):
                 model = HigginsNet(
-                    in_dim, *CAPACITY_PROFILES[name], rank_head=rank_head
+                    in_dim,
+                    *CAPACITY_PROFILES[name],
+                    rank_head=rank_head,
+                    policy_mode="odd" if symmetry_mode == "higgins" else "raw",
                 )
             elif symmetry_mode == "basis":
                 model = BackgammonNetV3(
@@ -501,7 +530,8 @@ def build_model(
                 )
             else:
                 raise ValueError(
-                    f"bilinmeyen symmetry_mode: {symmetry_mode!r} (gecerli: basis, higgins)"
+                    f"bilinmeyen symmetry_mode: {symmetry_mode!r} "
+                    "(gecerli: basis, higgins, higgins-value)"
                 )
         else:
             model = BackgammonNetV2(in_dim, *CAPACITY_PROFILES[name], rank_head=rank_head)

@@ -1098,3 +1098,42 @@ def test_382_run_returns_124_when_measurement_subprocess_times_out(monkeypatch):
     monkeypatch.setattr(capacity_train.subprocess, "run", boom)
     code = capacity_train._run(["x"], quiet=True, timeout=5.0)
     assert code == 124
+
+
+def test_452_run_forwards_higgins_value_mode(monkeypatch, tmp_path):
+    """``--symmetry-mode higgins-value`` egitime **ve** ihracata iletilir (F8-28)."""
+    seen: dict[str, object] = {}
+
+    def fake_train(data, **kw):
+        seen["train"] = kw
+        return object(), {"profile": kw["profile"], "params": 1}, {"model": {}}
+
+    def fake_export(
+        state, *, profile, out_path, model_version, symmetry=False, symmetry_mode="basis"
+    ):
+        seen["export"] = symmetry
+        seen["exportMode"] = symmetry_mode
+        return {"maxAbsDeltaValue": 0.0, "maxAbsDeltaPolicyLogit": 0.0}
+
+    monkeypatch.setattr(capacity_train, "train_profile", fake_train)
+    monkeypatch.setattr(capacity_train, "export_profile", fake_export)
+
+    code = capacity_train.main(
+        [
+            "run",
+            "--data",
+            "d.npz",
+            "--profile",
+            "medium",
+            "--out-dir",
+            str(tmp_path),
+            "--symmetry",
+            "--symmetry-mode",
+            "higgins-value",
+        ]
+    )
+    assert code == 0
+    assert seen["train"]["symmetry"] is True
+    assert seen["train"]["symmetry_mode"] == "higgins-value"
+    assert seen["export"] is True
+    assert seen["exportMode"] == "higgins-value"

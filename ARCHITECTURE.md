@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     2269/2270  (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır)
+ml/tests                     2280/2281  (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   120/120
 Backgammon.UI.Tests           91/91
 ```
 
-Toplam **2778**.
+Toplam **2789**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -5811,3 +5811,59 @@ gostermeye devam eder, bu yaniltir.
    deger kafasina kisit) bir sonraki mimari denemedir.
 
 Ayrinti: `PHASES.md` §80, `ASSUMPTIONS.md` F8-27.2.
+
+## 86. F8-28 -- `higgins-value`: kisit yalnizca deger kafasinda
+
+F8-27'nin 4. dersi (`higgins-value` denenmeye deger) uygulandi.
+
+### 86.1 Tasarim
+
+`HigginsNet` bir `policy_mode` parametresi alir:
+
+| mod | `policy_logit` | `arch` oneki |
+|---|---|---|
+| `"odd"` (varsayilan) | `0.5 * (a - b)` | `higgins-` |
+| `"raw"` | `a` | `higgins-value-` |
+
+`a` ve `b`, `cat([x, flip(x)])` uzerinden tek gecisde uretilen iki
+bakis acisi politika cikisidir. Deger/probs kafalari iki modda
+**birebir ayni**; yalnizca politika logit'inin nasil hesaplandigi
+degisir. Dolayisiyla `gnubg_distill.train_policy_head` kaybi ve
+`out[1]`'in anlami degismez -- yalnizca `out[1]`'in uretimi degisir.
+
+`build_model("higgins-value")` -> `HigginsNet(policy_mode="raw")`.
+`--symmetry-mode` secenekleri `capacity_train.py` (run + sweep) ve
+`export_onnx.py` icinde genisletildi.
+
+**ONNX.** 50 dugum / 4 Gemm / 1 Concat (duz model 21/4/0). Iki bakis
+acisi gonderimi **tek toplu grafik** olarak ihrac edilir; iki ayri alt
+grafik yoktur. Parite max |dval| 1,07e-06, max |dpol| 1,91e-05.
+
+### 86.2 Olcum (v3 test, 350 vaka, gnubg 2-ply)
+
+| kol | `policy` | `value` | oran | valTop1 | valValueMse |
+|---|---|---|---|---|---|
+| C32 | 0,005980 | 0,013434 | 2,25 | 0,8359 | **0,01247** |
+| H32 | 0,007331 | 0,010757 | 1,47 | 0,8136 | 0,02156 |
+| **HV32** | **0,006477** | **0,010877** | **1,68** | **0,8353** | 0,02102 |
+
+Antisimetri: max |V+V'| 0,000000, argmax 1,000 -- H32 ile ozdes.
+
+### 86.3 Mimari hukum (guncel)
+
+1. **Antisimetri her zaman `higgins-value` ile uygulanir.** `higgins`
+   politika kafasina valTop1 0,0223 kaybettiriyordu; `higgins-value`
+   bunu tamamen geri aliyor (0,8136 -> 0,8353) ve deger kafasina
+   hicbir sey kaybettirmiyor (0,010757 -> 0,010877, gurultu icinde).
+2. **`basis` modu kullanilmamali** (F8-27'den degismedi).
+3. **Mimari tarafi kapandi.** Tam antisimetri + tam ifade gucu +
+   politika kafasi etkilenmiyor. `value`/`policy` orani 1,68'de
+   kaliyor; mimarinin yapabilecegi baska bir sey yok.
+4. **Kalan hata hedefte.** `valValueMse` 0,02102 vs C32 0,01247:
+   antisimetrik kafa **egitim hedefi uzerinde** %68 daha kotu. Mimari
+   tam antisimetrik olduguna gore tek aciklama hedefin antisimetrik
+   olmamasidir -- gnubg 2-ply, x ve T(x) icin iki bagimsiz arama yapar.
+5. **Sirada:** F8-29 (etiket antisimetrisini dogrudan olc) ve F8-25.3
+   (gnubg 4-ply etiketleri).
+
+Ayrinti: `PHASES.md` §81, `ASSUMPTIONS.md` F8-28.1.

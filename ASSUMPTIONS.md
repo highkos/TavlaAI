@@ -10825,3 +10825,49 @@ izlenmeli; `nvidia-smi` %100 kullanici gostermeye devam eder.
 **Yan bulgu -- Higgins politika bedeli.** Tek (odd) izdusum politika
 logit'inin cift bilesenini atar; valTop1 0,8359 -> 0,8136. Deger icin
 dogru olan kosul politika icin bedavadir degildir.
+
+## F8-28.1 -- Antisimetri maliyetsiz uygulanabilir; kalan hata hedefte
+
+**Varsayim.** Deger kafasinin antisimetri kosulu, politika kafasina
+hicbir sey kaybettirmeden uygulanabilir; uygulandiktan sonra kalan
+deger hatasi mimariden degil **etiketten** gelir.
+
+**Kanit 1 -- politika maliyeti sifirlandi.** F8-27'de `higgins` modu
+valTop1'i 0,8359'dan 0,8136'ya dusuruyordu. `higgins-value` (yalnizca
+deger kafasina kisit) bunu 0,8353'e geri getirdi; valCe 0,12260 ->
+0,11107 (C32 0,11019). Yani kaybin tamami odd izdusumun attigi cift
+bilesendi. Deger kafasi ise degismedi: 0,010757 -> 0,010877 (+%1,1,
+GA'lar genisce ortusuyor).
+
+**Kanit 2 -- mimari artik sinirinda.** HV32 tam antisimetrik
+(max |V+V'| = 0,000000, dort secici ozdes, argmax 1,000), tam ifade
+gucunde (642567 parametre, duz modelle ayni) ve politika kafasi
+etkilenmiyor. Buna ragmen `value`/`policy` orani 1,68'de kaliyor
+(C32 2,25, H32 1,47). Mimarinin yapabilecegi baska bir sey yok.
+
+**Kanit 3 -- en guclu olan: hedef uzerindeki MSE.** `valValueMse`
+HV32 0,02102, C32 0,01247 -- antisimetrik kafa **egitim hedefi
+uzerinde** %68 daha kotu. Mimari tam antisimetrik olduguna gore bunun
+tek aciklamasi hedefin antisimetrik olmamasidir: gnubg 2-ply, x ve
+T(x) icin iki **bagimsiz** arama yapar, dolayisiyla
+V(x) + V(T(x)) != 0. Model, uretmedigi gurultuyu uretmedigi icin
+cezalandiriliyor.
+
+**Sonuc.** Antisimetri **gerekli, yeterli degil ve artik bedava**.
+F8-25.3 (gnubg 4-ply / rollout etiketleri) tek yol olarak kalir.
+F8-29 olarak etiket antisimetrisi dogrudan olculmelidir: referans
+korpustaki her vaka aynalanip gnubg ile yeniden degerlendirilir ve
+|V(x) + V(Tx)| dagilimi cikarilir. Bu, 4-ply etiketlerinin
+ulasabilecegi tavanin sayisal ifadesidir.
+
+**Yan bulgu -- yaris hala kil payi.** HV32 yaris `value` ER 0,003759
+(H32 0,003593, hedef 0,003). Yaris, terminal equity dogrudan pip
+sayimindan geldigi ve arama gurultusunun en buyuk oldugu faz oldugu
+icin etiket gurultusunden en cok etkilenen fazdir -- 3. kanitla
+tutarli.
+
+**Yan bulgu -- ppg olcumu atlandi.** HV32 icin ppg olculmedi: kriter
+(1) zaten saglanmadi ve deger kafasi H32'den ayirt edilemiyor, bu
+yuzden `search1` ppg'sinin H32'nin -0,2340'indan anlamli farkli
+cikmasi icin mekanik bir sebep yok. H32 `search1` ppg'si sampiyonla
+eslesmis fark -0,0220, GA [-0,2280; +0,1840] ile anlamli degildi.
