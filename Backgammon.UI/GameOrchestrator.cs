@@ -1136,6 +1136,14 @@ namespace Backgammon.UI
                 key += (_options.Bearoff != null ? _options.Bearoff.Version : 0) * 17;
                 key += (_options.Met != null ? _options.Met.Version : 0) * 7;
                 key += (_options.Distribution != null ? _options.Distribution.Version : 0) * 3;
+                if (_options.PhaseReadout != null)
+                {
+                    key += (int)(_options.PhaseReadout.BarAlpha * 1000f) * 13;
+                    key += (int)(_options.PhaseReadout.ContactAlpha * 1000f) * 11;
+                    key += (int)(_options.PhaseReadout.RaceAlpha * 1000f) * 5;
+                    key += _options.PhaseReadout.DisablePhaseReadout ? 1 : 0;
+                }
+
                 key += match.Hash;
             }
 
@@ -1145,6 +1153,13 @@ namespace Backgammon.UI
             }
 
             IPolicyValueEvaluator baseEvaluator = _options.Evaluator;
+
+            // F8-31: faz bagimli okuma en ice girer -- karisim ham kupssuz equity uzerinde yapilir.
+            if (_options.PhaseReadout != null)
+            {
+                baseEvaluator = new PhaseAwareEvaluator(baseEvaluator, _options.PhaseReadout);
+            }
+
             IPositionEvaluator money = baseEvaluator;
             IPolicyEvaluator moneyPolicy = baseEvaluator;
 

@@ -3283,12 +3283,12 @@ aynı şey değildir.
 
 ```
 ml/tests                     2306/2307  (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır)
-Backgammon.Tests             297/297
+Backgammon.Tests             336/336
 Backgammon.Inference.Tests   120/120
-Backgammon.UI.Tests           91/91
+Backgammon.UI.Tests           94/94
 ```
 
-Toplam **2815**.
+Toplam **2857**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -6044,3 +6044,117 @@ A ve C yarista 1,2x kazanc elde ediyor, C32/sampiyon 16,8x/21,4x.
    kafasi + faz bagli okuma ile. `oddEr` = 0,008866 referans.
 
 Ayrinti: `PHASES.md` §83, `ASSUMPTIONS.md` F8-30.1.
+
+## 89. F8-31 -- Faz siniflandirici ve faz bagli okuma (C#)
+
+F8-30'un urun boslugunu kapatir: `racefix` kurali artik C# cikarim
+yolunda da uygulanabilir.
+
+### 89.1 Yeni tipler
+
+| tip | dosya | rol |
+|---|---|---|
+| `BoardPhase` | `Backgammon.Core/Search/BoardPhase.cs` | 3'lu tahta fazi (`Contact=0`, `Race=1`, `Bar=2`) |
+| `BoardPhaseClassifier` | ayni dosya | `Classify(ReadOnlySpan<sbyte>)`, `IsRace(...)` |
+| `PhaseAwareOptions` | `Backgammon.Core/Search/PhaseAwareOptions.cs` | alfa profili + `Validate()` |
+| `PhaseAwareEvaluator` | `Backgammon.Core/Search/PhaseAwareEvaluator.cs` | dekorator |
+
+`BoardPhase`, `Backgammon.Core/Enums.cs` icindeki `GamePhase` ile
+**karistirilmamalidir**: `GamePhase` oyun akisidir
+(`DetermineFirstPlayer`/`PreRoll`/`CubeOffered`/`WaitForRoll`/
+`Moving`/`GameOver`), tahta fazi degildir.
+
+### 89.2 Siniflandirma kurali
+
+```
+bar     : board[0] > 0 || board[25] < 0
+race    : !BackgammonVectorizer.IsContact(board)
+contact : aksi halde
+```
+
+`IsContact` (`BackgammonVectorizer.cs` ~satir 200) =
+`ComputeActiveMaxJ(board, 1) > ComputeOpponentMinJ(board, 1)`.
+`ComputeActiveMaxJ` (~393) bar tasi varsa 25, `ComputeOpponentMinJ`
+(~420) rakip bar tasi varsa 0 dondurur. Bu, Python
+`gnubg_er.is_contact` taniminin **birebir** aynisidir.
+
+Python `er_harness.classify_phase` sirasi bar > bearoff > closed >
+race > contact'tir. C# portu `bearoff` ve `closed` durumlarini
+`IsContact` uzerinden contact/race'e **katlar**. Bu bilincli bir
+basitlestirmedir: `value_diag`'in raporladigi etiket kumesi zaten
+3'ludur. `phase_experts.phases_of_boards`'in 4. etiketi
+(`bearoff`) 1000 vaka uzerinde 80 uyusmazlik urettigi icin
+**reddedilmistir**.
+
+### 89.3 Yaris kapali kume degismezi
+
+Temas icermeyen bir tahtanin tum afterstate'leri de temastadir; yani
+yaris fazi kapali bir kumedir. Bu yuzden siniflandirma **pozisyon**
+uzerinde bir kez yapilir ve parti icin gecerlidir; afterstate basina
+yeniden siniflandirma gerekmez.
+
+### 89.4 Dekorator davranisi
+
+`PhaseAwareEvaluator` su arayuzleri uygular:
+`IPolicyValueEvaluator`, `ICombinedBatchEvaluator`,
+`IExactValueEvaluator`.
+
+`EvaluateBatch`:
+
+1. `IsPhaseReadoutActive` = `!DisablePhaseReadout && AnyBlend`.
+   Kapali ise **tek** ic cagri (F8-30 davranisi birebir).
+2. Aksi halde parti icindeki satirlar taranir (`AnyBlended`). Hicbir
+   satir karisim istemiyorsa (bar/contact, alfa = 1) yine **tek**
+   ic cagri.
+3. Karisim gerekiyorsa ic degerlendirici iki kez cagrilir:
+   `+perspective` ve `-perspective`. Satir basina
+   `alpha * V(turn) - (1 - alpha) * V(opp)`; `alpha >= 1` olan
+   satirlar ikinci gecisten **atlanir**.
+
+`EvaluateAndScoreBatch`: karisim gerekmiyorsa ic degerlendiricinin
+birlesik yolu; gerekiyorsa `EvaluateBatch` + `_inner.ScoreBatch`.
+
+`ScoreBatch`: **tam gecis**. Politika yalnizca siralama icindir;
+karisim equity'sini logit olcegine karistirmak grup softmax'ini
+bozar (bkz. `BearoffAwareEvaluator` ayni gerekce).
+
+`IsExactFor`: ic degerlendirici `IExactValueEvaluator` ise
+**iletilir**. Iletilmezse bearoff kesme noktasi sessizce devre disi
+kalir.
+
+`Version` = `inner.Version * 31 + 0x5048`.
+
+### 89.5 Zincirdeki yeri
+
+`GameOrchestrator.EnsureChain()`:
+
+```
+base -> PhaseAware -> BearoffAware -> (MatchAware)
+```
+
+**En icte** olmalidir: karisim ham, kupesiz equity uzerinde
+yapilmalidir; mac equity'si donusumu (Met) ondan sonra gelir.
+`_chainKey` faz ayarlarini (×13/×11/×5 + devre disi bayragi) icerir,
+yani herhangi bir alfa degisikligi `SearchWorkspace.Reset()`
+tetikler.
+
+`GameOrchestratorOptions.PhaseReadout` **null** ise dekorator
+zincire hic girmez.
+
+### 89.6 Maliyet
+
+bar/contact partileri **sifir ek maliyet** oder (tek ic cagri).
+Yaris partileri ic degerlendiriciyi iki kez cagirir; yaris
+pozisyonunda her parti yaris oldugu icin arama maliyeti kabaca
+**iki katina** cikar. Bu henuz olculmedi; onemli olursa
+`-perspective` gecisi onbelleklenebilir veya karisim yalnizca kokte
+uygulanabilir.
+
+### 89.7 Testler
+
+`Backgammon.Tests/Search/PhaseAwareTests.cs` (39 vaka) ve
+`Backgammon.UI.Tests/PhaseReadoutWiringTests.cs` (3 vaka).
+Altin testler `ml/artifacts/reference_corpus_v3.json`'dan alinan
+8 tahtayi Python'un kanonik etiketiyle sabitler.
+
+Ayrinti: `PHASES.md` §84, `ASSUMPTIONS.md` F8-31.1.

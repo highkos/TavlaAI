@@ -18,6 +18,17 @@ namespace Backgammon.UI
         /// <summary>Bearoff veritabani; <c>null</c> ise bearoff dekoratoru eklenmez.</summary>
         public BearoffDatabase Bearoff;
 
+        /// <summary>
+        /// F8-31: faz bagimli okuma ayarlari. <c>null</c> ise <see cref="PhaseAwareEvaluator"/>
+        /// zincire <b>girmez</b> ve F8-30 oncesi davranis aynen korunur.
+        /// </summary>
+        /// <remarks>
+        /// Verildiginde dekorator <b>en ice</b> (temel agin hemen ustune) girer: karisim ham kupssuz
+        /// equity uzerinde yapilmalidir, mac equity'sine cevrildikten sonra degil. Bearoff dekoratoru
+        /// bunun uzerine gelir ve cozulebilir kayitlari <b>tam</b> degerle degistirir.
+        /// </remarks>
+        public PhaseAwareOptions PhaseReadout;
+
         /// <summary>Mac equity tablosu; <c>null</c> ise varsayilan (gomulu) tablo kullanilir.</summary>
         public MatchEquityTable Met;
 

@@ -29,8 +29,8 @@ COUNT_DOCS = [
 EXPECTED_COUNTS = {
     "pytest": 2307,
     "inference": 120,
-    "core": 297,
-    "ui": 91,
+    "core": 336,
+    "ui": 94,
 }
 
 #: Bilinen, onceden var olan basarisizliklar (paket basina). `ml/runs/` altindaki

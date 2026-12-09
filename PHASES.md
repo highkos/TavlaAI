@@ -752,11 +752,11 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 
 | Paket | Proje | Test | Süre | Durum |
 |---|---|---|---|---|
-| C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
+| C# motor | `Backgammon.Tests` (Release) | **336** | ~30 dk | ✅ 336/336 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
-| C# UI | `Backgammon.UI.Tests` (Release) | **91** | ~12 s | ✅ 91/91 |
+| C# UI | `Backgammon.UI.Tests` (Release) | **94** | ~12 s | ✅ 94/94 |
 | Python | `ml/tests` | **2307** | ~32 dk | ✅ 2306/2307 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2815** | | **✅ 1 bilinen hata** |
+| **Toplam** | | **2857** | | **✅ 1 bilinen hata** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -9430,3 +9430,116 @@ tutarliligi kullanir.
    kalemidir.
 
 Ayrinti: `ARCHITECTURE.md` §88, `ASSUMPTIONS.md` F8-30.1.
+
+## 84. F8-31 -- Urun yolunda faz bagli okuma
+
+F8-30 (§83.7.6) urun tarafinda somut bir bosluk birakti: `racefix`
+kurali yalnizca Python tarafinda (`ml/value_diag.py`) vardi. C#
+cikarim yolu (`Backgammon.Inference`) faz siniflandiricisi
+icermiyor ve `value` ciktisini dogrudan kullaniyordu. F8-31 bu
+boslugu kapatir.
+
+### 84.1 Faz siniflandirici: kanonik 3'lu tanim
+
+Iki Python uygulamasi farkli etiket kumeleri uretiyordu:
+
+| kaynak | etiketler |
+|---|---|
+| `phase_experts.phases_of_boards` | contact / race / closed / bearoff / bar |
+| `er_harness.classify_phase` | contact / race / bar |
+
+1000 v3 korpus vakasinin tamaminda karsilastirildi: **80 uyusmazlik**,
+hepsi `bearoff` ile `contact`/`race` arasinda. Vektorlestirilmis
+surum, kanonik siniflandiricinin contact/race'e katladigi dorduncu
+bir `bearoff` etiketi uretiyor.
+
+**Karar: C# siniflandiricisi `er_harness.classify_phase` semantigini
+izler** (3'lu: bar > race > contact). `bearoff` ve `closed`
+durumlari `IsContact` uzerinden contact/race'e katlanir. Bu bilincli
+ve belgelenmis bir basitlestirmedir; `value_diag`'in olctugu
+etiketlerle birebir ayni kume.
+
+`Backgammon.Core/BackgammonVectorizer.IsContact` zaten Python'un
+`gnubg_er.is_contact` taniminin aynisini uyguluyordu
+(`ComputeActiveMaxJ(board, 1) > ComputeOpponentMinJ(board, 1)`), yani
+yeni temas mantigi gerekmedi.
+
+### 84.2 Yaris kapali kume degismezi
+
+Siniflandirici **pozisyon** uzerinde calisir, afterstate uzerinde
+degil. Bu, ancak su degismezie dogru olur:
+
+> Temas icermeyen bir tahtanin tum afterstate'leri de temastadir.
+
+Yani yaris fazindaki bir pozisyonun her yasal hamlesi yine yaristir.
+Bu yuzden "pozisyon basina faz" ile "afterstate basina faz" ayni
+sonucu verir ve dekorator tek bir siniflandirma ile tum parti icin
+karar verebilir. `BoardPhase.cs` bu degismezi belgeler.
+
+### 84.3 Dekorator: `PhaseAwareEvaluator`
+
+`BearoffAwareEvaluator` sablonunu izler:
+
+- **Zincirin en icinde** yer alir (base -> **PhaseAware** -> Bearoff
+  -> MatchAware). Gerekce: karisim **ham, kupesiz equity** uzerinde
+  yapilmalidir; mac equity'si donusumunden once.
+- `ScoreBatch` **tam gecis** (politika yalnizca siralama icindir;
+  bearoff equity'sini logit olcegine karistirmak grup softmax'ini
+  bozar -- ayni gerekce).
+- `IsExactFor` ic degerlendiriciye **iletilir**; aksi halde bearoff
+  kesme noktasi sessizce devre disi kalir.
+- **Sifir maliyet:** `AnyBlended()` on taramasi sayesinde bar/contact
+  partileri tek ic cagri yapar. Yalnizca yaris satiri iceren partiler
+  ikinci (`-perspective`) gecisi oder.
+- `_opposite` tamponu yeniden kullanilir (cagri basina ayirma yok).
+- `Version` = `inner.Version * 31 + 0x5048`.
+
+### 84.4 Alfa profilleri
+
+| profil | bar | contact | race |
+|---|---|---|---|
+| `Default` | 1,0 | 1,0 | 0,5 |
+| `MeasuredProfile` | 1,0 | 0,9 | 0,4 |
+
+`Default` F8-30'un olculen profilinin muhafazakar yuvarlamasidir
+(bar a=1,0, contact a~0,9-1,0, race a~0,3-0,5). `MeasuredProfile`
+olcumun tam ortasini alir. `alpha=1` saf `V(turn)`, `alpha=0,5`
+simetrik okuma.
+
+`GameOrchestratorOptions.PhaseReadout` **varsayilan olarak null**,
+yani dekorator zincirde yok ve F8-30 davranisi korunur. Acmak icin
+acikca bir profil atanmalidir.
+
+### 84.5 Capraz dil altin testleri
+
+`reference_corpus_v3.json`'dan 8 tahta alindi (3 contact, 2 bar,
+3 race) ve Python'un kanonik etiketiyle `[TestCase]` olarak
+sabitlendi. Boylece C# siniflandiricisi Python tanimindan sessizce
+kayamaz.
+
+### 84.6 Test sayilari
+
+| paket | once | sonra |
+|---|---|---|
+| `Backgammon.Tests` | 297 | **336** |
+| `Backgammon.UI.Tests` | 91 | **94** |
+| toplam | 2815 | **2857** |
+
+`PhaseAwareTests` 39 vaka: 7 siniflandirici, 8 altin tahta,
+7 secenek (4 `[Test]` + 3 `[TestCase]`), 17 dekorator.
+`PhaseReadoutWiringTests` 3 vaka: yaris pozisyonunda equity
+**degisir**, temas pozisyonunda **degismez**, devre disi profil
+yoklukla **ayni**.
+
+### 84.7 Mimari hukum
+
+1. **Faz tanimi tekildir:** `er_harness.classify_phase` (3'lu).
+   `phases_of_boards`'in 4. etiketi kullanilmaz.
+2. **Karistirma ham equity uzerinde ve en icte** yapilir.
+3. **bar/contact maliyetsizdir**; yalnizca yaris iki gecis oder.
+4. **Varsayilan kapali** (`PhaseReadout = null`). Acmak bilincli
+   bir urun kararidir.
+5. **Sirada:** F8-25.3 (gnubg 4-ply etiketleri). `oddEr` = 0,008866
+   referans; kapi `value_diag` ER'i.
+
+Ayrinti: `ARCHITECTURE.md` §89, `ASSUMPTIONS.md` F8-31.1.

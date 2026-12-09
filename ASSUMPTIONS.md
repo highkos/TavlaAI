@@ -11002,3 +11002,55 @@ kullaniyor. Faz siniflandirici + faz bagli okuma, urun icin gerekli
 bir is kalemidir.
 
 Ayrinti: `PHASES.md` §83, `ARCHITECTURE.md` §88.
+
+## F8-31.1 -- Faz siniflandirmasi tek bir kanonik tanima baglanir
+
+**Karar.** C# urun yolu, tahta fazini `er_harness.classify_phase`
+semantigiyle 3'lu olarak siniflandirir: bar > race > contact.
+`bearoff` ve `closed` durumlari `IsContact` uzerinden contact/race'e
+katlanir.
+
+**Gerekce.** Iki Python uygulamasi farkli etiket kumeleri uretiyordu.
+1000 v3 korpus vakasinin tamaminda `phase_experts.phases_of_boards`
+ile `er_harness.classify_phase` karsilastirildi: **80 uyusmazlik**,
+hepsi `bearoff` ile `contact`/`race` arasinda. `value_diag` -- yani
+F8-30'un kapisini olcen arac -- `classify_phase` etiketlerini
+kullaniyor. Urun, olcumle ayni tanimi kullanmalidir; aksi halde
+olculen kazanc urunde tekrar etmez.
+
+**Sonuc.** `BoardPhaseClassifier` yeni temas mantigi icermez;
+`BackgammonVectorizer.IsContact` zaten Python `gnubg_er.is_contact`
+taniminin birebir aynisidir. Yeni kod yalnizca bar kontrolu ve
+etiket eslemesidir.
+
+**Yan sonuc 1 -- yaris kapali kume.** Temas icermeyen bir tahtanin
+tum afterstate'leri de temastadir. Bu yuzden siniflandirma pozisyon
+uzerinde bir kez yapilir; afterstate basina yeniden siniflandirma
+gerekmez. Bu degismezi `BoardPhase.cs` icinde belgelenmistir ve
+dekoratorun tek siniflandirma ile tum parti icin karar vermesinin
+dayanagidir.
+
+**Yan sonuc 2 -- karisim en icte.** `PhaseAwareEvaluator` zincirin
+en icinde, `BearoffAwareEvaluator` ve `MatchAware`'den **once**
+yer alir. Karisim ham, kupesiz equity uzerinde yapilmalidir; mac
+equity'si donusumu (Met) girdi olcegini degistirdigi icin
+karisimdan sonra gelmelidir.
+
+**Yan sonuc 3 -- bar/contact maliyetsiz.** `AnyBlended()` on
+taramasi sayesinde yalnizca yaris satiri iceren partiler ikinci
+(`-perspective`) gecisi oder. bar/contact partileri tek ic cagri
+yapar, yani F8-30 davranisi birebir korunur.
+
+**Yan sonuc 4 -- varsayilan kapali.** `GameOrchestratorOptions.
+PhaseReadout` varsayilan olarak `null`'dir; dekorator zincire
+girmez. Acmak bilincli bir urun kararidir ve `Default`
+(1,0 / 1,0 / 0,5) veya `MeasuredProfile` (1,0 / 0,9 / 0,4) profili
+atamayi gerektirir. F8-30'un olctugu profil bar a=1,0,
+contact a~0,9-1,0, race a~0,3-0,5'tir.
+
+**Acik risk.** Yaris pozisyonunda her parti yaris oldugu icin arama
+maliyeti kabaca iki katina cikar. Bu henuz olculmedi. Onemli
+olursa `-perspective` gecisi onbelleklenebilir veya karisim yalnizca
+kokte uygulanabilir.
+
+Ayrinti: `PHASES.md` §84, `ARCHITECTURE.md` §89.
