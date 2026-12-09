@@ -69,6 +69,11 @@ DEFAULT_LR = 1e-3
 DEFAULT_BATCH = 256
 #: Politika egitiminde deger teriminin agirligi (politika ana hedeftir).
 DEFAULT_VALUE_WEIGHT = 0.5
+#: F8-34: deger kafasinin **listwise** siralama terimi icin softmax sicakligi.
+#: ``cand_equity`` ~[-3, 3] araliginda; 0,05 sicaklik ~0,1'lik equity farkini
+#: belirgin hale getirir (politika kafasinin ``policy_temperature`` ile ayni
+#: mantik). Yalnizca ``value_listwise_weight > 0`` iken kullanilir.
+DEFAULT_VALUE_LISTWISE_TEMPERATURE = 0.05
 #: Incelemenin karar esigi: ER bu degerin altina inerse **ogretmen etkilidir**.
 TARGET_ER = 0.03
 #: "Isaretli iyilesme" icin gereken en kucuk goreli kazanc. Faz 7-R'den sonra
@@ -1076,6 +1081,8 @@ def train_policy_head(
     policy_temperature: float = 0.0,
     target_source: str = "auto",
     value_target: str = "auto",
+    value_listwise_weight: float = 0.0,
+    value_listwise_temperature: float = DEFAULT_VALUE_LISTWISE_TEMPERATURE,
     progress: Callable[[int, int, float], None] | None = None,
     checkpoint: Path | None = None,
     checkpoint_every: int = 0,
@@ -1387,6 +1394,30 @@ def train_policy_head(
         else:
             vloss = F.mse_loss(equity_of_probs(best_probs), yt[idx].to(device))
         loss = ce + value_weight * vloss
+        if value_listwise_weight > 0 and value_target == "cand":
+            # F8-34: MSE **olcege duyarli**; hamle secimi ise kucuk equity
+            # farklarinda belirlenir. F8-33, deger kafasinin fazla hatasinin
+            # bir avuc feci hatadan geldigini gosterdi (26 vaka >0,1, 4 vaka
+            # >0,5; politika kafasinda 11 ve 0). Politika kafasi listwise CE
+            # kullandigi icin 2x daha iyi. Bu terim ayni avantaji deger
+            # kafasina verir: adaylar arasinda softmax, yani olcek degismez.
+            v_lab = v_ok
+            v_tgt_l = torch.where(
+                v_lab,
+                v_tgt / value_listwise_temperature,
+                torch.full_like(v_tgt, -1e9),
+            )
+            v_pred_l = torch.where(
+                v_lab,
+                v_pred / value_listwise_temperature,
+                torch.full_like(v_pred, -1e9),
+            )
+            log_tgt = F.log_softmax(v_tgt_l, dim=1)
+            log_pred = F.log_softmax(v_pred_l, dim=1)
+            rows = (log_tgt.exp() * (log_tgt - log_pred)).sum(dim=1)
+            v_valid = v_lab.any(dim=1)
+            vlist = (rows * v_valid).sum() / v_valid.sum().clamp_min(1)
+            loss = loss + value_listwise_weight * vlist
         if dt is not None:
             ok = dvalid[idx].to(device)
             if bool(ok.any()):
@@ -1465,6 +1496,8 @@ def train_policy_head(
         "policyTemperature": float(policy_temperature),
         "targetSource": target_source,
         "valueTarget": value_target,
+        "valueListwiseWeight": float(value_listwise_weight),
+        "valueListwiseTemperature": float(value_listwise_temperature),
         "valueCalibration": (
             calibrate_3t(dataset) if value_target == "3t-cal" else None
         ),
@@ -2567,6 +2600,24 @@ def build_parser() -> argparse.ArgumentParser:
             "'3t-cal' = ayni 3T degeri gnubg olcegine afin kalibre edilmis"
         ),
     )
+    tp.add_argument(
+        "--value-listwise-weight",
+        type=float,
+        default=0.0,
+        help=(
+            "F8-34: deger kafasina **listwise** siralama terimi ekler -- "
+            "KL(softmax(cand_equity/T) || softmax(equity_of_probs/T)). "
+            "MSE olcege duyarli oldugu icin secimi belirleyen kucuk farklari "
+            "optimize etmiyor; bu terim eder. Yalnizca --value-target cand "
+            "ile anlamlidir"
+        ),
+    )
+    tp.add_argument(
+        "--value-listwise-temperature",
+        type=float,
+        default=DEFAULT_VALUE_LISTWISE_TEMPERATURE,
+        help="listwise deger teriminin softmax sicakligi (varsayilan 0,05)",
+    )
     tp.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
     tp.add_argument("--seed", type=int, default=0)
     tp.add_argument("--json", type=Path, default=None)
@@ -3116,6 +3167,13 @@ def _cmd_train_policy(args: argparse.Namespace) -> int:
         policy_temperature=policy_temperature,
         target_source=str(getattr(args, "target_source", "auto") or "auto"),
         value_target=str(getattr(args, "value_target", "auto") or "auto"),
+        value_listwise_weight=float(
+            getattr(args, "value_listwise_weight", 0.0) or 0.0
+        ),
+        value_listwise_temperature=float(
+            getattr(args, "value_listwise_temperature", DEFAULT_VALUE_LISTWISE_TEMPERATURE)
+            or DEFAULT_VALUE_LISTWISE_TEMPERATURE
+        ),
         progress=progress,
     )
     report["profile"] = profile

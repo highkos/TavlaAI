@@ -503,6 +503,8 @@ def train_expert(
     dist_weight: float = 0.0,
     policy_temperature: float = 0.0,
     value_target: str = "auto",
+    value_listwise_weight: float = 0.0,
+    value_listwise_temperature: float = 0.05,
     val_fraction: float = 0.1,
     patience: int = 5,
     eval_every: int = 500,
@@ -552,6 +554,8 @@ def train_expert(
         dist_weight=dist_weight,
         policy_temperature=policy_temperature,
         value_target=value_target,
+        value_listwise_weight=value_listwise_weight,
+        value_listwise_temperature=value_listwise_temperature,
         val_fraction=val_fraction,
         patience=patience,
         eval_every=eval_every,
@@ -769,6 +773,23 @@ def build_parser() -> argparse.ArgumentParser:
             "hamlenin equity'si); 'cand' = aday basina equity (F8-32)"
         ),
     )
+    p_train.add_argument(
+        "--value-listwise-weight",
+        type=float,
+        default=0.0,
+        help=(
+            "F8-34: deger kafasina listwise siralama terimi ekler -- "
+            "KL(softmax(cand_equity/T) || softmax(equity_of_probs/T)). "
+            "MSE olcege duyarli; bu terim secimi belirleyen kucuk farklari "
+            "dogrudan optimize eder. Yalnizca --value-target cand ile anlamli"
+        ),
+    )
+    p_train.add_argument(
+        "--value-listwise-temperature",
+        type=float,
+        default=0.05,
+        help="listwise deger teriminin softmax sicakligi (varsayilan 0,05)",
+    )
     p_train.add_argument("--val-fraction", type=float, default=0.1)
     p_train.add_argument("--patience", type=int, default=5)
     p_train.add_argument("--eval-every", type=int, default=500)
@@ -903,6 +924,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             dist_weight=args.dist_weight,
             policy_temperature=args.policy_temperature,
             value_target=args.value_target,
+            value_listwise_weight=args.value_listwise_weight,
+            value_listwise_temperature=args.value_listwise_temperature,
             val_fraction=args.val_fraction,
             patience=args.patience,
             eval_every=args.eval_every,

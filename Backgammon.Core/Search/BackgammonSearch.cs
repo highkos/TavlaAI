@@ -78,6 +78,12 @@ namespace Backgammon.Core
                 throw new ArgumentException("PolicyTemperature > 0 olmalı: " + ss.PolicyTemperature, nameof(ss));
             }
 
+            if (!(ss.RankBlendWeight >= 0f && ss.RankBlendWeight <= 1f))
+            {
+                throw new ArgumentException(
+                    "RankBlendWeight [0, 1] aralığında olmalı: " + ss.RankBlendWeight, nameof(ss));
+            }
+
             bool usePolicy = ss.UsePolicyOrdering && policyEvaluator != null;
             ICombinedBatchEvaluator combined = usePolicy ? evaluator as ICombinedBatchEvaluator : null;
             IExactValueEvaluator exactEvaluator = ss.UseBearoffCutoff ? evaluator as IExactValueEvaluator : null;
@@ -490,6 +496,7 @@ namespace Backgammon.Core
                 if (isRoot)
                 {
                     ws.RootCandidateBuffer[k] = new RootCandidate(list.Sequences[i], q, 0f, kind);
+                    ws.RootScores[i] = q;
                 }
 
                 if (kind != 2 && q > best)
@@ -502,6 +509,24 @@ namespace Backgammon.Core
                 {
                     broke = true;
                     break;
+                }
+            }
+
+            // F8-33: kökte sıralama karışımı. Değer kafası her fazda politika kafasından
+            // anlamlı kötü (F8-32), oysa 0-ply seçim tamamen değer kafasına dayanıyor.
+            // Karışım iki kafayı da aynı ileri geçişten aldığı için ek maliyeti yoktur.
+            // Terminal adaylar (kind 0) kapsam dışıdır: z-puanları yalnızca terminal
+            // olmayan adaylar üzerinde tanımlıdır ve kesin kazanç zaten değer kafasının
+            // seçtiği adaydır.
+            if (isRoot && ss.RankBlendWeight > 0f && policyUsable && nonTerminal > 1 &&
+                bestIndex >= 0 && bestIndex < nonTerminal)
+            {
+                int blended = SelectByRankBlend(nonTerminal, ss.RankBlendWeight, staticScores,
+                                                policyScores, kinds);
+                if (blended >= 0)
+                {
+                    bestIndex = blended;
+                    best = ws.RootScores[blended];
                 }
             }
 
@@ -729,6 +754,70 @@ namespace Backgammon.Core
             {
                 kinds[order[nonTermStart + k]] = maxCandidates > 0 && k >= maxCandidates ? (byte)2 : (byte)1;
             }
+        }
+
+        /// <summary>
+        /// F8-33: kök seçimini <c>argmax(w·z(politika) + (1−w)·z(değer))</c> ile yapar.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// <c>z</c> puanları <b>parti içinde</b> hesaplanır (ortalaması 0, standart sapması 1),
+        /// yani mutlak kalibrasyon önemsizdir — yalnızca sıralama kullanılır. Sabit bir sütun
+        /// (sd ≈ 0) tüm adaylar için 0 katkı verir.
+        /// </para>
+        /// <para>
+        /// <c>Kind = 2</c> adaylar (derin aranmayanlar) seçilemez; mevcut değer yolu da onları
+        /// dışlar. Hiçbir aday uygun değilse <c>-1</c> döner ve çağıran değer kafası seçimini korur.
+        /// </para>
+        /// </remarks>
+        private static int SelectByRankBlend(int nonTerminal, float weight, float[] values,
+                                             float[] priorities, byte[] kinds)
+        {
+            double sumV = 0.0;
+            double sumP = 0.0;
+            for (int i = 0; i < nonTerminal; i++)
+            {
+                sumV += values[i];
+                sumP += priorities[i];
+            }
+
+            double meanV = sumV / nonTerminal;
+            double meanP = sumP / nonTerminal;
+            double varV = 0.0;
+            double varP = 0.0;
+            for (int i = 0; i < nonTerminal; i++)
+            {
+                double dv = values[i] - meanV;
+                double dp = priorities[i] - meanP;
+                varV += dv * dv;
+                varP += dp * dp;
+            }
+
+            double sdV = Math.Sqrt(varV / nonTerminal);
+            double sdP = Math.Sqrt(varP / nonTerminal);
+            bool flatV = sdV <= 1e-12;
+            bool flatP = sdP <= 1e-12;
+
+            int bestIndex = -1;
+            double bestScore = double.NegativeInfinity;
+            for (int i = 0; i < nonTerminal; i++)
+            {
+                if (kinds[i] == 2)
+                {
+                    continue;
+                }
+
+                double zv = flatV ? 0.0 : (values[i] - meanV) / sdV;
+                double zp = flatP ? 0.0 : (priorities[i] - meanP) / sdP;
+                double score = weight * zp + (1.0 - weight) * zv;
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestIndex = i;
+                }
+            }
+
+            return bestIndex;
         }
 
         /// <summary>Azalan, <b>kararlı</b> sıralama (eşitlikte düşük indeks önce).</summary>

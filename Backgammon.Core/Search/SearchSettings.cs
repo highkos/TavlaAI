@@ -122,6 +122,33 @@ namespace Backgammon.Core
         /// </remarks>
         public bool DistillMode;
 
+        /// <summary>
+        /// F8-33: kok seciminde <b>siralama karisimi</b> agirligi. <c>0</c> = kapali.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// <c>&gt; 0</c> iken kokte en iyi hamle <c>argmax(w·z(politika) + (1−w)·z(deger))</c>
+        /// ile secilir; <c>z</c> aday kumesi <b>icinde</b> hesaplanir, yani mutlak kalibrasyon
+        /// onemsizdir. Iki kafa da ayni ileri gecisden geldigi icin <b>ek maliyet yoktur</b>.
+        /// </para>
+        /// <para>
+        /// <b>Neden:</b> F8-32 (n=1000, esli test) deger kafasinin politika kafasindan her fazda
+        /// anlamli kotu oldugunu gosterdi (D: +0,006742). Karisim HV32'de anlamli daha iyi
+        /// (−0,000366) ve <c>w = 0,9</c> uc fazda da optimal. Motor 0-ply'de hamleyi <b>deger
+        /// kafasiyla</b> seciyor; bu, olculebilir en kotu secici.
+        /// </para>
+        /// <para>
+        /// <b>Sozlesme:</b> yalnizca <b>kokte</b> ve yalnizca politika oncelikleri kullanilabilir
+        /// oldugunda uygulanir (<see cref="UsePolicyOrdering"/> ve politika degerlendiricisi
+        /// gerekir). <see cref="SearchResult.EvaluationScore"/> secilen adayin <b>deger kafasi</b>
+        /// equity'si olarak kalir; yani skor ile hamle tutarli kalir.
+        /// </para>
+        /// <para>
+        /// <c>0</c> iken davranis <b>birebir</b> F8-32 oncesiyle aynidir.
+        /// </para>
+        /// </remarks>
+        public float RankBlendWeight;
+
         /// <summary>Yer tutucu varsayılanlar (Bölüm 10).</summary>
         public static SearchSettings Default
         {
@@ -140,7 +167,8 @@ namespace Backgammon.Core
                     PolicyTemperature = 1.0f,
                     TranspositionCapacity = 0,
                     UseBearoffCutoff = false,
-                    DistillMode = false
+                    DistillMode = false,
+                    RankBlendWeight = 0f
                 };
             }
         }
@@ -161,8 +189,30 @@ namespace Backgammon.Core
                 PolicyTemperature = 1.0f,
                 TranspositionCapacity = 0,
                 UseBearoffCutoff = false,
-                DistillMode = false
+                DistillMode = false,
+                RankBlendWeight = 0f
             };
+        }
+
+        /// <summary>
+        /// F8-33: <b>guc</b> ayarlari -- <see cref="Default"/> + siralama karisimi.
+        /// </summary>
+        /// <remarks>
+        /// Tek fark <see cref="RankBlendWeight"/> = <c>0,9</c>. Sampiyon modelde (HV32) F8-32
+        /// taramasi bu degeri uc fazda da minimum buldu (bar 0,004404 / contact 0,007642 /
+        /// yaris 0,002900). F8-33 bunun <b>modele ozgu</b> oldugunu gosterdi: Kol H/I'de bar
+        /// 0,7-1,0, contact 0,8, yaris 0,8-1,0 istiyor. <c>0,9</c> yine de saglam bir uzlasma
+        /// (her fazda minimuma yakin) ve faz basina ayar gerektirmez. Uretim yollari bunu
+        /// kullanmali; <see cref="Default"/> geriye donuk uyumluluk icin karisimsiz kalir.
+        /// </remarks>
+        public static SearchSettings Strength
+        {
+            get
+            {
+                SearchSettings s = Default;
+                s.RankBlendWeight = 0.9f;
+                return s;
+            }
         }
     }
 }

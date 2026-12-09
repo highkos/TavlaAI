@@ -713,3 +713,156 @@ def test_f812_value_target_changes_training_loss() -> None:
     assert t3["valueTarget"] == "3t"
     assert t3["trainValueMse"] != pytest.approx(gnubg["trainValueMse"], abs=1e-6)
 
+
+
+# ----------------------------------------------------------------------
+# F8-34: deger kafasinin listwise siralama terimi
+# ----------------------------------------------------------------------
+
+
+def _cand_dataset(n_positions: int = 4, n_cand: int = 3):
+    positions = []
+    for _ in range(n_positions):
+        item = _position(n=n_cand)
+        item.best_equity = 0.25
+        positions.append(item)
+    return gd.build_policy_dataset(positions, meta={"kind": "policy"})
+
+
+def test_f834_listwise_defaults_off() -> None:
+    """Varsayilan 0 -- eski davranis birebir korunur."""
+    import inspect
+
+    sig = inspect.signature(gd.train_policy_head)
+    assert sig.parameters["value_listwise_weight"].default == 0.0
+    assert (
+        sig.parameters["value_listwise_temperature"].default
+        == gd.DEFAULT_VALUE_LISTWISE_TEMPERATURE
+    )
+
+
+def test_f834_cli_exposes_listwise_flags() -> None:
+    parser = gd.build_parser()
+    args = parser.parse_args(
+        [
+            "train-policy",
+            "--data",
+            "d.npz",
+            "--ckpt",
+            "c.pt",
+            "--out",
+            "o.pt",
+            "--value-listwise-weight",
+            "0.5",
+            "--value-listwise-temperature",
+            "0.1",
+        ]
+    )
+    assert args.value_listwise_weight == pytest.approx(0.5)
+    assert args.value_listwise_temperature == pytest.approx(0.1)
+
+
+def test_f834_cli_listwise_defaults_off() -> None:
+    parser = gd.build_parser()
+    args = parser.parse_args(
+        ["train-policy", "--data", "d.npz", "--ckpt", "c.pt", "--out", "o.pt"]
+    )
+    assert args.value_listwise_weight == 0.0
+    assert args.value_listwise_temperature == pytest.approx(
+        gd.DEFAULT_VALUE_LISTWISE_TEMPERATURE
+    )
+
+
+def test_f834_listwise_changes_training_loss() -> None:
+    """Terim gercekten kaybi degistiriyor (sessiz regresyon kilidi)."""
+    pytest.importorskip("torch")
+    from model import build_model
+
+    ds = _cand_dataset()
+    model = build_model(221, 32, 16, seed=0, output_version=2, profile="small")
+    plain = gd.train_policy_head(
+        model,
+        ds,
+        steps=1,
+        lr=0.0,
+        batch=4,
+        seed=0,
+        value_target="cand",
+    )
+    with_list = gd.train_policy_head(
+        model,
+        ds,
+        steps=1,
+        lr=0.0,
+        batch=4,
+        seed=0,
+        value_target="cand",
+        value_listwise_weight=1.0,
+    )
+    assert with_list["lastLoss"] != pytest.approx(plain["lastLoss"], abs=1e-6)
+
+
+def test_f834_listwise_ignored_without_cand_target() -> None:
+    """``cand`` disinda hedefte terim sessizce atlanir (kayip degismez)."""
+    pytest.importorskip("torch")
+    from model import build_model
+
+    ds = _cand_dataset()
+    model = build_model(221, 32, 16, seed=0, output_version=2, profile="small")
+    plain = gd.train_policy_head(
+        model, ds, steps=1, lr=0.0, batch=4, seed=0, value_target="gnubg"
+    )
+    with_list = gd.train_policy_head(
+        model,
+        ds,
+        steps=1,
+        lr=0.0,
+        batch=4,
+        seed=0,
+        value_target="gnubg",
+        value_listwise_weight=1.0,
+    )
+    assert with_list["lastLoss"] == pytest.approx(plain["lastLoss"], abs=1e-6)
+
+
+def test_f834_listwise_temperature_matters() -> None:
+    """Sicaklik kaybi degistiriyor -- yani terim gercekten sicakliga bagli."""
+    pytest.importorskip("torch")
+    from model import build_model
+
+    ds = _cand_dataset()
+    model = build_model(221, 32, 16, seed=0, output_version=2, profile="small")
+    cold = gd.train_policy_head(
+        model,
+        ds,
+        steps=1,
+        lr=0.0,
+        batch=4,
+        seed=0,
+        value_target="cand",
+        value_listwise_weight=1.0,
+        value_listwise_temperature=0.01,
+    )
+    warm = gd.train_policy_head(
+        model,
+        ds,
+        steps=1,
+        lr=0.0,
+        batch=4,
+        seed=0,
+        value_target="cand",
+        value_listwise_weight=1.0,
+        value_listwise_temperature=1.0,
+    )
+    assert cold["lastLoss"] != pytest.approx(warm["lastLoss"], abs=1e-6)
+
+
+def test_f834_phase_experts_forwards_listwise() -> None:
+    """``phase_experts.train_expert`` terimi ``train_policy_head``'e gecirir."""
+    import inspect
+
+    import phase_experts
+
+    sig = inspect.signature(phase_experts.train_expert)
+    assert sig.parameters["value_listwise_weight"].default == 0.0
+    assert sig.parameters["value_listwise_temperature"].default == pytest.approx(0.05)

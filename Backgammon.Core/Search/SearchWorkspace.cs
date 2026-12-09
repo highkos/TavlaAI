@@ -43,6 +43,9 @@ namespace Backgammon.Core
         private readonly RootCandidate[] _rootCandidates;
         private readonly float[] _rootPolicyTarget;
 
+        // F8-33: kok adaylarinin Q degerleri (siralama karisimi secimi icin).
+        private readonly float[] _rootScores;
+
         private readonly ulong[] _cacheKey;
         private readonly float[] _cacheValue;
         private readonly bool[] _cacheValid;
@@ -97,6 +100,7 @@ namespace Backgammon.Core
 
             _rootCandidates = new RootCandidate[AfterStateList.DefaultCapacity];
             _rootPolicyTarget = new float[AfterStateList.DefaultCapacity];
+            _rootScores = new float[AfterStateList.DefaultCapacity];
 
             _cacheKey = new ulong[1 << cacheBits];
             _cacheValue = new float[1 << cacheBits];
@@ -230,6 +234,12 @@ namespace Backgammon.Core
         internal byte[] KindsAt(int node)
         {
             return _kinds[node];
+        }
+
+        /// <summary>F8-33: kok adaylarinin Q degerleri (aday indeksiyle).</summary>
+        internal float[] RootScores
+        {
+            get { return _rootScores; }
         }
 
         /// <summary>Son aramanın değerlendirici çalıştırma sayısı.</summary>

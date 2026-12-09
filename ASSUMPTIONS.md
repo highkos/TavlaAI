@@ -11200,3 +11200,122 @@ aramanin ihtiyaci olan sey, (3) daha buyuk ppg ornegi, (4) yaris
 fazina ozel etiketleme (yaris hala en zayif faz).
 
 Ayrinti: `PHASES.md` §86, `ARCHITECTURE.md` §91.
+
+### F8-33.1 Kapasite ve agirlik reddedildi; sorun kayip fonksiyonu
+
+**Varsayim (test edildi, reddedildi).** F8-32 Kol G, `cand` +
+`higgins-value` catismasinin kalan kisminin **kapasite** oldugunu
+one surdu. F8-33 bunu iki kolla ayirdi: Kol H (`xlarge`
+1024-1024-512, 1.805.319 parametre, `cand`, `vw = 1,0`) ve Kol I
+(`large`, 642.567 parametre, `cand`, `vw = 2,0`). Ikisi de 40000
+adim, batch 32, seed 0, `--output-version 2`, n=1000 esli test.
+
+**Olcum.** Kapasite 2,81x artinca deger kafasi 0,013410 -> 0,012392
+(-0,001018, GA [-0,004180, +0,002045], **berabere**). `vw = 2,0`
+deger kafasini 0,013669 yapiyor (+0,000259, **berabere**). Politika
+kafasi da kapasiteden faydalanmiyor: `valTop1` uc kolda da 0,835.
+**Iki kafa da doygun.**
+
+**Yeni teshis.** Deger kafasinin fazla hatasi **kuyrukta**: ilk
+%1'lik vakalar toplam kaybin %39,9'unu uretiyor (politikada %24,9);
+26 vaka >0,1 (politikada 11), 4 vaka >0,5 (politikada 0). Ortalama
+dogruluk yakin, siralama kuyrukta bozuluyor.
+
+**Kok neden (yeni varsayim).** Deger kafasi `MSE(equity_of_probs,
+cand_equity)` ile egitiliyor; MSE **olcege duyarli**, oysa hamle
+secimi kucuk equity farklarinda belirlenir. Politika kafasi
+**listwise** capraz-entropi kullanir ve olcek degismez. Iki kafa
+arasindaki 2x fark buyuk olcude kayip fonksiyonu farki.
+
+**Karar.** F8-34, deger kafasina **listwise siralama terimi** ekler:
+`KL(softmax(cand_equity/T) || softmax(equity_of_probs/T))`. MSE
+kalibrasyon icin kalir (kup kararlari ve arama yapraklari mutlak
+equity ister); listwise terim siralamayi dogrudan optimize eder.
+
+**Tasima tamamlandi.** Siralama karisimi C# tarafina tasindi:
+`SearchSettings.RankBlendWeight` (0 = kapali; `Default` ve
+`Reference` boyle kalir, `SearchPowerTests.Test81` korunur) ve
+`SearchSettings.Strength` = `Default` + 0,9. `w = 0` eski
+davranisla bit-bit ayni. `BackgammonSearch.SelectByRankBlend` her
+partide iki sutunu z-skorlar, `kinds[i] == 2` adaylarini atlar ve
+`argmax(w*zp + (1-w)*zv)` dondurur. `EvaluationScore` secilen adayin
+deger kafasi equity'si olarak kalir (skor ve hamle tutarli).
+
+**Acik riskler.**
+- `w = 0,9` **evrensel degil**: Kol H bar 0,7'yi, H contact 0,8'i,
+  I contact/race 0,8'i, I bar 1,0'i seciyor. HV32'deki sonuc
+  HV32'ye ozgu; `Strength` icin 0,9 savunulabilir bir varsayilan
+  (sampiyon HV32) ama yasa degil.
+- Yaris orneklemi hala kucuk (n=150); yaris hukumleri en zayif.
+- `HigginsNet`'in ONNX'te tek gecis yaptigi hala **dogrulanmadi**.
+- `SearchSettings.Strength` uretim yoluna **baglanmadi**;
+  `GameOrchestratorOptions.SearchSettings` hala `Default`.
+
+**Sirada.** (1) F8-34 listwise deger terimi, (2) Kol B aramasinin
+yeniden olcumu, (3) `Strength`'in uretim yoluna baglanmasi,
+(4) yaris fazina ozel etiketleme.
+
+Ayrinti: `PHASES.md` §87, `ARCHITECTURE.md` §92.
+
+### F8-34.1 Listwise deger terimi: deger kafasi darbogazi kapandi
+
+**Varsayim (test edildi, kabul edildi).** F8-33 kapasiteyi ve
+agirligi reddetti; geriye **kayip fonksiyonu** kaldi. Deger kafasi
+`MSE(equity_of_probs, cand_equity)` ile egitiliyor, MSE **olcege
+duyarli**: equity 2,0 -> 1,9 hatasi ile 0,05 -> -0,05 hatasi ayni
+kaybi verir, ama hamle secimi ikincisinde belirlenir. Politika kafasi
+**listwise** CE kullandigi icin olcek degismez ve 2x daha iyi.
+
+**Duzeltme.** Deger kafasina ayni avantaj verilir:
+`KL(softmax(cand_equity/T) || softmax(equity_of_probs/T))`. MSE
+kalibrasyon icin kalir (kup kararlari ve arama yapraklari mutlak
+equity ister); listwise terim siralamayi dogrudan optimize eder.
+CLI: `--value-listwise-weight` (varsayilan 0 = kapali),
+`--value-listwise-temperature` (varsayilan 0,05). Terim yalnizca
+`--value-target cand` ile uygulanir; diger hedeflerde sessizce
+atlanir (test: `test_f834_listwise_ignored_without_cand_target`).
+
+**Olcum (n=1000, esli bootstrap 4000).** Kol J (`lw = 0,5`):
+deger 0,013410 -> **0,007331** (D'ye gore -0,006079, GA
+[-0,009947, -0,003044], **anlamli**). Sampiyon HV32'nin deger
+kafasini da -0,007010 [-0,010089, -0,003764] ile **geciyor**.
+Politika kafasi dokunulmamis (-0,000881, berabere). Blend 0,006738 ->
+**0,005834** (-0,000904, berabere ama yon dogru).
+
+**En onemli sonuc: acik kapandi.** Deger-vs-politika farki
++0,006742 [+0,003217, +0,011071] (D, anlamli) -> **+0,001544
+[-0,000263, +0,004059]** (J, **berabere**). F8-26'dan beri suren
+"deger kafasi darbogaz" teshisi **kapandi**: deger kafasi artik secim
+kalitesinde politika kafasindan istatistiksel olarak ayirt
+edilemiyor.
+
+**Kuyruk da kapandi.** Deger kafasinda >0,1 vaka sayisi 26 -> **11**
+(politika kafasiyla ayni: 11); >0,5 vaka 4 -> **1**; ilk %1'lik
+vakalarin toplam kayba payi %39,9 -> %34,4. F8-33'un "kalan kuyruk
+veri kaynakli olabilir" hipotezi **reddedildi** -- kuyruk kayip
+fonksiyonundan geliyordu.
+
+**Doz.** `lw = 1,0` (Kol K) her metrikte J ile **berabere**
+(deger 0,007103, politika 0,005970, blend 0,005928). J politika
+kafasinda ve blend'de biraz daha iyi, K deger kafasinda ve kuyrukta
+(>0,5 vaka 0 vs 1). **Doz 0,5 secildi** -- politika kafasini koruyor.
+
+**Karisim.** `w = 0,9` **evrensel degil**: J bar'da w=0,0
+(0,004952), contact'ta w=0,7 (0,006292), yaris'ta w=0,5 (0,002693)
+istiyor. Deger kafasi duzeldikce karisim bar'da saf degeri tercih
+ediyor. Karisim hala bedava, sadece daha az sey kurtariyor.
+
+**Acik riskler.**
+- `lw = 0,5` ve `T = 0,05` tek noktalar; 0,25 / 0,75 ve
+  T = 0,02 / 0,1 taranmadi.
+- Yaris hala en zayif faz (J'de deger 0,013407, politika 0,004020).
+- `SearchSettings.Strength` uretim yoluna hala **baglanmadi**.
+- Kol B aramasi F8-27'den beri yeniden olculmedi; deger kafasi artik
+  anlamli daha iyi oldugu icin 1-ply aramanin sampiyona zarar vermesi
+  degisebilir.
+
+**Sirada.** (1) F8-35: Kol B aramasinin yeniden olcumu, (2) yaris
+fazina ozel etiketleme, (3) `Strength`'in uretim yoluna
+baglanmasi.
+
+Ayrinti: `PHASES.md` §88, `ARCHITECTURE.md` §93.
