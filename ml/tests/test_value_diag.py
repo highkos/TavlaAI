@@ -289,3 +289,143 @@ def test_build_parser_defaults() -> None:
     assert args.plies == value_diag.DEFAULT_PLIES
     assert args.paths == ",".join(value_diag.CHOOSER_NAMES)
     assert args.phase is None
+
+def test_symmetry_summary_by_phase_splits_cases() -> None:
+    pairs = [([1.0, 0.0], [-1.0, 0.0]), ([1.0, 0.0], [0.0, 0.0])]
+    summary = value_diag.symmetry_summary(pairs, ["race", "contact"])
+    assert summary["caseCount"] == 2
+    assert summary["byPhase"]["race"]["caseCount"] == 1
+    assert summary["byPhase"]["race"]["maxAbsSum"] == 0.0
+    assert summary["byPhase"]["contact"]["maxAbsSum"] == 1.0
+
+
+def test_symmetry_summary_by_phase_groups_repeats() -> None:
+    pairs = [([1.0], [-1.0]), ([1.0], [-1.0]), ([1.0], [0.0])]
+    summary = value_diag.symmetry_summary(pairs, ["race", "race", "bar"])
+    assert summary["byPhase"]["race"]["caseCount"] == 2
+    assert summary["byPhase"]["race"]["argmaxAgreement"] == 1.0
+    assert summary["byPhase"]["bar"]["argmaxAgreement"] == 1.0
+
+
+def test_symmetry_summary_without_phases_has_empty_by_phase() -> None:
+    summary = value_diag.symmetry_summary([([1.0], [-1.0])])
+    assert summary["byPhase"] == {}
+
+
+def test_symmetry_summary_empty_pairs_has_empty_by_phase() -> None:
+    summary = value_diag.symmetry_summary([], ["race"])
+    assert summary["caseCount"] == 0
+    assert summary["byPhase"] == {}
+
+
+def test_symmetry_summary_phase_length_mismatch_raises() -> None:
+    try:
+        value_diag.symmetry_summary([([1.0], [-1.0])], ["race", "bar"])
+    except ValueError as exc:
+        assert "faz uzunlugu" in str(exc)
+    else:
+        raise AssertionError("ValueError bekleniyordu")
+
+
+def test_build_markdown_renders_phase_symmetry_table() -> None:
+    report = {
+        "model": "m.onnx",
+        "caseCount": 1,
+        "split": "test",
+        "plies": 2,
+        "paths": {},
+        "symmetry": {
+            "caseCount": 1,
+            "maxAbsSum": 0.5,
+            "meanAbsSum": 0.5,
+            "argmaxAgreement": 1.0,
+            "byPhase": {
+                "race": {
+                    "caseCount": 1,
+                    "maxAbsSum": 0.5,
+                    "meanAbsSum": 0.5,
+                    "argmaxAgreement": 1.0,
+                }
+            },
+        },
+    }
+    text = value_diag.build_markdown(report)
+    assert "| faz | vaka |" in text
+    assert "| `race` | 1 | 0.500000 | 0.500000 | 1.000 |" in text
+
+
+def test_diagnose_records_phase_symmetry(monkeypatch) -> None:
+    report = _diagnose_fixture(monkeypatch)
+    by_phase = report["symmetry"]["byPhase"]
+    assert set(by_phase) == {"bar", "contact", "race"}
+    assert all(b["caseCount"] == 1 for b in by_phase.values())
+
+def test_blend_values_alpha_one_is_v_turn() -> None:
+    assert value_diag.blend_values([1.0, 2.0], [3.0, 4.0], 1.0) == [1.0, 2.0]
+
+
+def test_blend_values_alpha_half_is_symmetric() -> None:
+    blended = value_diag.blend_values([1.0, 2.0], [3.0, 4.0], 0.5)
+    assert blended == [-1.0, -1.0]
+
+
+def test_blend_values_alpha_zero_is_negated_opponent() -> None:
+    assert value_diag.blend_values([1.0], [3.0], 0.0) == [-3.0]
+
+
+def test_blend_values_rejects_bad_alpha() -> None:
+    try:
+        value_diag.blend_values([1.0], [2.0], 1.5)
+    except ValueError as exc:
+        assert "alfa" in str(exc)
+    else:
+        raise AssertionError("ValueError bekleniyordu")
+
+
+def test_blend_values_rejects_length_mismatch() -> None:
+    try:
+        value_diag.blend_values([1.0], [2.0, 3.0], 0.5)
+    except ValueError as exc:
+        assert "uzunluk" in str(exc)
+    else:
+        raise AssertionError("ValueError bekleniyordu")
+
+
+def test_alpha_sweep_reports_every_phase_and_alpha(monkeypatch) -> None:
+    monkeypatch.setattr(
+        value_diag,
+        "afterstate_values",
+        lambda scorer, case: ([1.0, 0.0], [2.0, 0.0]),
+    )
+    cases = [_case("contact"), _case("race")]
+    equities = [[0.0, -0.5], [0.0, -0.5]]
+    sweep = value_diag.alpha_sweep(
+        FakeScorer([], []), cases, equities, [0, 0], alphas=(1.0, 0.5)
+    )
+    assert set(sweep) == {"contact", "race"}
+    assert set(sweep["race"]) == {1.0, 0.5}
+    assert sweep["race"][1.0] == 0.0
+
+
+def test_alpha_sweep_rejects_length_mismatch() -> None:
+    try:
+        value_diag.alpha_sweep(FakeScorer([], []), [_case("race")], [], [0])
+    except ValueError as exc:
+        assert "uyusmuyor" in str(exc)
+    else:
+        raise AssertionError("ValueError bekleniyordu")
+
+
+def test_build_alpha_markdown_has_header_and_rows() -> None:
+    text = value_diag.build_alpha_markdown(
+        {"race": {1.0: 0.5, 0.5: 0.25}}, alphas=(1.0, 0.5)
+    )
+    assert "| faz | 1.0 | 0.5 |" in text
+    assert "| `race` | 0.500000 | 0.250000 |" in text
+
+
+def test_build_parser_alpha_sweep_defaults_off() -> None:
+    args = value_diag.build_parser().parse_args(
+        ["--model", "m.onnx", "--corpus", "c.json"]
+    )
+    assert args.alpha_sweep is False

@@ -10943,3 +10943,62 @@ farkin standart hatasi ~0,11 ppg, %95 GA genisligi ~0,44. Bu kosum
 cift (~40 saat/kol) gerekir. Karar: mimari ve deger kafasi deneyleri
 `value_diag` ER ile (deterministik, saniyeler) kapilanir; ppg yalnizca
 >= 0,2 ppg'lik iddialar icin **tek** dogrulama kosumu olarak kullanilir.
+
+### F8-30.1 -- Deger kafasinin sorunu agirliklandirma degil, okuma
+
+**Iddia.** Serbest deger kafasinin (C32) antisimetrik olandan (HV32)
+kotu olmasi bir **egitim** veya **mimari** sorunu degil, bir **okuma
+(read-out)** yanlisidir. Uc bagimsiz olcum bunu destekler.
+
+**Kanit 1 -- agirlik taramasi hipotezi curuttu.** `--value-weight` /
+`--dist-weight` taramasi (A 0,5/0,0; B 1,0/0,5; C 1,0/0,0; hepsi
+`large`/duz, 40000 adim, batch 32, seed 0) uc kolun hepsinde
+varsayilandan **kotu** `value` ER verdi (0,014323 / 0,017466 /
+0,013943 vs 0,013434). Varsayilan (0,5 / 0,5) dordun en iyisi. KL
+equity'yi ezmiyor.
+
+**Kanit 2 -- `valValueMse` ER ile ters iliskili.** Yedi kol uzerinde
+Spearman rho = **-0,6786**. En dusuk MSE'li kol (C, 0,003836) en
+kotu ER'lerden birine (0,013943) sahip; en yuksek MSE'li iki kol
+(H32 0,021560, HV32 0,021020) en iyi ER'e (0,010757, 0,010877).
+MSE equity'nin buyuklugunu, ER aday sirasini optimize eder. KL
+siralama sinyalinin kaynagidir; kapatmak MSE'yi 3,2x iyilestirip
+ER'i kotulestirir. **Sonuc: `valValueMse` deger kafasi icin karar
+kriteri olamaz.**
+
+**Kanit 3 -- hata yarista toplaniyor ve okuma ile siliniyor.**
+Faz agirliklari bar 0,249 / contact 0,597 / race 0,154. Serbest
+kafanin ER'inin %52,8'i (C32) ve %57,8'i (sampiyon) yalnizca yaris
+fazindan geliyor. `racefix` -- yarista `(V(turn) - V(opp))/2`
+kullanan, sifir yeniden egitim gerektiren bir cikarim kurali --
+C32'de 0,045963 -> 0,003000 (15,3x), sampiyonda 0,064519 -> 0,003019
+(21,4x). 150 yaris vakalik **ayri** kumede de dogrulandi (C32
+0,060700 -> 0,026160; sampiyon 0,066773 -> 0,026020).
+
+**Sonuc.** C32 + `racefix` = **0,006806** < HV32 = **0,010877**.
+Serbest deger kafasi antisimetrik olandan **iyi**. F8-28'in "serbest
+kafa daha kotu" premisi, serbest kafayi yanlis okuma ile olcmenin
+urunuydu. Antisimetri hatti F8-29'da etiket nedeniyle, F8-30'da
+okuma nedeniyle -- **iki bagimsiz gerekceyle** kapali kalir.
+
+**Yan bulgu 1 -- alfa profili faz baglidir.** `alfa=1` saf
+`V(turn)`, `alfa=0,5` simetrik. En iyi: bar a=1,0, contact a~0,9,
+race a~0,3-0,5. Sampiyonun yaris ugurumu keskin (a=1,0 -> 0,064519,
+a=0,9 -> 0,006278; %10 karisim 10,3x), yani yaris degerinde
+rakibin perspektifinin iptal ettigi **sistematik bir yanlilik** var.
+HV32'de tarama tamamen duz -- tam antisimetrik agda
+`V(turn) = -V(opp)` oldugu icin mekanizma dogrulanmis oluyor.
+
+**Yan bulgu 2 -- KL iki bakisi tamamlayici yapar.** Karistirma
+yalnizca `--dist-weight > 0` iken ise yariyor: C32/sampiyon yarista
+16,8x/21,4x kazanc, A/C (dw=0) yalnizca 1,2x. 6'li dagilim hedefi
+bakim acisindan tutarli oldugu icin onu ogrenen ag iki perspektifte
+tutarli hata yapar. **KL kapatilmamali.**
+
+**Yan bulgu 3 -- urun boslugu.** `racefix` yalnizca Python tarafinda
+(`ml/value_diag.py`). C# cikarim yolu (`Backgammon.Inference`)
+faz siniflandiricisi icermiyor ve `value` ciktisini dogrudan
+kullaniyor. Faz siniflandirici + faz bagli okuma, urun icin gerekli
+bir is kalemidir.
+
+Ayrinti: `PHASES.md` §83, `ARCHITECTURE.md` §88.

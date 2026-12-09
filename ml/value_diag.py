@@ -56,6 +56,21 @@ def symmetric_values(
     return [(a - b) / 2.0 for a, b in zip(v_turn, v_opp)]
 
 
+def blend_values(
+    v_turn: Sequence[float], v_opp: Sequence[float], alpha: float
+) -> list[float]:
+    """Iki bakisin alfa karisimi: alfa*V(turn) - (1-alfa)*V(opp).
+
+    alfa=1 saf V(turn) (``value``), alfa=0,5 ``symvalue``/``racefix``.
+    F8-30: yaris fazinda alfa~0,5, temas/bar fazinda alfa=1 en iyi.
+    """
+    if len(v_turn) != len(v_opp):
+        raise ValueError("bakis uzunluklari farkli: %d != %d" % (len(v_turn), len(v_opp)))
+    if not 0.0 <= alpha <= 1.0:
+        raise ValueError("alfa [0, 1] araliginda olmali: %r" % (alpha,))
+    return [alpha * a - (1.0 - alpha) * b for a, b in zip(v_turn, v_opp)]
+
+
 def choose_value(
     v_turn: Sequence[float], v_opp: Sequence[float], phase: str
 ) -> int:
@@ -81,6 +96,8 @@ def choose_racefix(
         return argmax(symmetric_values(v_turn, v_opp))
     return argmax(v_turn)
 
+
+DEFAULT_ALPHAS: tuple[float, ...] = (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.0)
 
 VALUE_CHOOSERS: dict[str, Callable[[Sequence[float], Sequence[float], str], int]] = {
     "value": choose_value,
@@ -115,21 +132,47 @@ def argmax_agreement(v_turn: Sequence[float], v_opp: Sequence[float]) -> bool:
     return argmax(v_turn) == argmax([-v for v in v_opp])
 
 
-def symmetry_summary(
-    pairs: Sequence[tuple[Sequence[float], Sequence[float]]]
+def _symmetry_block(
+    pairs: Sequence[tuple[Sequence[float], Sequence[float]]],
+    indices: Sequence[int],
 ) -> dict[str, Any]:
-    """Vaka basina antisimetri olcumlerinin ozeti."""
-    if not pairs:
-        return {"caseCount": 0, "maxAbsSum": 0.0, "meanAbsSum": 0.0,
-                "argmaxAgreement": 0.0}
-    gaps = [antisymmetry_gap(a, b) for a, b in pairs]
-    agree = sum(1 for a, b in pairs if argmax_agreement(a, b))
+    """Verilen indeksler uzerinde antisimetri ozeti."""
+    gaps = [antisymmetry_gap(*pairs[i]) for i in indices]
+    agree = sum(1 for i in indices if argmax_agreement(*pairs[i]))
     return {
-        "caseCount": len(pairs),
+        "caseCount": len(indices),
         "maxAbsSum": round(max(gaps), 6),
         "meanAbsSum": round(sum(gaps) / len(gaps), 6),
-        "argmaxAgreement": round(agree / float(len(pairs)), 6),
+        "argmaxAgreement": round(agree / float(len(indices)), 6),
     }
+
+
+def symmetry_summary(
+    pairs: Sequence[tuple[Sequence[float], Sequence[float]]],
+    phases: Sequence[str] | None = None,
+) -> dict[str, Any]:
+    """Vaka basina antisimetri olcumlerinin ozeti (istege bagli faz kirilimi).
+
+    Faz kirilimi onemli: F8-29 yaris fazinda etiketin antisimetrik oldugunu
+    gosterdi (oddEr 0,000667), temas/bar fazinda ise olmadigini. Bu yuzden
+    serbest bir agin yaris fazinda antisimetrik olmasi beklenir.
+    """
+    if not pairs:
+        return {"caseCount": 0, "maxAbsSum": 0.0, "meanAbsSum": 0.0,
+                "argmaxAgreement": 0.0, "byPhase": {}}
+    summary = _symmetry_block(pairs, range(len(pairs)))
+    summary["byPhase"] = {}
+    if phases is not None:
+        if len(phases) != len(pairs):
+            raise ValueError(
+                "faz uzunlugu uyusmuyor: %d != %d" % (len(phases), len(pairs))
+            )
+        buckets: dict[str, list[int]] = {}
+        for i, ph in enumerate(phases):
+            buckets.setdefault(str(ph), []).append(i)
+        for ph in sorted(buckets):
+            summary["byPhase"][ph] = _symmetry_block(pairs, buckets[ph])
+    return summary
 
 
 def diagnose(
@@ -169,7 +212,7 @@ def diagnose(
     report: dict[str, Any] = {
         "caseCount": len(cases),
         "paths": {},
-        "symmetry": symmetry_summary(pairs),
+        "symmetry": symmetry_summary(pairs, phases),
     }
     for name in names:
         summary = er_paths._summarize_path(name, losses[name], phases, {}, 0)
@@ -177,6 +220,55 @@ def diagnose(
         payload["exactMatchRate"] = round(matches[name] / float(len(cases)), 6)
         report["paths"][name] = payload
     return report
+
+
+def alpha_sweep(
+    scorer: gnubg_er.OnnxScorer,
+    cases: Sequence[dict[str, Any]],
+    equities: Sequence[Sequence[float]],
+    best: Sequence[int],
+    alphas: Sequence[float] = DEFAULT_ALPHAS,
+) -> dict[str, dict[str, float]]:
+    """Faz basina alfa taramasi: {faz: {alfa: ER}}.
+
+    F8-30'un ana bulgusu: serbest deger kafasinin hatasi yaris fazinda
+    toplaniyor ve iki bakisi karistirmak onu siliyor. Bu tarama hangi
+    alfanin hangi fazda en iyi oldugunu olcer.
+    """
+    if len(cases) != len(equities) or len(cases) != len(best):
+        raise ValueError("vaka/equity/best uzunluklari uyusmuyor")
+    losses: dict[str, dict[float, list[float]]] = {}
+    for case, eq, bi in zip(cases, equities, best):
+        phase = str(case.get("phase", "?"))
+        v_turn, v_opp = afterstate_values(scorer, case)
+        bucket = losses.setdefault(phase, {a: [] for a in alphas})
+        for a in alphas:
+            chosen = argmax(blend_values(v_turn, v_opp, a))
+            bucket[a].append(eq[bi] - eq[chosen])
+    return {
+        phase: {
+            a: round(sum(v) / len(v), 6) for a, v in sorted(bucket.items())
+        }
+        for phase, bucket in sorted(losses.items())
+    }
+
+
+def build_alpha_markdown(
+    sweep: dict[str, dict[str, float]], alphas: Sequence[float] = DEFAULT_ALPHAS
+) -> str:
+    """Alfa taramasini markdown tabloya cevirir."""
+    lines = [
+        "| faz | " + " | ".join("%.1f" % a for a in alphas) + " |",
+        "|---|" + "---|" * len(alphas),
+    ]
+    for phase in sorted(sweep):
+        row = sweep[phase]
+        lines.append(
+            "| `%s` | " % phase
+            + " | ".join("%.6f" % row.get(a, 0.0) for a in alphas)
+            + " |"
+        )
+    return "\n".join(lines)
 
 
 def measure_reference(
@@ -273,8 +365,22 @@ def build_markdown(report: dict[str, Any]) -> str:
         "- max |V(turn) + V(opp)|: %.6f" % sym.get("maxAbsSum", 0.0),
         "- ortalama |V(turn) + V(opp)|: %.6f" % sym.get("meanAbsSum", 0.0),
         "- argmax uyumu: %.3f" % sym.get("argmaxAgreement", 0.0),
-        "",
     ]
+    by_phase = sym.get("byPhase") or {}
+    if by_phase:
+        lines += [
+            "",
+            "| faz | vaka | max |V+V\'| | ort |V+V\'| | argmax uyumu |",
+            "|---|---|---|---|---|",
+        ]
+        for ph in sorted(by_phase):
+            b = by_phase[ph]
+            lines.append(
+                "| `%s` | %d | %.6f | %.6f | %.3f |"
+                % (ph, b["caseCount"], b["maxAbsSum"], b["meanAbsSum"],
+                   b["argmaxAgreement"])
+            )
+    lines.append("")
     return "\n".join(lines)
 
 
@@ -302,6 +408,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT)
     ap.add_argument("--cache", type=Path, default=None)
     ap.add_argument("--paths", default=",".join(CHOOSER_NAMES))
+    ap.add_argument("--alpha-sweep", action="store_true",
+                    help="faz basina alfa (V(turn)/-V(opp) karisimi) taramasi")
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--md", type=Path, default=None)
     return ap
@@ -338,6 +446,13 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     print()
     print(build_markdown(report))
+    if args.alpha_sweep:
+        sweep = alpha_sweep(scorer, usable, equities, best)
+        report["alphaSweep"] = sweep
+        print()
+        print("## Alfa taramasi")
+        print()
+        print(build_alpha_markdown(sweep))
     if args.out:
         json.dump(report, open(args.out, "w", encoding="utf-8"), indent=1)
     if args.md:
