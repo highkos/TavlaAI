@@ -6461,6 +6461,7 @@ yaramiyor.**
 | D | cand | duz | 0,006668 | 0,013410 | 0,006738 |
 | E | cand + KL | duz | 0,006674 | 0,015511 | 0,006440 |
 | **F** | **cand** | **higgins-value** | 0,006644 | **0,032594** | 0,006779 |
+| G | cand + KL | higgins-value | 0,006745 | 0,017697 | 0,006669 |
 
 F'nin deger kafasi her seyden anlamli kotu: vs HV32 +0,018253
 [+0,012887, +0,024324], vs D +0,019184 [+0,014022, +0,024450],
@@ -6477,6 +6478,12 @@ karsilamak zorunda kaliyor; bu kapasiteyi tuketiyor. Iki duzeltme
 
 **Karar: `cand` ve `higgins-value` birlikte kullanilmayacak.**
 
+**Kol G -- agirlik kontrolu.** Ayni cift, `vw = 0,5` / `dw = 0,5`.
+Agirligi yarilamak hasarin yarisini geri aliyor (0,032594 ->
+0,017697, F'ye gore -0,014897 anlamli), ama deger kafasi hala
+HV32'den anlamli kotu (+0,003356) ve D/C32 ile berabere. Yani
+catisma kismen agirlik, **kalan acik kapasite**.
+
 ### 91.8 Mimari hukum
 
 1. **Deger kafasi darbogaz.** Politika kafasi her fazda anlamli daha
@@ -6492,8 +6499,11 @@ karsilamak zorunda kaliyor; bu kapasiteyi tuketiyor. Iki duzeltme
    ve **esli** test.
 6. **`cand` ve `higgins-value` birlikte kullanilmayacak.** Ikisi de
    deger kafasinin ayni kapasitesini hedefliyor; birlesim anlamli
-   kotu (0,032594).
+   kotu (0,032594). Agirligi yarilamak (Kol G) farki kapatmiyor --
+   **kapasite siniri**.
 7. **Sampiyon HV32** (blend 0,006121) -- ama D ve E ile farki
    anlamli degil. Yalnizca `cand`'in deger kafasina etkisi saglam.
+8. **Sirada:** F8-33 -- kapasite mi agirlik mi? Kol H (`xlarge`,
+   `cand`, vw 1,0) ve Kol I (`large`, `cand`, vw 2,0).
 
 Ayrinti: `PHASES.md` §86, `ASSUMPTIONS.md` F8-32.1.

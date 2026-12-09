@@ -31,6 +31,10 @@ gereklidir (`value_diag.paired_difference`).
 | D | cand | duz | 0,006668 | 0,013410 | 0,006738 | 0,005500 | 0,007905 | 0,004133 |
 | E | cand + KL | duz | 0,006674 | 0,015511 | 0,006440 | 0,004540 | 0,007787 | 0,004220 |
 | F | cand | higgins-value | 0,006644 | 0,032594 | 0,006779 | 0,006192 | 0,007785 | 0,003733 |
+| G | cand + KL | higgins-value | 0,006745 | 0,017697 | 0,006669 | 0,004260 | 0,008152 | 0,004753 |
+
+G kolu F'nin **agirlik kontrolu**: ayni `cand` + `higgins-value`
+cifti, fakat `vw = 0,5` / `dw = 0,5` (F'de 1,0 / 0,0).
 
 ## Esli karsilastirmalar (bootstrap, 4000 ornek)
 
@@ -47,6 +51,15 @@ gereklidir (`value_diag.paired_difference`).
 | F vs C32 (deger) | +0,016080 | [+0,009704, +0,022157] | C32 daha iyi |
 | D vs HV32 (deger) | -0,000931 | [-0,005171, +0,003931] | berabere |
 | HV32 vs D (blend) | -0,000617 | [-0,001538, +0,000332] | berabere |
+| G vs F (deger) | -0,014897 | [-0,020319, -0,009907] | G daha iyi |
+| G vs HV32 (deger) | +0,003356 | [+0,000540, +0,006505] | HV32 daha iyi |
+| G vs D (deger) | +0,004287 | [-0,001028, +0,009407] | berabere |
+| G vs C32 (deger) | +0,001183 | [-0,004851, +0,006704] | berabere |
+| G vs D (politika) | +0,000077 | [-0,000978, +0,001153] | berabere |
+| G vs D (blend) | -0,000069 | [-0,001213, +0,001105] | berabere |
+| G vs HV32 (blend) | +0,000548 | [-0,000224, +0,001393] | berabere |
+| G deger vs politika | +0,010952 | [+0,007708, +0,014531] | politika daha iyi |
+| G blend vs politika | -0,000076 | [-0,000673, +0,000666] | berabere |
 
 ## Uc bulgu
 
@@ -58,6 +71,11 @@ gereklidir (`value_diag.paired_difference`).
 3. **`cand` + `higgins-value` catisiyor.** F'nin deger kafasi
    0,032594 -- her seyden anlamli kotu. Antisimetri korunuyor, yani
    bozulma simetride degil kalitede.
+4. **Catisma agirlikla acilmiyor.** G kolu ayni cifti `vw = 0,5` ile
+   egitti: 0,032594 -> 0,017697 (F'ye gore -0,014897, anlamli). Yani
+   kaybin bir kismi agirliklandirmayla geri alinabiliyor, ama deger
+   kafasi hala HV32'den anlamli kotu (+0,003356) ve D ile berabere.
+   **Kalan acik kalite degil kapasite.** F8-33'un sorusu bu.
 
 ## Yeniden uretme
 

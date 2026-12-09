@@ -11143,6 +11143,12 @@ C32'den +0,016080 **anlamli kotu**. Antisimetri korunuyor
 Politika kafasi etkilenmiyor. Iki duzeltme de deger kafasinin ayni
 kapasitesini hedefliyor; ust uste binmiyor, catisiyor.
 
+**Kol G -- agirlik kontrolu.** Ayni cift, `vw = 0,5` / `dw = 0,5`.
+Deger kafasi 0,017697: F'ye gore -0,014897 **anlamli iyi**, ama
+HV32'den +0,003356 **anlamli kotu** ve D/C32 ile berabere. Yani
+catismanin bir kismi agirliklandirma, **kalan acik kapasite**.
+F8-33 tam olarak bunu ayirir.
+
 **Kabul edilen varsayimlar.**
 
 1. **Esli karsilastirma, iki ayri GA'dan ustundur.** Ayni vakalar

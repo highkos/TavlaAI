@@ -9900,6 +9900,7 @@ duzeltiyordu (HV32 yaris degeri 0,003759) ama contact'i bozuyordu.
 | D | cand | duz | 0,006668 | 0,013410 | 0,006738 |
 | E | cand + KL | duz | 0,006674 | 0,015511 | 0,006440 |
 | **F** | **cand** | **higgins-value** | 0,006644 | **0,032594** | 0,006779 |
+| G | cand + KL | higgins-value | 0,006745 | 0,017697 | 0,006669 |
 
 F'nin deger kafasi **her seyden anlamli kotu**:
 
@@ -9922,8 +9923,25 @@ karsilamak zorunda kaliyor; bu, kapasiteyi tuketiyor. Iki duzeltme
 ust uste binmiyor, catisiyor.
 
 **Karar: `cand` ve `higgins-value` birlikte kullanilmayacak.**
-Kol G (`cand` + `higgins-value`, vw 0,5 / dw 0,5) ayni gerekceyle
-beklentisi dusuk; sonucu bu bolume eklenecek.
+
+**Kol G -- agirlik kontrolu.** Ayni cift, fakat `vw = 0,5` /
+`dw = 0,5` (F'de 1,0 / 0,0). Amac: catismanin **agirlik** mi yoksa
+**kapasite** mi oldugunu ayirmak.
+
+| karsilastirma | delta | %95 GA | hukum |
+|---|---|---|---|
+| G vs F (deger) | -0,014897 | [-0,020319, -0,009907] | G daha iyi |
+| G vs HV32 (deger) | +0,003356 | [+0,000540, +0,006505] | HV32 daha iyi |
+| G vs D (deger) | +0,004287 | [-0,001028, +0,009407] | berabere |
+| G vs C32 (deger) | +0,001183 | [-0,004851, +0,006704] | berabere |
+| G vs D (politika) | +0,000077 | [-0,000978, +0,001153] | berabere |
+| G deger vs politika | +0,010952 | [+0,007708, +0,014531] | politika daha iyi |
+
+Agirligi yarilamak hasarin **yarisini** geri aliyor (0,032594 ->
+0,017697, F'ye gore anlamli), ama deger kafasi hala HV32'den
+**anlamli kotu** ve D/C32 ile **berabere**. Yani catisma kismen
+eyitim agirligi, ama **kalan acik kalite degil kapasite**.
+F8-33'un sorusu tam olarak bu.
 
 ### 86.8 Mimari hukum
 
@@ -9942,13 +9960,15 @@ beklentisi dusuk; sonucu bu bolume eklenecek.
    ve **esli** test. Bu, F8-32'nin en kalici katkisi.
 6. **`cand` ve `higgins-value` birlikte kullanilmayacak.** Ikisi de
    deger kafasinin ayni kapasitesini hedefliyor; birlesim anlamli
-   kotu (0,032594).
+   kotu (0,032594). Agirligi yarilamak (Kol G) hasarin yarisini
+   geri aliyor ama farki kapatmiyor -- **kapasite siniri**.
 7. **Sampiyon HV32** (blend 0,006121) -- ama D (0,006738) ve E
    (0,006440) ile arasindaki fark **anlamli degil**. Yani "en iyi
    model" secimi hala gurultulu; yalnizca `cand`'in deger kafasina
    etkisi saglam.
-8. **Sirada:** Kol B aramasinin yeniden olcumu (daha iyi deger
-   kafasi tam olarak aramanin ihtiyaci), sonra yaris fazina ozel
-   etiketleme.
+8. **Sirada:** F8-33 -- kapasite mi agirlik mi? Kol H (`xlarge`,
+   `cand`, vw 1,0) ve Kol I (`large`, `cand`, vw 2,0). Sonra Kol B
+   aramasinin yeniden olcumu (daha iyi deger kafasi tam olarak
+   aramanin ihtiyaci), sonra yaris fazina ozel etiketleme.
 
 Ayrinti: `ARCHITECTURE.md` §91, `ASSUMPTIONS.md` F8-32.1.
