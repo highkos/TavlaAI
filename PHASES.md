@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **297** | ~29 dk 56 s | ✅ 297/297 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **91** | ~12 s | ✅ 91/91 |
-| Python | `ml/tests` | **2281** | ~32 dk | ✅ 2280/2281 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2789** | | **✅ 1 bilinen hata** |
+| Python | `ml/tests` | **2291** | ~32 dk | ✅ 2290/2291 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2799** | | **✅ 1 bilinen hata** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -8891,10 +8891,66 @@ ppg -0,2230, GA [-0,3100; -0,1360], kazanma 0,433.
 kapsiyor (500 cift; 140 cift birebir ayni sonucla bitti). H32
 `search1`'de sampiyondan **istatistiksel olarak ayirt edilemiyor**.
 
-`policy` yolunun sampiyon tabani **yok** -- bu belge 4437 ve 4503
-satirlarinda bunun hic olculmedigi kayitli. Dolayisiyla -0,2570
-yalnizca `search1`'in -0,2230'ina dolayli kiyaslanabilir; aradaki
-0,034 fark 1-ply aramanin degerini gosterir, iki modeli kiyaslamaz.
+#### 80.7.1 Sampiyon `policy` tabani (F8-29'da tamamlandi)
+
+`policy` yolunun sampiyon tabani bu belge 4437 ve 4503 satirlarinda
+"hic olculmedi" diye kayitliydi. F8-29'da olculdu
+(`ml/runs/f828/champ_policy/ppg_policy.json`, ayni 1000 oyun / seed
+2026 / 6 isci):
+
+| model | yol | ppg | %95 GA | kazanma |
+|---|---|---|---|---|
+| sampiyon | `policy` | **-0,2080** | [-0,2940; -0,1240] | 0,428 |
+| sampiyon | `search1` | -0,2230 | [-0,3100; -0,1360] | 0,433 |
+| H32 | `policy` | -0,2570 | [-0,3460; -0,1700] | 0,426 |
+| H32 | `search1` | -0,2340 | [-0,3170; -0,1490] | 0,419 |
+
+**Yeni bulgu -- 1-ply arama sampiyona ZARAR veriyor, H32'ye yardim
+ediyor.** Sampiyon `policy` -> `search1`: -0,2080 -> -0,2230, yani
+**-0,0150**. H32 `policy` -> `search1`: -0,2570 -> -0,2340, yani
+**+0,0230**. Iki model arasindaki salinim 0,038.
+
+Bu, F8-26/F8-27 tezini **bagimsiz olarak** dogruluyor: arama ancak
+deger kafasi politika kafasini gectiginde kazandirir. Sampiyonun
+`value`/`policy` orani 2,90 (deger kafasi zayif) -- arama zarar veriyor.
+H32'nin orani 1,47 -- arama kazandiriyor. Yani **deger kafasinin
+mutlak ER'i degil, politika kafasina gore orani belirleyici.**
+
+Sampiyonun `value_diag` olcumu (v3 test, 350 vaka, gnubg 2-ply,
+`ml/runs/f829/value_diag_champion.json`):
+
+| secici | ER | tam | bar | contact | race |
+|---|---|---|---|---|---|
+| `policy` | 0,005934 | 0,743 | 0,005782 | 0,006876 | 0,002537 |
+| `value` | 0,017209 | 0,700 | 0,007264 | 0,009124 | **0,064519** |
+| `symvalue` | 0,013229 | 0,660 | 0,013943 | 0,015569 | 0,003019 |
+| `racefix` | 0,007720 | 0,706 | 0,007264 | 0,009124 | 0,003019 |
+
+Sampiyonun `value` ER'i C32'ninkinden (0,013434) **daha kotu** --
+egitim sirasinda deger kafasi gerilemis. Yarisi neredeyse tamamen
+race'ten geliyor (0,064519). `symvalue` (0,013229) `value`'dan
+belirgin iyi: sampiyonun deger kafasi **antisimetriden en cok zarar
+goren** kol. Bu, F8-28'in neden gerekli oldugunun en net kanitidir.
+
+#### 80.7.2 Eslesmis testler -- hepsi anlamsiz
+
+| karsilastirma | eslesmis fark | %95 GA | anlamli |
+|---|---|---|---|
+| sampiyon `policy` -> `search1` | -0,0300 | [-0,2480; +0,1900] | hayir |
+| H32 `policy` -> `search1` | +0,0460 | [-0,1720; +0,2640] | hayir |
+| sampiyon `policy` vs H32 `policy` | -0,0980 | [-0,2900; +0,0920] | hayir |
+
+**Yontemsel sonuc (onemli).** 500 ciftte eslesmis farkin standart
+hatasi ~0,11 ppg'dir; %95 GA genisligi ~0,44. Yani bu kosum
+**0,2 ppg'nin altindaki hicbir farki cozemez**. 0,05 ppg'yi cozmek
+icin ~(0,22/0,05)^2 x 500 ~ **9700 cift** gerekir -- mevcut maliyetle
+~40 saat/kol. Bu, mimari deneyleri ppg ile kapili tutmayi
+**olanaksiz** kilar.
+
+Karar: **ppg artik birincil kapi degil.** Mimari ve deger kafasi
+deneyleri `value_diag` ER ile (deterministik, saniyeler) kapilanir;
+ppg yalnizca buyuk (>= 0,2 ppg) iddialar icin ve **tek** bir dogrulama
+kosumu olarak kullanilir.
 
 ### 80.8 Cikarilan dersler
 
@@ -9043,3 +9099,152 @@ mekanik bir sebep yok. H32 `search1` ppg'si sampiyonla eslesmis fark
    buyuk) -- 3. dersle tutarli.
 
 Ayrinti: `ARCHITECTURE.md` §86, `ASSUMPTIONS.md` F8-28.1.
+
+## 82. F8-29 -- Etiket antisimetrisinin dogrudan olcumu
+
+F8-28'in 4. dersi ("bu olculebilir bir iddia") uygulandi. Arac:
+`ml/label_antisymmetry.py`. Sonuc, antisimetri hattini **kapatir**.
+
+### 82.1 On-kayitli karar kurali
+
+1. **Ana olcut:** `oddEr` (antisimetrik modelin ER tabani) HV32'nin
+   gozlenen `value` ER'ine (0,010877) **yakin** olmali. Yakin ise
+   kalan hata mimariden degil etiketten gelir.
+2. **Mekanizma:** `gap = V(P) + V(flip(P))` dagilimi sifirdan uzak
+   olmali ve `evenShare` kucuk olmamali.
+3. **Karar:** (1) ve (2) birlikte saglanirsa antisimetri hatti
+   **kapatilir**; deger kafasi antisimetrik olmamali.
+
+### 82.2 Yontem -- ve ilk denemenin yanlisi
+
+Ilk surum `antisymmetry.mirror_board` kullaniyordu. Duman testi
+**hatayi hemen gosterdi**: `vPos == vMirror` tam olarak esitti
+(0,07/0,07; -0,122/-0,122; 1,04/1,04). Sebep: `mirror_board` renkleri
+takas eder (`i -> 25-i`, isaret flip) ve **renk simetrisini** olcer --
+bu, tanimi geregi saglanir. Oysa olculmek istenen **bakim
+antisimetrisi**dir.
+
+**Dogru donusum:** ayni afterstate tahtalari, **karsi taraf zar
+atarken** degerlendirmek. `flip_perspective` fiziksel tahtayi
+degistirmez, yalnizca zar atan tarafi degistirir:
+
+- `eqPos[i] = -E(A_i, -turn)` -- egitim hedefi (hamleyi yapanin
+  perspektifi)
+- `eqFlip[i] = -E(A_i, turn)` -- ayni tahta, diger taraf zar atarken
+
+`gap = V(P) + V(flip(P))`; tam antisimetrik hedefte her vakada 0.
+
+**Ders (yontemsel):** renk simetrisi != bakim antisimetrisi. Birincisi
+tanimi geregi dogrudur ve hicbir sey olcmez; ikincisi gercek bir
+fiziksel niceliktir (tempo etkisi).
+
+### 82.3 Ayristirma
+
+- `even[i] = (eqPos + eqFlip)/2` -- antisimetrik **olmayan** bilesen
+  (tempo)
+- `odd[i] = (eqPos - eqFlip)/2` -- antisimetrik bilesen
+
+Antisimetrik bir model `V(flip(P)) = -V(P)` yazmak zorundadir; P icin
+en kucuk kareler cozumu `odd`'dur, her iki tarafta kalan hata
+`even`'dir. Iki ayri ceza:
+
+1. **MSE tabani:** `floorMse = mean(even(en iyi)^2)`.
+2. **ER tabani (asil olan):** hamle secimi afterstate'leri **siralar**.
+   Antisimetrik model yalnizca `odd` ile siralayabilir, dolayisiyla
+   `oddEr = mean(max(eqPos) - eqPos[argmax(odd)])` sert bir ER
+   tabanidir ve gozlenen `value` ER'i ile **dogrudan** kiyaslanabilir.
+
+### 82.4 Olcum (v3 test, 350 vaka, gnubg 2-ply)
+
+`ml/runs/f829/label_antisym_test_report.md`
+
+| olcum | n | max | mean | rms | p50 | p90 | p99 |
+|---|---|---|---|---|---|---|---|
+| `gap` (en iyi hamle) | 350 | 1,282000 | 0,220029 | 0,311836 | 0,146500 | 0,531200 | 0,949660 |
+| `sameMoveGap` | 350 | 1,434000 | 0,306503 | 0,381124 | 0,275000 | 0,584600 | 1,027520 |
+
+| olcum | deger |
+|---|---|
+| `|gap| < 1e-3` orani | **0,0257** |
+| en iyi indeks uyumu | **0,0286** |
+| `floorMse` | 0,024310 |
+| `valueMse` | 0,805273 |
+| taban payi | 0,0302 |
+| **`oddEr` (ER tabani)** | **0,008866** |
+| `evenEr` (yalniz cift bilesen) | 0,104463 |
+| `evenSpread` | 0,226190 |
+| `oddSpread` | 0,518897 |
+| `evenShare` | **0,4359** |
+
+Faza gore:
+
+| faz | n | gap max | gap mean | floorMse | `oddEr` | evenSpread | oddSpread |
+|---|---|---|---|---|---|---|---|
+| bar | 87 | 0,792000 | 0,228782 | 0,021700 | 0,007678 | 0,210511 | 0,498029 |
+| contact | 209 | 1,282000 | 0,259450 | 0,031198 | 0,011478 | 0,268270 | 0,629134 |
+| race | 54 | 0,323000 | 0,053352 | 0,001858 | 0,000667 | 0,088583 | 0,125861 |
+
+### 82.5 Yorum -- etiket belirgin sekilde antisimetrik degil
+
+- **Vakalarin yalnizca %2,57'sinde** `|gap| < 1e-3`. Yani etiket
+  neredeyse hicbir yerde antisimetrik degil.
+- **En iyi hamle iki bakista yalnizca %2,86 oraninda ayni.** Ayni
+  tahtayi diger taraf zar atarken degerlendirdiginizde hamle secimi
+  neredeyse tamamen degisiyor.
+- `gap` ortalamasi **0,220029** -- bu tam olarak **tempo etkisinin**
+  buyuklugu. Tavlada zar atmak ~0,15-0,25 equity degerindedir; olculen
+  sayi fiziksel olarak dogru.
+- `evenShare` **0,4359**: antisimetrik olmayan bilesen, antisimetrik
+  bilesenin %44'u kadar. Kucuk bir gurultu degil, yapisal bir terim.
+
+**Bu bir etiket kusuru degildir.** Tempo gercek bir fiziksel etkidir;
+gnubg dogru olcuyor. Kusur, **antisimetrik mimari varsayimindadir**:
+modelin girdisi 221 boyutlu vektor ve **zar atan tarafi icerir**, yani
+model tempo etkisini **temsil edebilir**. Antisimetrik kisit bunu
+yapisal olarak yasaklar.
+
+### 82.6 Karar kuralinin uygulanmasi
+
+| # | olcut | sonuc | karar |
+|---|---|---|---|
+| 1 | `oddEr` ~ HV32 `value` ER | 0,008866 vs 0,010877 | **SAGLANDI** |
+| 2 | `gap` sifirdan uzak, `evenShare` buyuk | 0,220029 / 0,4359 | **SAGLANDI** |
+| 3 | antisimetri hatti kapatilir | -- | **KAPATILDI** |
+
+Gozlenen `value` ER'in tabana orani:
+
+| kol | gozlenen `value` ER | tabana fazlasi | oran |
+|---|---|---|---|
+| C32 | 0,013434 | 0,004568 | 1,52 |
+| H32 | 0,010757 | 0,001891 | 1,21 |
+| **HV32** | **0,010877** | **0,002011** | **1,23** |
+| sampiyon | 0,017209 | 0,008343 | 1,94 |
+
+**HV32, kendi teorik tabaninin yalnizca 0,002011 ustunde.** Yani
+gozlenen `value` ER'inin **%81,5'i antisimetri altinda indirgenemez**.
+Mimarinin yapabilecegi baska bir sey yok -- F8-28'in 2. dersi sayisal
+olarak dogrulandi.
+
+### 82.7 Mimari hukum
+
+1. **Antisimetri hatti kapatildi.** Etiketin tempo bileseni buyuk
+   (`gap` 0,22), yapisal (`evenShare` 0,44) ve fiziksel olarak
+   gercek. Antisimetrik deger kafasi **yanlis tasarimdir**; F8-26'dan
+   F8-28'e kadar olan hat bu noktada durur.
+2. **Ama bosa gitmedi.** F8-28'in `higgins-value` kolu politika
+   kafasini tam geri kazandirdi (valTop1 0,8136 -> 0,8353) ve deger
+   kafasina hicbir sey kaybettirmedi. Bu, "antisimetri politika
+   kafasina zarar veriyor" endisesini **kesin olarak** kapatti.
+3. **Deger kafasi antisimetrik OLMAMALI.** Girdi zar atan tarafi
+   icerdigi icin tempo temsil edilebilir; kisitlamak yalnizca
+   `oddEr` = 0,008866 tabanini getirir.
+4. **Kalan is etikette.** F8-25.3 (gnubg 4-ply etiketleri) hala tek
+   yol. Ama artik **serbest** deger kafasiyla, antisimetri kisiti
+   olmadan. `oddEr` = 0,008866, gecilmesi gereken sayisal referanstir.
+5. **Yaris temposu en kucuk** (`oddEr` 0,000667, `gap` 0,053352).
+   Yaris, etiketin en antisimetrik oldugu faz -- bu yuzden H32/HV32
+   yarista C32'den cok daha iyi (0,0036 vs 0,0460). Antisimetri
+   yarista **dogru**, contact/bar'da **yanlis**. Bu, faz uzmanligi
+   (F7 hatti) icin somut bir gerekce.
+
+Ayrinti: `ARCHITECTURE.md` §87, `ASSUMPTIONS.md` F8-29.1.

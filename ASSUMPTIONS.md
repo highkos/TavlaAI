@@ -10871,3 +10871,75 @@ tutarli.
 yuzden `search1` ppg'sinin H32'nin -0,2340'indan anlamli farkli
 cikmasi icin mekanik bir sebep yok. H32 `search1` ppg'si sampiyonla
 eslesmis fark -0,0220, GA [-0,2280; +0,1840] ile anlamli degildi.
+
+## F8-29.1 -- Etiket antisimetrik degil; antisimetri hatti kapandi
+
+**Iddia.** gnubg 2-ply referans etiketi **antisimetrik degildir** ve
+bu bir olcum kusuru degil, gercek bir fiziksel etkidir (tempo).
+Dolayisiyla antisimetrik deger kafasi **yanlis tasarimdir**; F8-26 ->
+F8-28 hatti bu noktada kapanir.
+
+**Olcum.** `ml/label_antisymmetry.py`, v3 test, 350 vaka, gnubg 2-ply
+(`ml/runs/f829/label_antisym_test_report.md`). Ayni afterstate tahtalari
+iki bakistan degerlendirilir: `eqPos[i] = -E(A_i, -turn)` (egitim
+hedefi) ve `eqFlip[i] = -E(A_i, turn)`.
+
+**Kanit 1 -- etiket neredeyse hicbir yerde antisimetrik.**
+`gap = V(P) + V(flip(P))` ortalamasi **0,220029**, p99 **0,949660**,
+max **1,282000**. Vakalarin yalnizca **%2,57'sinde** `|gap| < 1e-3`.
+En iyi hamle iki bakista yalnizca **%2,86** oraninda ayni. Ayni tahtayi
+diger taraf zar atarken degerlendirdiginizde hamle secimi neredeyse
+tamamen degisiyor.
+
+**Kanit 2 -- bu tempo etkisidir, gurultu degil.** `gap` ortalamasi
+0,220029; tavlada zar atmak ~0,15-0,25 equity degerindedir. Olculen
+sayi fiziksel olarak dogru. Ayristirmada `evenShare` = **0,4359**:
+antisimetrik olmayan bilesen, antisimetrik bilesenin %44'u kadar --
+kucuk bir gurultu terimi degil, yapisal bir bilesen.
+
+**Kanit 3 -- antisimetrik mimarinin ER tabani gozlenen hataya cok
+yakin.** Antisimetrik model `V(flip(P)) = -V(P)` yazmak zorunda
+oldugundan P icin en kucuk kareler cozumu `odd = (eqPos - eqFlip)/2`'dir
+ve hamle secimi yalnizca `odd` ile siralanabilir. Bu, sert bir ER
+tabani verir: **`oddEr` = 0,008866**. HV32'nin gozlenen `value` ER'i
+**0,010877** -- tabanin yalnizca **0,002011** ustunde. Yani gozlenen
+`value` ER'inin **%81,5'i antisimetri altinda indirgenemez**.
+
+| kol | gozlenen `value` ER | tabana fazlasi | oran |
+|---|---|---|---|
+| C32 | 0,013434 | 0,004568 | 1,52 |
+| H32 | 0,010757 | 0,001891 | 1,21 |
+| **HV32** | **0,010877** | **0,002011** | **1,23** |
+| sampiyon | 0,017209 | 0,008343 | 1,94 |
+
+**Sonuc.** F8-28'in 2. dersi ("mimari tarafi kapandi") sayisal olarak
+dogrulandi. Antisimetrik deger kafasi kendi tabanina dayanmis
+durumda; daha iyisini yapamaz. Kalan hata **etiketin tempo
+bilesenindedir** ve mimariyle **indirgenemez**.
+
+**Karar.** Deger kafasi antisimetrik **olmamali**. F8-25.3 (gnubg
+4-ply etiketleri) hala tek yol, ama **serbest** deger kafasiyla.
+`oddEr` = 0,008866 gecilmesi gereken sayisal referanstir.
+
+**Yan bulgu -- antisimetri yarista dogru, contact/bar'da yanlis.**
+Faza gore `oddEr`: race **0,000667** (n=54), bar 0,007678 (n=87),
+contact 0,011478 (n=209). Faza gore `gap` mean: race **0,053352**,
+bar 0,228782, contact 0,259450. Yaris, etiketin neredeyse antisimetrik
+oldugu tek faz -- bu yuzden H32/HV32 yarista C32'den cok daha iyi
+(0,0036 vs 0,0460). Faz uzmanligi (F7 hatti) icin somut gerekce:
+yaris uzmaninda antisimetri **kullanilmali**, contact/bar uzmaninda
+**kullanilmamali**.
+
+**Yan bulgu -- yontemsel tuzak.** `antisymmetry.mirror_board` bu is
+icin yanlistir: renkleri takas eder ve **renk simetrisini** olcer, ki
+bu tanimi geregi saglanir. Ilk surum bu hatayi yapti ve duman testinde
+`vPos == vMirror` cikarak yakalandi. Dogru donusum ayni tahtayi
+**karsi taraf zar atarken** degerlendirmektir. Renk simetrisi !=
+bakim antisimetrisi.
+
+**Yan bulgu -- ppg artik birincil kapi degil.** 500 ciftte eslesmis
+farkin standart hatasi ~0,11 ppg, %95 GA genisligi ~0,44. Bu kosum
+**0,2 ppg'nin altindaki hicbir farki cozemez**; 0,05 ppg icin ~9700
+cift (~40 saat/kol) gerekir. Karar: mimari ve deger kafasi deneyleri
+`value_diag` ER ile (deterministik, saniyeler) kapilanir; ppg yalnizca
+>= 0,2 ppg'lik iddialar icin **tek** dogrulama kosumu olarak kullanilir.

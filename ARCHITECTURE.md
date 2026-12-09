@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     2280/2281  (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır)
+ml/tests                     2290/2291  (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır)
 Backgammon.Tests             297/297
 Backgammon.Inference.Tests   120/120
 Backgammon.UI.Tests           91/91
 ```
 
-Toplam **2789**.
+Toplam **2799**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -5867,3 +5867,81 @@ Antisimetri: max |V+V'| 0,000000, argmax 1,000 -- H32 ile ozdes.
    (gnubg 4-ply etiketleri).
 
 Ayrinti: `PHASES.md` §81, `ASSUMPTIONS.md` F8-28.1.
+
+## 87. F8-29 -- Etiket antisimetrisi: antisimetri hatti kapandi
+
+F8-28'in 4. dersi ("bu olculebilir bir iddia") uygulandi. Arac
+`ml/label_antisymmetry.py`. Sonuc, F8-26 -> F8-28 antisimetri hattini
+**kapatir**.
+
+### 87.1 Olculen nicelik
+
+`flip_perspective` fiziksel tahtayi degistirmez, yalnizca **zar atan
+tarafi** degistirir. Dolayisiyla:
+
+- `eqPos[i] = -E(A_i, -turn)` -- egitim hedefi (hamleyi yapanin
+  perspektifi)
+- `eqFlip[i] = -E(A_i, turn)` -- ayni tahta, diger taraf zar atarken
+- `gap = V(P) + V(flip(P))`; tam antisimetrik hedefte 0
+
+Ayristirma: `even = (eqPos + eqFlip)/2` (tempo, antisimetrik olmayan),
+`odd = (eqPos - eqFlip)/2` (antisimetrik). Antisimetrik bir model
+`V(flip(P)) = -V(P)` yazmak zorunda oldugu icin P icin en kucuk
+kareler cozumu `odd`'dur ve her iki tarafta kalan hata `even`'dir.
+
+Iki ceza olculur:
+
+1. `floorMse = mean(even(en iyi)^2)` -- MSE tabani.
+2. `oddEr = mean(max(eqPos) - eqPos[argmax(odd)])` -- **ER tabani**.
+   Hamle secimi afterstate'leri siraladigi icin asil olan budur ve
+   gozlenen `value` ER'i ile dogrudan kiyaslanabilir.
+
+**Yontemsel uyari:** `antisymmetry.mirror_board` bu is icin
+**yanlistir**. Renkleri takas eder ve **renk simetrisini** olcer --
+tanimi geregi saglanir, hicbir sey olcmez. Ilk surum bu hatayi yapti
+ve duman testinde `vPos == vMirror` cikarak yakalandi.
+
+### 87.2 Olcum (v3 test, 350 vaka, gnubg 2-ply)
+
+| olcum | deger |
+|---|---|
+| `gap` mean / max / p99 | 0,220029 / 1,282000 / 0,949660 |
+| `sameMoveGap` mean | 0,306503 |
+| `|gap| < 1e-3` orani | **0,0257** |
+| en iyi indeks uyumu | **0,0286** |
+| `floorMse` / `valueMse` | 0,024310 / 0,805273 |
+| **`oddEr` (ER tabani)** | **0,008866** |
+| `evenEr` | 0,104463 |
+| `evenSpread` / `oddSpread` | 0,226190 / 0,518897 |
+| `evenShare` | **0,4359** |
+
+Faza gore `oddEr`: bar 0,007678 (n=87), contact 0,011478 (n=209),
+race **0,000667** (n=54). Faza gore `gap` mean: bar 0,228782,
+contact 0,259450, race **0,053352**.
+
+### 87.3 Mimari hukum
+
+1. **Etiket antisimetrik degil ve bu bir kusur degil.** Vakalarin
+   yalnizca %2,57'sinde `|gap| < 1e-3`; en iyi hamle iki bakista
+   yalnizca %2,86 oraninda ayni. `gap` ortalamasi 0,220029 tam olarak
+   **tempo etkisinin** buyuklugudur (tavlada zar atmak ~0,15-0,25
+   equity). gnubg dogru olcuyor.
+2. **Kusur antisimetrik mimari varsayimindadir.** Modelin girdisi 221
+   boyutlu vektor ve **zar atan tarafi icerir**; yani tempo etkisi
+   temsil **edilebilir**. Antisimetrik kisit bunu yapisal olarak
+   yasaklar ve `oddEr` = 0,008866 tabanini getirir.
+3. **HV32 kendi tabaninin yalnizca 0,002011 ustunde** (0,010877 vs
+   0,008866). Gozlenen `value` ER'inin **%81,5'i antisimetri altinda
+   indirgenemez**. Mimari sonuna kadar kullanilmis.
+4. **Deger kafasi antisimetrik OLMAMALI.** F8-26 -> F8-28 hatti bu
+   noktada durur. F8-28'in `higgins-value` kolu yine de degerliydi:
+   politika kafasini tam geri kazandirdi ve "antisimetri politika
+   kafasina zarar veriyor" endisesini kesin olarak kapatti.
+5. **Antisimetri yarista dogru, contact/bar'da yanlis.** Yarista
+   `oddEr` 0,000667 ve `gap` 0,053352 -- etiket orada neredeyse
+   antisimetrik. Bu yuzden H32/HV32 yarista C32'den cok daha iyi
+   (0,0036 vs 0,0460). Faz uzmanligi (F7 hatti) icin somut gerekce.
+6. **Sirada:** F8-25.3 (gnubg 4-ply etiketleri), **serbest** deger
+   kafasiyla. `oddEr` = 0,008866 gecilmesi gereken sayisal referans.
+
+Ayrinti: `PHASES.md` §82, `ASSUMPTIONS.md` F8-29.1.
