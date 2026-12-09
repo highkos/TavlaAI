@@ -11319,3 +11319,83 @@ fazina ozel etiketleme, (3) `Strength`'in uretim yoluna
 baglanmasi.
 
 Ayrinti: `PHASES.md` §88, `ARCHITECTURE.md` §93.
+
+### F8-35.1 Antisimetri + listwise uyumlu; 1-ply arama hedef uyusmazligi
+
+**Varsayim 1 (test edildi, kabul edildi).** F8-32 Kol F'de
+`cand` + `higgins-value` birlesimi cokmustu (deger 0,032594) ve o
+zaman kok neden **kapasite** sanildi. F8-33 kapasiteyi reddetti,
+F8-34 sorunun **kayip fonksiyonu** oldugunu gosterdi. O halde cokus
+de kayip fonksiyonundan olmaliydi.
+
+**Duzeltme.** Kol L: `large` + `higgins-value` + `cand` +
+`--value-listwise-weight 0,5 --value-listwise-temperature 0,05`,
+40000 adim, batch 32, seed 0.
+
+**Olcum (n=1000, esli bootstrap 4000).** Kol L: politika 0,006709,
+deger **0,009913**, blend 0,006546. Antisimetri **kusursuz**:
+max abs(V+V') = 0,000000, ort 0,000000, argmax uyumu 1,000.
+
+**L, HV32'yi domine ediyor.** Deger kafasi -0,004428
+[-0,007886, -0,000454] **anlamli** daha iyi; politika (+0,000222) ve
+blend (+0,000425) **berabere**; antisimetri ayni. Yani L **yeni
+sampiyon** -- ilk kez hem antisimetrik hem rekabetci deger kafasina
+sahip model. F8-32'nin cokusu gercekten kayip fonksiyonundandi,
+mimariden degil.
+
+**L, J'yi gecemez.** J deger kafasinda +0,002582 [+0,000601,
++0,005257] onde. J en iyi ham ER modeli (deger 0,007331, blend
+0,005834) ama **duz simetri** (max abs(V+V') = 2,372, argmax uyumu
+0,454). Uretim icin antisimetri garantili L tercih edilir.
+
+**Deger-vs-politika acigi hala kapanmadi.** L'de +0,003204
+[+0,000384, +0,006929] -- **anlamli**. HV32'de +0,007854 idi, yani
+acik yaridan fazla kapandi ama tamamen kapanmadi: antisimetri kisiti
+deger kafasina bir miktar ifade gucu kaybettiriyor.
+
+**Varsayim 2 (test edildi, REDDEDILDI).** F8-26 (Kol B) 1-ply
+aramanin politika kafasini gecemedigini gosterdi (ppg -0,208 ->
+-0,223) ve nedeni **deger kafasinin zayifligiydi**. F8-34 o nedeni
+ortadan kaldirdigi icin arama kazanmaliydi.
+
+**Olcum.** `ml/runs/f835/search_er.py` (`er_paths.search1_values`,
+saf ONNX + refgen, onbellekli referans, gnubg gerekmez):
+
+| model | politika | deger | search1 | search1 vs politika |
+|---|---|---|---|---|
+| HV32 | 0,006487 | 0,014341 | 0,009779 | +0,003292 [+0,001173, +0,005639] |
+| J | 0,005787 | 0,007331 | 0,009542 | +0,003755 [+0,001869, +0,005741] |
+| L | 0,006709 | 0,009913 | 0,012224 | +0,005515 [+0,003278, +0,008153] |
+
+Arama **hala anlamli sekilde zarar veriyor** ve acik deger kafasi
+duzeldikce **buyuyor** (HV32 +0,0033 -> J +0,0038 -> L +0,0055).
+Arama yalnizca **kotu** deger kafasina gore kazaniyor (HV32'de
+search1 vs deger -0,004562 [-0,006654, -0,002463]); J ve L'de
+berabere.
+
+**Kok neden: hedef uyusmazligi.** Deger kafasi `cand` hedefiyle,
+yani **afterstate equity** ile egitiliyor; `V(a)` dogrudan `eq[a]`'yi
+tahmin eder ve ER olcumu tam olarak bu buyuklugu olcer. 1-ply arama
+ise `V1(a) = -E[max_o V_o(o)]` hesaplar -- rakibin en iyi yanitindan
+**sonraki** deger, baska bir buyukluk. Deger kafasi bu buyukluge
+kalibre degil; ustelik ~20 yanitin **maksimumu** gurultulu
+tahminlerde yukari yanli (winner's curse). 0-ply argmax zaten dogru
+kestirici oldugu icin arama yalnizca yanli ekler.
+
+**Sonuc.** Arama ancak deger kafasi **pozisyon** (pre-roll) equity'si
+ile egitilirse kazandirir: o zaman arama, pozisyon degerini
+afterstate degerine cevirmek icin **gerekli** olur. gnubg'nin
+1-ply/2-ply netlerini ayri egitmesinin nedeni budur. Bu yuzden
+`SearchSettings.Strength` (depth 1) **uretim yoluna baglanmaz**;
+once pozisyon-equity deger hedefi (`--value-target pos`) gerekir.
+
+**Acik riskler.**
+- `lw = 0,5` ve `T = 0,05` hala tek noktalar.
+- Yaris hala en zayif faz (L'de deger 0,021087, politika 0,005713).
+- Antisimetri kisiti deger kafasinda ~0,0032 ER'ye mal oluyor.
+- `search_er.py` yalnizca 1-ply olcer; 2-ply ve alfa-beta olculmedi.
+
+**Sirada.** (1) Pozisyon-equity deger hedefi (`--value-target pos`),
+(2) yaris fazina ozel etiketleme, (3) `lw`/`T` taramasi.
+
+Ayrinti: `PHASES.md` §89, `ARCHITECTURE.md` §94.

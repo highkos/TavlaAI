@@ -201,9 +201,21 @@ namespace Backgammon.Core
         /// Tek fark <see cref="RankBlendWeight"/> = <c>0,9</c>. Sampiyon modelde (HV32) F8-32
         /// taramasi bu degeri uc fazda da minimum buldu (bar 0,004404 / contact 0,007642 /
         /// yaris 0,002900). F8-33 bunun <b>modele ozgu</b> oldugunu gosterdi: Kol H/I'de bar
-        /// 0,7-1,0, contact 0,8, yaris 0,8-1,0 istiyor. <c>0,9</c> yine de saglam bir uzlasma
+        /// 0,7-1,0, contact 0,8, yaris 0,8-1,0 istiyor. F8-35'in yeni sampiyonu Kol L de ayni
+        /// sekilde faz basina farkli agirlik istiyor (bar 0,3 / contact 0,6 / yaris 0,9).
+        /// <c>0,9</c> yine de saglam bir uzlasma
         /// (her fazda minimuma yakin) ve faz basina ayar gerektirmez. Uretim yollari bunu
         /// kullanmali; <see cref="Default"/> geriye donuk uyumluluk icin karisimsiz kalir.
+        /// <para>
+        /// <b>UYARI (F8-35).</b> Bu ayar <see cref="DepthPly"/> = 1 birakir. F8-35, 1-ply
+        /// aramanin deger kafasi duzeldikce <b>daha da zararli</b> oldugunu olctu (ER
+        /// 0,006709 -> 0,012224, esli fark +0,005515 [+0,003278, +0,008153]). Kok neden
+        /// <b>hedef uyusmazligi</b>: deger kafasi afterstate equity'si ile egitiliyor, 1-ply
+        /// arama ise rakibin en iyi yanitindan sonraki degeri hesaplar. Arama kazanci icin
+        /// pozisyon (pre-roll) equity'si ile egitilmis ayri bir deger kafasi gerekir. Bu
+        /// yuzden bu fabrika uretim yoluna <b>baglanmamalidir</b>; yalnizca karisim
+        /// (<see cref="RankBlendWeight"/>) kullanilmalidir.
+        /// </para>
         /// </remarks>
         public static SearchSettings Strength
         {
