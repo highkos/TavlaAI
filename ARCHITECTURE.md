@@ -6158,3 +6158,136 @@ Altin testler `ml/artifacts/reference_corpus_v3.json`'dan alinan
 8 tahtayi Python'un kanonik etiketiyle sabitler.
 
 Ayrinti: `PHASES.md` §84, `ASSUMPTIONS.md` F8-31.1.
+## 90. F8-25.3 -- Etiket derinligi: 4-ply ogretmen 2-ply'den farkli degil
+
+F8-25 (§77) "capak kalitesi sinir" teshisini birakti ve gerekce
+olarak F8-20 korpusunun 2-ply etiketli olmasini gosterdi. F8-25.3 bu
+gerekceyi dogrudan olctu: gnubg 4-ply, 2-ply'den anlamli olcude
+farkli bir ogretmen mi? **Hayir.** Bu bolum olcumu ve mimari
+sonucunu belgeler.
+
+### 90.1 Protokol siniri: `eval` 2-ply'de durur
+
+`gnubg_er._equity_at` 2-ply'den derine inemez (F6-32): gnubg `eval`
+komutu yalnizca `static` / `1 ply` / `2 ply` basar. Derin hakem
+`hint` protokolunu gerektirir ve `ml/gnubg_hint.py` bunu saglar:
+
+| bilesen | rol |
+|---|---|
+| `HINT_MAX_PLIES = 4` | ust sinir |
+| `referee_for_plies(2)` | `eval` (hizli yol) |
+| `referee_for_plies(>=3)` | `hint` |
+| `hint_checked` | `verify_uniform_depth` ile tekduze derinlik |
+| `map_hints` | hint hamlelerini `afterStates` indekslerine esler |
+
+`HintMove.probs` alti sinifli dagilimi (`w wg wb - l lg lb`) bedava
+verir; **tek `hint` cagrisi hem politika hem deger hedefi uretir**.
+Bu, 4-ply yeniden etiketlemenin tek maliyetle iki kafayi
+besleyebilecegi anlamina gelir -- ama asagidaki sonuc bunu
+gereksiz kilar.
+
+### 90.2 Arac: `ml/label_depth.py`
+
+Yeni teshis araci (405 satir, saf ASCII, LF). Vaka basina iki
+ogretmen derinligini karsilastirir ve on-kayitli karar kuralini
+uygular.
+
+| olcum | tanim |
+|---|---|
+| `lossShallowVsDeep` | `eq4[best4] - eq4[best2]` |
+| `lossDeepVsShallow` | `eq2[best2] - eq2[best4]` |
+| `absDiffBest` | `abs(eq2[best2] - eq4[best2])` |
+| `maxAbsDiff` | ortak adaylar uzerinde en buyuk equity farki |
+| `distL1` | `best2` icin alti sinifli dagilimin L1 farki |
+| `bestAgrees` | iki ogretmen ayni hamleyi mi seciyor |
+| `spreadShallow/Deep` | aday araligi (her derinlikte) |
+
+Kayiplar **negatif olmayan yonde** yazilir. Ilk kosuda isaret
+tersti (`eq_d[best_s] - eq_d[best_d]` her zaman `<= 0`); duzeltildi
+ve pilot yeniden kosuldu.
+
+**Paralellik.** gnubg surec basina seridir, bu yuzden paralellik
+surec duzeyindedir: her is parcacigi **iki** `HintReferee` oturumu
+acar (sig + derin). `multiprocessing` spawn stdin betigini yeniden
+import edemedigi icin arac gercek bir dosya olarak yazildi.
+
+**Maliyet.** Tek vaka seri: 2-ply 1,0 s, 4-ply 9,6 s. Pilot
+kosusunda 60 vaka / 8 surec ~18 dk surdu (etkin ~18 s/vaka/surec);
+gnubg 4-ply bellek bant genisligine duyarli, bu yuzden 8 surecte
+CPU %51'de kaliyor.
+
+### 90.3 On-kayitli karar kurali
+
+| olcut | esik | gerekce |
+|---|---|---|
+| `mean(loss2vs4)` | `0,5 * oddEr` = **0,00443** | kayma antisimetri gurultu tabaninin yarisindan kucukse kovalamaya degmez |
+| `mean(distL1)` | **0,05** | deger hedefi icin ayri, daha gevsek kapi |
+
+Politika gecerse **ACIK**, yalnizca deger gecerse **KISMI**, ikisi de
+gecmezse **KAPALI**. `bestAgrees` kuralin parcasi **degildir**
+(`loss == 0` iken `bestAgrees == 1` oldugu icin totolojik olurdu).
+Referans taban: F8-29'un `oddEr` = 0,008866.
+
+### 90.4 Sonuc: KAPALI
+
+60 vaka (20 bar, 20 contact, 20 race), `--split val`, 2-ply vs 4-ply.
+
+| olcut | esik | olculen | gecti |
+|---|---|---|---|
+| `mean(loss2vs4)` | >= 0,00443 | **0,00045** | hayir (9,8x altinda) |
+| `mean(distL1)` | >= 0,050 | **0,01240** | hayir (4,0x altinda) |
+
+| olcum | deger |
+|---|---|
+| `loss` ortalama / medyan / p90 / maks | 0,00045 / 0 / 0 / 0,01600 |
+| `absDiffBest` ortalama | 0,01045 |
+| `maxAbsDiff` ortalama | 0,01815 |
+| `distL1` ortalama / p90 | 0,01240 / 0,02930 |
+| en iyi hamle uyumu | 0,9167 (5/60 uyusmuyor) |
+| eslesmeyen hamle (2-ply / 4-ply) | 0 / 0 |
+
+| faz | vaka | `loss` ort | `absDiffBest` | `distL1` | uyum |
+|---|---|---|---|---|---|
+| bar | 20 | 0,00055 | 0,01660 | 0,01990 | 0,9000 |
+| contact | 20 | 0,00080 | 0,01395 | 0,01650 | 0,9500 |
+| race | 20 | 0,00000 | 0,00080 | 0,00080 | 0,9000 |
+
+### 90.5 Mimari okuma
+
+1. **Politika: 4-ply pratikte ayni ogretmen.** 60 vakanin 55'inde
+   (`p90 = 0`) iki derinlik ayni hamleyi seciyor. Kalan 5 vakada
+   kayip 0,002-0,016; ortalama 0,00045 = **0,045 millipuan**, yani
+   `oddEr`'in yirmide biri.
+2. **Deger: kayma kucuk.** `distL1` 0,0124 (p90 0,0293) --
+   antisimetri tabaninin ~1,4 kati, 0,05 kapisinin cok altinda.
+3. **Yaris fazinda derinlik tamamen gereksiz** (`loss` tam 0,
+   `distL1` 0,0008). Yaris zaten neredeyse kesin degerlendiriliyor.
+4. **En buyuk kayma bar'da** (0,0199), sonra contact (0,0165). Eger
+   derinlik bir yerde onemli olsaydi orada olurdu; orada bile kapi
+   altinda.
+5. **F8-25'in teshisi curudu.** "Korpus 2-ply oldugu icin capak
+   kalitesi sinir" hipotezi **yanlis**. 4-ply yeniden etiketleme
+   (~118k pozisyon x ~10 s / 6 surec ~ 55 saat) bos yatirim olurdu.
+
+### 90.6 Yol haritasina etkisi
+
+| kaldiraclar | durum |
+|---|---|
+| 4-ply yeniden etiketleme | **kapandi** (bu bolum) |
+| capak miktari / faz kapsami | acik -- kalite degil, miktar |
+| deger kafasi okunusu (F8-30/F8-31) | aktif hat |
+| arama (Kol B) | deger kafasi iyilesene kadar beklemede |
+| daha buyuk ppg ornegi | gerekli (500 cift ~0,2 ppg yari-genislik) |
+
+### 90.7 Mimari hukum
+
+1. **gnubg `eval` 2-ply'de durur** (F6-32); derin hakem `hint` ister.
+2. **4-ply, 2-ply'nin yerine gecmez.** Politika kaybi 0,00045,
+   deger kaymasi 0,0124 -- ikisi de on-kayitli esiklerin altinda.
+3. **Yaris fazinda derinlik gereksizdir** (`loss` 0).
+4. **Karar kurali on-kayitlidir**; `bestAgrees` kuralin parcasi
+   degildir.
+5. **4-ply yeniden etiketleme yapilmayacak.** Sirada capak
+   miktari/kapsami ve deger kafasi okunusu var.
+
+Ayrinti: `PHASES.md` §85, `ASSUMPTIONS.md` F8-25.3.1.

@@ -11054,3 +11054,60 @@ olursa `-perspective` gecisi onbelleklenebilir veya karisim yalnizca
 kokte uygulanabilir.
 
 Ayrinti: `PHASES.md` §84, `ARCHITECTURE.md` §89.
+## F8-25.3.1 -- 4-ply etiketler 2-ply'den daha iyi bir ogretmen degil
+
+**Soru.** F8-25 "capak kalitesi sinir, cunku F8-20 korpusu 2-ply
+etiketli" teshisini birakti. gnubg 4-ply, 2-ply'den anlamli olcude
+farkli bir ogretmen mi?
+
+**Cevap: hayir.** On-kayitli pilot (`ml/label_depth.py`, 60 val
+vakasi: 20 bar / 20 contact / 20 race, 2-ply vs 4-ply) iki olcutun
+de altinda kaldi:
+
+| olcut | esik | olculen | oran |
+|---|---|---|---|
+| `mean(loss2vs4)` | 0,00443 | **0,00045** | 9,8x altinda |
+| `mean(distL1)` | 0,050 | **0,01240** | 4,0x altinda |
+
+**Karar: KAPALI.** 4-ply yeniden etiketleme yapilmayacak.
+
+**Dayanak olcumler.**
+
+- 60 vakanin 55'inde iki derinlik **ayni hamleyi** seciyor
+  (`loss` medyan = p90 = 0). Kalan 5 vakada kayip 0,002-0,016;
+  ortalama 0,00045 = 0,045 millipuan, yani F8-29'un `oddEr`'inin
+  (0,008866) yirmide biri.
+- Deger dagilimi kaymasi `distL1` 0,0124 (p90 0,0293) --
+  antisimetri tabaninin ~1,4 kati, ama 0,05 kapisinin cok altinda.
+- **Yaris fazinda derinlik tamamen gereksiz:** `loss` tam 0,
+  `distL1` 0,0008. Yaris zaten neredeyse kesin degerlendiriliyor.
+- En buyuk kayma **bar**'da (`distL1` 0,0199, uyum 0,90), sonra
+  contact (0,0165, 0,95). Derinlik bir yerde onemli olsaydi orada
+  olurdu; orada bile kapi altinda.
+- Eslesmeyen hamle sayisi iki derinlikte de **0** -- olcum
+  protokolu temiz.
+
+**Protokol siniri.** gnubg `eval` 2-ply'de durur (F6-32); derin
+hakem `hint` protokolunu gerektirir (`gnubg_hint.HINT_MAX_PLIES = 4`).
+`HintMove.probs` alti sinifli dagilimi bedava verdigi icin tek
+`hint` cagrisi hem politika hem deger hedefi uretebilirdi -- ama
+sonuc bunu gereksiz kilar.
+
+**Maliyet.** 4-ply `hint` tek vakada ~9,6 s (2-ply ~1,0 s). 118k
+pozisyonluk tam yeniden etiketleme ~55 saat surerdi. Pilot bunu
+onlemesi icin vardi.
+
+**Yol haritasina etkisi.** F8-25'in teshisi curudu; "daha iyi
+ogretmen" yolu kapandi. Kalan kaldiraclar: (1) capak **miktari ve
+faz kapsami** (kalite degil), (2) deger kafasinin okunusu
+(F8-30/F8-31 hatti), (3) arama (Kol B) -- deger kafasi iyilesene
+kadar beklemede, (4) daha buyuk ppg ornegi (500 cift ~0,2 ppg
+yari-genislik veriyor, onemli farklari cozemiyor).
+
+**Arac.** `ml/label_depth.py` (405 satir, saf ASCII, LF). Kayiplar
+negatif olmayan yonde yazilir; ilk kosuda isaret tersti, duzeltildi
+ve pilot yeniden kosuldu. `--workers > 1` surec duzeyinde paraleldir
+(gnubg surec basina seri; her is parcacigi iki `HintReferee` oturumu
+acar).
+
+Ayrinti: `PHASES.md` §85, `ARCHITECTURE.md` §90.
