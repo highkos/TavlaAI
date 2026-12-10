@@ -11111,4 +11111,60 @@ egitim.
 - `ml/artifacts/f839/er_selfplay_N.json`, `er_selfplay_N_b.json` -- self-play ER
 - `ml/artifacts/f839/control_N.json`, `control_ref.json` -- kontrol
 
+### 93.10 Ayirt edici ozelliklerin cozumu
+
+Siniflandirici 0,9904 AUC veriyor ama *hangi* ozellikler ayiriyor? 221
+boyutlu vektorun yerlesimi `gnubg_er.py`'de sabit: `ACTIVE_OFFSET = 0`,
+`OPP_OFFSET = 96`, her blok 24 nokta x 4 kova, `base = 4*(j-1)`, `j`
+**aktif oyuncunun kendi toplama bolgesinden** uzaklik. Kovalar:
+0 = blot (tam 1), 1 = made (>=2), 2 = >=3, 3 = yigin `(n-3)/2`.
+
+En ayirt edici 10 ozellik (Cohen d, korpus vs self-play):
+
+| # | indeks | anlam | korpus | self-play | d |
+|---|--------|-------|--------|-----------|---|
+| 1 | 17 | aktif, uzaklik 5, made | 0,101 | 0,518 | +0,970 |
+| 2 | 173 | rakip, uzaklik 20, made | 0,094 | 0,565 | +0,951 |
+| 3 | 169 | rakip, uzaklik 19, made | 0,391 | 0,750 | +0,753 |
+| 4 | 21 | aktif, uzaklik 6, made | 0,409 | 0,702 | +0,690 |
+| 5 | 3 | aktif, uzaklik 1, yigin | 0,493 | 0,101 | -0,669 |
+| 6 | 177 | rakip, uzaklik 21, made | 0,155 | 0,480 | +0,667 |
+| 7 | 18 | aktif, uzaklik 5, >=3 | 0,037 | 0,252 | +0,667 |
+| 8 | 13 | aktif, uzaklik 4, made | 0,185 | 0,470 | +0,661 |
+| 9 | 191 | rakip, uzaklik 24, yigin | 0,532 | 0,107 | -0,645 |
+| 10 | 52 | aktif, uzaklik 14, blot | 0,146 | 0,041 | -0,643 |
+
+Okunusu: bizim model 5-nokta ve 6-noktayi yapiyor, rakip de 19-21
+noktalarini yapiyor; korpusta ise her iki tarafin ace-noktasi (uzaklik
+1 ve 24) yigin halinde ve aktif tarafin 14-noktasi blot. Yani gnubg
+2-ply **muhafazakar bir priming/back-game** uslubu oynuyor: anchor tutar,
+ace-noktasini yigar, oyun uzar. Bizim model prime kurup checker kaciriyor,
+oyun erken bitiyor.
+
+Ama gercek surucu yapi degil, **oyun derinligi**:
+
+| olcu | korpus | self-play |
+|------|--------|-----------|
+| ply medyan | 48 | 26 |
+| ply p90 | 108 | 52 |
+| ply max | 223 | 91 |
+| pip medyan | 131 | 112 |
+| pip p90 | 187 | 161 |
+| pip max | 306 | 221 |
+| pip >= 160 pay | %25,5 | %11,3 |
+| pip < 60 pay | %9,0 | %18,8 |
+| kacmis checker ort. | 6,04 | 4,91 |
+| toplanmis checker ort. | 0,02 | 0,77 |
+
+Korpus **uzun oyunlari fazla, kisa oyunlari az** temsil ediyor: pip >= 160
+korpusta 2,3 kat, pip < 60 self-play'de 2,1 kat daha sik. Bu, korpus
+ER'sinin neden bir *iyimser sinir* oldugunu aciklar -- korpus, modelin
+seyrek ugradigi bir bolgeden orneklenmis.
+
+F8-40 icin dogrudan sonuc: DAgger kumesi yalnizca "daha fazla uzun oyun"
+eklememeli; modelin gercekte ulastigi **kisa ve erken** pozisyonlari
+kapsamali. Faz dengesi (contact %60 / bar %25 / race %15) korpustan
+miras alindi, ama derinlik dagilimi miras alinmadi -- bu bilincli bir
+tercih: tek degisken *hangi* pozisyonlar, faz dengesi sabit.
+
 Ayrinti: `ARCHITECTURE.md` §98, `ASSUMPTIONS.md` F8-39.1.

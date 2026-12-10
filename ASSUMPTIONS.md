@@ -11755,3 +11755,25 @@ turda mevcut modelin hatalarina asiri uyum saglayabilir.
 `gnubg_control.py`, `shift_N.json`, `er_selfplay_N.json`,
 `er_selfplay_N_b.json`, `control_N.json`, `control_ref.json`.
 Ayrinti: `PHASES.md` §93, `ARCHITECTURE.md` §98.
+
+### F8-39.2 Ayirt edici ozellikler yapiyi degil oyun derinligini gosteriyor
+
+**Varsayim.** F8-39'un 0,9904 AUC'lik ayrimi, pozisyon *yapisindan*
+(prime, anchor, blot) cok oyun *derinliginden* kaynaklaniyor.
+
+**Olcum.** 221 boyutlu vektorun en ayirt edici 10 bileseninin cozumu
+yapisal farklar veriyor (model 5-nokta ve 6-noktayi yapar, gnubg
+ace-noktasini yigar), ama tek degiskenli Cohen d en fazla 0,97. Buna
+karsilik derinlik olculeri cok daha buyuk ayrisma gosteriyor: ply medyani
+48 vs 26, pip >= 160 payi %25,5 vs %11,3, pip < 60 payi %9,0 vs %18,8,
+toplanmis checker ortalamasi 0,02 vs 0,77.
+
+**Sonuc.** Degerlendirme korpusu, modelin gercekte ulastigi pozisyon
+uzayinin uzun-oyun kuyrugunu fazla, kisa-oyun bolgesini az temsil ediyor.
+Korpus ER'si bu yuzden bir iyimser sinirdir ve F8-40'in veri seti
+derinlik dagilimini korpustan miras almamalidir.
+
+**Kirilma kosulu.** Taze bir self-play seti korpusla ayni ply/pip
+dagilimina sahip olacak sekilde katmanlanirsa ve ER farki yine kalirsa,
+derinlik aciklamasi yetersiz demektir.
+

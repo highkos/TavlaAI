@@ -7375,5 +7375,49 @@ Basari olcutu: self-play contact ER 0,018 -> 0,010 alti, korpus ER'si
   pozisyonlarinin %13'u.
 - **DAgger tek turda mevcut modelin hatalarina asiri uyum saglayabilir.**
 
+### 98.10 Ayirt edici ozelliklerin cozumu
+
+`gnubg_er.py` vektor yerlesimi: `ACTIVE_OFFSET = 0`, `OPP_OFFSET = 96`,
+her blok 24 nokta x 4 kova, `base = 4*(j-1)`, `j` aktif oyuncunun kendi
+toplama bolgesinden uzaklik. Kovalar: 0 = blot (tam 1), 1 = made (>=2),
+2 = >=3, 3 = yigin `(n-3)/2`.
+
+En ayirt edici 10 ozellik (Cohen d, korpus vs self-play):
+
+| # | indeks | anlam | korpus | self-play | d |
+|---|--------|-------|--------|-----------|---|
+| 1 | 17 | aktif, uzaklik 5, made | 0,101 | 0,518 | +0,970 |
+| 2 | 173 | rakip, uzaklik 20, made | 0,094 | 0,565 | +0,951 |
+| 3 | 169 | rakip, uzaklik 19, made | 0,391 | 0,750 | +0,753 |
+| 4 | 21 | aktif, uzaklik 6, made | 0,409 | 0,702 | +0,690 |
+| 5 | 3 | aktif, uzaklik 1, yigin | 0,493 | 0,101 | -0,669 |
+| 6 | 177 | rakip, uzaklik 21, made | 0,155 | 0,480 | +0,667 |
+| 7 | 18 | aktif, uzaklik 5, >=3 | 0,037 | 0,252 | +0,667 |
+| 8 | 13 | aktif, uzaklik 4, made | 0,185 | 0,470 | +0,661 |
+| 9 | 191 | rakip, uzaklik 24, yigin | 0,532 | 0,107 | -0,645 |
+| 10 | 52 | aktif, uzaklik 14, blot | 0,146 | 0,041 | -0,643 |
+
+Yapisal okuma: model 5-nokta ve 6-noktayi yapar, rakibin 19-21
+noktalarini yapar; korpusta her iki tarafin ace-noktasi yigin, aktif
+tarafin 14-noktasi blot. gnubg 2-ply muhafazakar priming/back-game
+uslubu oynar (anchor tut, ace-noktasini yig, oyunu uzat); model prime
+kurup checker kacirir, oyun erken biter.
+
+Gercek surucu **oyun derinligi**:
+
+| olcu | korpus | self-play |
+|------|--------|-----------|
+| ply medyan / p90 / max | 48 / 108 / 223 | 26 / 52 / 91 |
+| pip medyan / p90 / max | 131 / 187 / 306 | 112 / 161 / 221 |
+| pip >= 160 pay | %25,5 | %11,3 |
+| pip < 60 pay | %9,0 | %18,8 |
+| kacmis checker ort. | 6,04 | 4,91 |
+| toplanmis checker ort. | 0,02 | 0,77 |
+
+Korpus uzun oyunlari fazla, kisa oyunlari az temsil eder. Bu yuzden
+korpus ER'si bir **iyimser sinir**dir: korpus, modelin seyrek ugradigi
+bir bolgeden orneklenmistir. F8-40'in DAgger kumesi bu yuzden faz
+dengesini korpustan miras alir ama derinlik dagilimini almaz.
+
 Ayrinti: `PHASES.md` §93, `ASSUMPTIONS.md` F8-39.1,
 `ml/artifacts/f839/README.md`.
