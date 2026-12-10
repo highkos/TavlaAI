@@ -1,0 +1,27 @@
+{
+  "available": {
+    "bar": 17768,
+    "contact": 22851,
+    "race": 4293
+  },
+  "duplicates": 3604,
+  "elapsedSeconds": 81.1,
+  "games": 1200,
+  "leaked": 1,
+  "model": "ml\\artifacts\\f838\\champion_N.onnx",
+  "phaseCounts": {
+    "bar": 5000,
+    "contact": 12000,
+    "race": 3000
+  },
+  "quotas": {
+    "bar": 5000,
+    "contact": 12000,
+    "race": 3000
+  },
+  "records": 60009,
+  "seed": 20261211,
+  "shortfall": {},
+  "unique": 56405,
+  "written": 20000
+}

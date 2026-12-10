@@ -7419,5 +7419,97 @@ korpus ER'si bir **iyimser sinir**dir: korpus, modelin seyrek ugradigi
 bir bolgeden orneklenmistir. F8-40'in DAgger kumesi bu yuzden faz
 dengesini korpustan miras alir ama derinlik dagilimini almaz.
 
+## 99. F8-40 -- DAgger: kendi dagitimimizdan gelen pozisyonlarla yeniden egitim
+
+F8-39 (§98) degerlendirme korpusunun modelimizin kendi oyunundan hic
+pozisyon icermedigini gosterdi ve iki dagitim 0,9904 AUC ile
+ayrilabiliyor. F8-40 standart cozumu uygular: DAgger. Tek degisken veri
+kumesi; mimari, kayip, tarif ve tohum N ile ayni.
+
+### 99.1 Veri hatti
+
+`ml/runs/f840/dagger.py` `gen` alt komutu:
+
+1. `corpus2._play_game` + `corpus2._model_chooser` ile N - N oynar
+   (1200 oyun, tohum 20261211).
+2. Karar kayitlarini `corpus2.board_hash` ile tekillestirir.
+3. 1000 referans-korpus hash'ini dislar (sizinti filtresi).
+4. `er_harness.classify_phase` ile faz etiketler.
+5. Faz kotalarina gore dengeler: contact %60 / bar %25 / race %15.
+6. `phase_corpus.write_positions_file` biciminde yazar:
+   `[[board, turn, dice, whiteOff, blackOff], ...]`.
+
+Sonuc: 60.009 kayit -> 56.405 tekil -> 20.000 yazildi (contact 12.000 /
+bar 5.000 / race 3.000), eksik yok.
+
+Etiketleme `gnubg_distill.py label-policy --positions-file ... --plies 2
+--dists --shards 8 --shard-index i` ile 8 paralel dilimde yapilir.
+Dilimler pozisyon dosyasindan **bitisik** kesilir, boylece ayrik
+kalirlar. Olculen maliyet: 2,2 s/pozisyon (2-ply, `--dists`), 8 dilimde
+298 dakika duvar saati.
+
+Birlestirme `merge-policy` ile: 118.371 + 19.999 = 138.370 pozisyon,
+3.185.741 aday, `dist` eksik 3.719 (hepsi mevcut korpustan).
+
+### 99.2 Egitim
+
+N'nin tarifi birebir korunur:
+
+```
+--profile large --symmetry --symmetry-mode higgins-value
+--steps 40000 --lr 0.001 --batch 32
+--value-weight 1.0 --dist-weight 2.0 --policy-temperature 0.1
+--value-target cand --value-listwise-weight 0.5
+--value-listwise-temperature 0.05
+--val-fraction 0.1 --patience 0 --eval-every 500
+--weight-decay 0.0001 --lr-schedule cosine --lr-final-ratio 0.1
+--seed 0 --device cuda
+```
+
+642.567 parametre, en iyi adim 38.000, 34 dakika. Ihracat ONNX v2,
+parite max |dval| 1,371e-06 / max |dpol| 3,815e-05.
+
+### 99.3 Olcum sonuclari
+
+gnubg korpusu (n = 1000):
+
+| secici | N | P | eslesmis P - N |
+|--------|---|----|----------------|
+| `policy` | 0,006207 | 0,006494 | +0,000287 [-0,000906, +0,001446] |
+| `value` | 0,008149 | 0,007072 | -0,001077 [-0,003108, +0,000526] |
+| `blend` | 0,005981 | 0,006202 | -- |
+
+Taze self-play seti (n = 1000, tohum 20261212):
+
+| faz | N | P | P - N | %95 GA |
+|-----|---|---|-------|--------|
+| tumu | 0,009910 | 0,006702 | -0,003208 | [-0,005030, -0,001436] |
+| bar | 0,006036 | 0,006448 | +0,000412 | [-0,001616, +0,002584] |
+| contact | 0,012388 | 0,007595 | -0,004793 | [-0,007552, -0,002193] |
+| race | 0,006453 | 0,003553 | -0,002900 | [-0,007287, +0,000633] |
+
+gnubg 0-ply kontrolu (ayni set): gnubg0 0,003736, N 0,009825,
+P 0,006810. Oran N 2,63x, P 1,82x.
+
+### 99.4 Yorum
+
+DAgger contact ER'sini %38 dusurdu ve korpusta esdeger kaldi. Ama
+kendi pozisyonlarimizda hala gnubg 0-ply'nin 1,82 katiyiz. Iki tur
+daha (veya daha buyuk self-play payi) gerekli. Faz dengesi korpustan
+miras alindi; bearoff (%14) olcum disinda kaldi.
+
+### 99.5 Kalan risk
+
+- n = 1000; bar ve race berabere, isaretleri belirsiz.
+- Kapi 1 esigi keyfi (0,006494 vs 0,0065); esdegerlik okumasi esas.
+- Egitim/val kumesi degisti, valTop1/valCe/valValueMse
+  karsilastirilamaz.
+- Tek tur, tek tohum; egitim varyansi olculmedi.
+- Sizinti filtresi yalnizca hash tabanli.
+- gnubg 0-ply taban, hedef degil.
+
+Ayrinti: `PHASES.md` §94, `ASSUMPTIONS.md` F8-40.1,
+`ml/artifacts/f840/README.md`.
+
 Ayrinti: `PHASES.md` §93, `ASSUMPTIONS.md` F8-39.1,
 `ml/artifacts/f839/README.md`.

@@ -11777,3 +11777,26 @@ derinlik dagilimini korpustan miras almamalidir.
 dagilimina sahip olacak sekilde katmanlanirsa ve ER farki yine kalirsa,
 derinlik aciklamasi yetersiz demektir.
 
+### F8-40.1 DAgger tek turda contact ER'sini dusurur ama dagitim disi boslugu kapatmaz
+
+**Varsayim.** Modelin kendi ziyaret ettigi pozisyonlari egitim kumesine
+katmak, self-play pozisyonlarindaki hata oranini gnubg korpusundaki
+seviyeye yaklastirir.
+
+**Olcum.** 20.000 DAgger pozisyonu (N - N, tohum 20261211, gnubg 2-ply
+etiketli) mevcut 118.371 pozisyonluk korpusa eklendi; N'nin tarifi
+birebir korunarak yeniden egitildi. Taze self-play setinde (n = 1000)
+contact ER'si 0,012388 -> 0,007595 (-%38, eslesmis fark -0,004793
+[-0,007552, -0,002193]). gnubg korpusunda (n = 1000) policy ER'si
+0,006207 -> 0,006494 (eslesmis fark +0,000287 [-0,000906, +0,001446],
+berabere) ve deger kafasi 0,008149 -> 0,007072.
+
+**Sonuc.** Tek tur DAgger iki kapiyi da gecirdi ve contact fazinda
+anlamli kazanc sagladi, korpusta gerileme yaratmadan. Ama ayni sette
+gnubg 0-ply 0,003736 iken model 0,006810 -- oran 2,63x'ten 1,82x'e
+indi, **kapanmadi**. Dagitim disi olma durumu azaldi, bitmedi.
+
+**Kirilma kosulu.** Ikinci ve ucuncu DAgger turu 1,82x'i 1,2x'in altina
+indirmezse, kalan bosluk veri kapsamindan degil baska bir seyden
+(kapasite, hedef tanimi, arama) kaynaklaniyor demektir.
+

@@ -1,0 +1,170 @@
+{
+  "corpus": {
+    "borneOffMean": 0.02,
+    "escapedMean": 6.04,
+    "n": 1000,
+    "pip": {
+      "max": 306.0,
+      "median": 131.0,
+      "min": 26.0,
+      "p10": 62.0,
+      "p25": 95.0,
+      "p75": 160.0,
+      "p90": 187.0
+    },
+    "ply": {
+      "max": 223,
+      "median": 48,
+      "min": 1,
+      "p10": 10,
+      "p25": 22,
+      "p75": 76,
+      "p90": 108
+    }
+  },
+  "pipHistogramPercent": {
+    "corpus": {
+      "0-60": 9.0,
+      "100-120": 13.3,
+      "120-140": 16.4,
+      "140-160": 17.4,
+      "160-400": 25.5,
+      "60-80": 8.6,
+      "80-100": 9.8
+    },
+    "selfPlay": {
+      "0-60": 18.8,
+      "100-120": 11.8,
+      "120-140": 15.6,
+      "140-160": 18.5,
+      "160-400": 11.3,
+      "60-80": 11.3,
+      "80-100": 12.6
+    }
+  },
+  "selfPlay": {
+    "borneOffMean": 0.77,
+    "escapedMean": 4.91,
+    "n": 2589,
+    "pip": {
+      "max": 221.0,
+      "median": 112.0,
+      "min": 3.0,
+      "p10": 41.0,
+      "p25": 70.0,
+      "p75": 145.0,
+      "p90": 161.0
+    },
+    "ply": {
+      "max": 91,
+      "median": 26,
+      "min": 0,
+      "p10": 6,
+      "p25": 13,
+      "p75": 41,
+      "p90": 52
+    }
+  },
+  "topFeatures": [
+    {
+      "block": "active",
+      "bucket": "made(>=2)",
+      "cohensD": 0.97,
+      "corpusMean": 0.101,
+      "distance": 5,
+      "index": 17,
+      "meaning": "active player, distance 5 from own bear-off, made(>=2)",
+      "selfPlayMean": 0.518
+    },
+    {
+      "block": "opponent",
+      "bucket": "made(>=2)",
+      "cohensD": 0.951,
+      "corpusMean": 0.094,
+      "distance": 20,
+      "index": 173,
+      "meaning": "opponent player, distance 20 from own bear-off, made(>=2)",
+      "selfPlayMean": 0.565
+    },
+    {
+      "block": "opponent",
+      "bucket": "made(>=2)",
+      "cohensD": 0.753,
+      "corpusMean": 0.391,
+      "distance": 19,
+      "index": 169,
+      "meaning": "opponent player, distance 19 from own bear-off, made(>=2)",
+      "selfPlayMean": 0.75
+    },
+    {
+      "block": "active",
+      "bucket": "made(>=2)",
+      "cohensD": 0.69,
+      "corpusMean": 0.409,
+      "distance": 6,
+      "index": 21,
+      "meaning": "active player, distance 6 from own bear-off, made(>=2)",
+      "selfPlayMean": 0.702
+    },
+    {
+      "block": "active",
+      "bucket": "stack(n-3)/2",
+      "cohensD": -0.669,
+      "corpusMean": 0.493,
+      "distance": 1,
+      "index": 3,
+      "meaning": "active player, distance 1 from own bear-off, stack(n-3)/2",
+      "selfPlayMean": 0.101
+    },
+    {
+      "block": "opponent",
+      "bucket": "made(>=2)",
+      "cohensD": 0.667,
+      "corpusMean": 0.155,
+      "distance": 21,
+      "index": 177,
+      "meaning": "opponent player, distance 21 from own bear-off, made(>=2)",
+      "selfPlayMean": 0.48
+    },
+    {
+      "block": "active",
+      "bucket": "made(>=3)",
+      "cohensD": 0.667,
+      "corpusMean": 0.037,
+      "distance": 5,
+      "index": 18,
+      "meaning": "active player, distance 5 from own bear-off, made(>=3)",
+      "selfPlayMean": 0.252
+    },
+    {
+      "block": "active",
+      "bucket": "made(>=2)",
+      "cohensD": 0.661,
+      "corpusMean": 0.185,
+      "distance": 4,
+      "index": 13,
+      "meaning": "active player, distance 4 from own bear-off, made(>=2)",
+      "selfPlayMean": 0.47
+    },
+    {
+      "block": "opponent",
+      "bucket": "stack(n-3)/2",
+      "cohensD": -0.645,
+      "corpusMean": 0.532,
+      "distance": 24,
+      "index": 191,
+      "meaning": "opponent player, distance 24 from own bear-off, stack(n-3)/2",
+      "selfPlayMean": 0.107
+    },
+    {
+      "block": "active",
+      "bucket": "blot(1)",
+      "cohensD": -0.643,
+      "corpusMean": 0.146,
+      "distance": 14,
+      "index": 52,
+      "meaning": "active player, distance 14 from own bear-off, blot(1)",
+      "selfPlayMean": 0.041
+    }
+  ]
+}
