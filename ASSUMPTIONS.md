@@ -11386,8 +11386,10 @@ kestirici oldugu icin arama yalnizca yanli ekler.
 ile egitilirse kazandirir: o zaman arama, pozisyon degerini
 afterstate degerine cevirmek icin **gerekli** olur. gnubg'nin
 1-ply/2-ply netlerini ayri egitmesinin nedeni budur. Bu yuzden
-`SearchSettings.Strength` (depth 1) **uretim yoluna baglanmaz**;
-once pozisyon-equity deger hedefi (`--value-target pos`) gerekir.
+`SearchSettings.Strength` **`DepthPly = 0`** olarak degistirildi
+(karisim `w = 0,9` kalir); once pozisyon-equity deger hedefi
+(`--value-target pos`) gerekir. Test:
+`RankBlendTests.Strength_IsZeroPlyPlusBlend`.
 
 **Acik riskler.**
 - `lw = 0,5` ve `T = 0,05` hala tek noktalar.
@@ -11399,3 +11401,57 @@ once pozisyon-equity deger hedefi (`--value-target pos`) gerekir.
 (2) yaris fazina ozel etiketleme, (3) `lw`/`T` taramasi.
 
 Ayrinti: `PHASES.md` §89, `ARCHITECTURE.md` §94.
+
+### F8-36.1 -- 1-ply arama kaybi max yanliligi degil, hedef uyusmazligi
+
+**Soru.** F8-35 1-ply aramanin politika kafasini gecmedigini ve acigin
+deger kafasi duzeldikce buyudugunu gosterdi (HV32 +0,0033 -> J +0,0038 ->
+L +0,0055). Bu, (A) `max_o V_o(o)` yukari yanli oldugu icin mi, yoksa
+(B) deger kafasi afterstate equity'si ile egitildigi icin mi?
+
+**Varsayim (test edilen).** A dogruysa, yanit secimini deger kafasinin
+maksimumu yerine **politika kafasi** yapmak (`search1p`) ya da politika
+agirlikli beklenti (`search1m`) kullanmak `search1`'i gecmeli. Politika
+kafasi deger kafasindan daha iyi (L: 0,0067 vs 0,0099), yani yanit
+secimini o yaparsa max yanliligi buyuk olcude kalkar.
+
+**Olcum.** n=1000, `--split all`, gnubg 2-ply referansi, esli bootstrap
+4000. Dort varyant: `search1` (max), `search1p` (politika secer),
+`search1m` (politika agirlikli), `search1avg` (duz ortalama, kontrol).
+
+**Sonuc -- A reddedildi.**
+
+| karsilastirma | L | J |
+|---|---|---|
+| `search1p` vs `search1` | -0,000224 [-0,000635, +0,000164] berabere | +0,000000 [0, 0] **ayni** |
+| `search1m` vs `search1` | +0,001962 [+0,000966, +0,003023] kotu | +0,001743 [+0,000927, +0,002587] kotu |
+| `search1avg` vs `search1` | +0,020646 [+0,016334, +0,025290] kotu | +0,043858 [+0,037970, +0,050175] kotu |
+
+`search1p` `search1` ile istatistiksel olarak ayni; J'de **birebir ayni**
+(fark tam 0,000000). Yani politika kafasinin sectigi yanit, deger
+kafasinin maksimumunun sectigi yanitla ayni -- maksimum gurultulu bir
+aykiri deger secmiyor. `search1m` maksimumu yumusattigi icin **kotu**.
+`search1avg` **felaket**: deger kafasi yanit dagilimi uzerinde kalibre
+degil.
+
+**Karar.** Kayip bir tahmin gurultusu problemi degil, bir **buyukluk
+uyusmazligi** problemi. Deger kafasi `cand` hedefiyle egitildigi icin
+`V(a)` dogrudan `eq[a]`'yi tahmin ediyor -- ER'nin olctugu buyuklugun ta
+kendisi. 0-ply argmax bu yuzden dogru tahminci. 1-ply arama
+`V1(a) = -E[max_o V_o(o)]` hesaplar; bu `eq[a]` degil ve derinlik olarak
+gnubg **1-ply**'a karsilik gelir, olcum ise gnubg **2-ply** referansina
+karsi yapiliyor. Politika kafasi gnubg 2-ply'nin **secimini** dogrudan
+taklit ettigi icin 0-ply politika 1-ply aramayi geciyor.
+
+**Duzeltme.** F8-35'in "--value-target pos" onerisi gecersiz: sorun
+pozisyon/afterstate ekseni degil, **arama derinligi** ekseni. Arama
+kazanci icin deger kafasinin **arama bileseni** olarak egitilmesi
+gerekir (etiket = arama derinligindeki deger). gnubg'nin 0/1/2-ply icin
+ayri aglar tutmasi tesaduf degil.
+
+**Uretim yansimasi.** `SearchSettings.Strength` `DepthPly = 0` +
+`RankBlendWeight = 0,9` kullanir; 1-ply arama uretimde kapali. `Default`
+ve `Reference` degismedi.
+
+Ayrinti: `PHASES.md` §90, `ARCHITECTURE.md` §95,
+`ml/artifacts/f836/README.md`.

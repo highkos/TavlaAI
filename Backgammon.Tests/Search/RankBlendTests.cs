@@ -152,13 +152,15 @@ namespace Backgammon.Tests
         }
 
         [Test]
-        public void Strength_IsDefaultPlusBlend()
+        public void Strength_IsZeroPlyPlusBlend()
         {
             SearchSettings s = SearchSettings.Strength;
             SearchSettings d = SearchSettings.Default;
 
             Assert.That(s.RankBlendWeight, Is.EqualTo(0.9f), "F8-32 taraması w = 0,9'u optimal buldu");
-            Assert.That(s.DepthPly, Is.EqualTo(d.DepthPly));
+            Assert.That(s.DepthPly, Is.EqualTo(0),
+                        "F8-35: 1-ply arama değer kafası düzeldikçe daha da zararlı (hedef uyumsuzluğu)");
+            Assert.That(s.IsProductionViable, Is.True, "depth 0 üretimde geçerli olmalı");
             Assert.That(s.MaxCandidatesRoot, Is.EqualTo(d.MaxCandidatesRoot));
             Assert.That(s.MaxCandidatesInner, Is.EqualTo(d.MaxCandidatesInner));
             Assert.That(s.UseAlphaBeta, Is.EqualTo(d.UseAlphaBeta));

@@ -195,26 +195,43 @@ namespace Backgammon.Core
         }
 
         /// <summary>
-        /// F8-33: <b>guc</b> ayarlari -- <see cref="Default"/> + siralama karisimi.
+        /// F8-33 / F8-35: <b>guc</b> ayarlari -- <see cref="Default"/> + siralama karisimi,
+        /// 1-ply arama <b>kapatilmis</b>.
         /// </summary>
         /// <remarks>
-        /// Tek fark <see cref="RankBlendWeight"/> = <c>0,9</c>. Sampiyon modelde (HV32) F8-32
+        /// <para>
+        /// <see cref="RankBlendWeight"/> = <c>0,9</c>. Sampiyon modelde (HV32) F8-32
         /// taramasi bu degeri uc fazda da minimum buldu (bar 0,004404 / contact 0,007642 /
         /// yaris 0,002900). F8-33 bunun <b>modele ozgu</b> oldugunu gosterdi: Kol H/I'de bar
         /// 0,7-1,0, contact 0,8, yaris 0,8-1,0 istiyor. F8-35'in yeni sampiyonu Kol L de ayni
         /// sekilde faz basina farkli agirlik istiyor (bar 0,3 / contact 0,6 / yaris 0,9).
-        /// <c>0,9</c> yine de saglam bir uzlasma
-        /// (her fazda minimuma yakin) ve faz basina ayar gerektirmez. Uretim yollari bunu
-        /// kullanmali; <see cref="Default"/> geriye donuk uyumluluk icin karisimsiz kalir.
+        /// <c>0,9</c> yine de saglam bir uzlasma (her fazda minimuma yakin) ve faz basina ayar
+        /// gerektirmez. <see cref="Default"/> geriye donuk uyumluluk icin karisimsiz kalir.
+        /// </para>
         /// <para>
-        /// <b>UYARI (F8-35).</b> Bu ayar <see cref="DepthPly"/> = 1 birakir. F8-35, 1-ply
-        /// aramanin deger kafasi duzeldikce <b>daha da zararli</b> oldugunu olctu (ER
-        /// 0,006709 -> 0,012224, esli fark +0,005515 [+0,003278, +0,008153]). Kok neden
-        /// <b>hedef uyusmazligi</b>: deger kafasi afterstate equity'si ile egitiliyor, 1-ply
-        /// arama ise rakibin en iyi yanitindan sonraki degeri hesaplar. Arama kazanci icin
-        /// pozisyon (pre-roll) equity'si ile egitilmis ayri bir deger kafasi gerekir. Bu
-        /// yuzden bu fabrika uretim yoluna <b>baglanmamalidir</b>; yalnizca karisim
-        /// (<see cref="RankBlendWeight"/>) kullanilmalidir.
+        /// <b><see cref="DepthPly"/> = 0 (F8-35, F8-36).</b> F8-35, 1-ply aramanin deger
+        /// kafasi duzeldikce <b>daha da zararli</b> oldugunu olctu (Kol L: ER 0,006709 ->
+        /// 0,012224, esli fark +0,005515 [+0,003278, +0,008153]; Kol J: +0,003755; HV32:
+        /// +0,003292). Acik deger kafasi duzeldikce <b>buyuyor</b>, yani neden deger
+        /// kafasinin zayifligi degil.
+        /// </para>
+        /// <para>
+        /// F8-36 iki rakip aciklamayi ayirdi. <b>Max yanliligi (winner's curse)
+        /// reddedildi:</b> yanit secimini politika kafasina birakmak (<c>search1p</c>)
+        /// <c>search1</c> ile istatistiksel olarak ayni cikti (Kol J'de fark tam 0,000000),
+        /// politika agirlikli beklenti (<c>search1m</c>) ise anlamli olcude <b>kotu</b>.
+        /// <b>Hedef uyusmazligi dogrulandi:</b> deger kafasi <c>cand</c> hedefiyle, yani
+        /// dogrudan <c>eq[a]</c> ile egitiliyor -- ER'nin olctugu buyuklugun ta kendisi.
+        /// 0-ply argmax bu yuzden zaten dogru kestiricidir. 1-ply arama
+        /// <c>V1(a) = -E[max_o V_o(o)]</c> hesaplar; bu <c>eq[a]</c> degil, ustelik
+        /// derinlik olarak gnubg <b>1-ply</b>'a karsilik gelir, olcum ise gnubg
+        /// <b>2-ply</b> referansina karsi yapiliyor.
+        /// </para>
+        /// <para>
+        /// Arama kazanci icin deger kafasinin <b>arama bileseni</b> olarak egitilmesi
+        /// gerekir: etiket, afterstate'in kendi equity'si degil, arama derinligindeki
+        /// degeri olmali. gnubg'nin 0/1/2-ply netlerini ayri egitmesinin nedeni budur.
+        /// O calisma yapilana kadar bu fabrika <see cref="DepthPly"/> = 0 kullanir.
         /// </para>
         /// </remarks>
         public static SearchSettings Strength
@@ -222,6 +239,7 @@ namespace Backgammon.Core
             get
             {
                 SearchSettings s = Default;
+                s.DepthPly = 0;
                 s.RankBlendWeight = 0.9f;
                 return s;
             }
