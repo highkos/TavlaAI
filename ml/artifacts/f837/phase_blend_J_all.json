@@ -1,0 +1,41 @@
+{
+ "model": "ml\\runs\\f834\\J_cand_lw05\\model.onnx",
+ "fitSplit": "cal",
+ "evalSplit": "all",
+ "fitCount": 300,
+ "evalCount": 1000,
+ "weights": {
+  "bar": 0.9,
+  "contact": 0.9,
+  "race": 1.0
+ },
+ "flat": 0.9,
+ "er": {
+  "phaseAware": 0.005812,
+  "flat": 0.005834,
+  "policy": 0.005787
+ },
+ "paired": {
+  "phaseAware_vs_flat": {
+   "mean": -2.2e-05,
+   "ciLow": -7.4e-05,
+   "ciHigh": 2.3e-05,
+   "better": "tie",
+   "caseCount": 1000
+  },
+  "phaseAware_vs_policy": {
+   "mean": 2.5e-05,
+   "ciLow": -0.000126,
+   "ciHigh": 0.000195,
+   "better": "tie",
+   "caseCount": 1000
+  },
+  "flat_vs_policy": {
+   "mean": 4.7e-05,
+   "ciLow": -0.000117,
+   "ciHigh": 0.000215,
+   "better": "tie",
+   "caseCount": 1000
+  }
+ }
+}

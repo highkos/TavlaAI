@@ -6972,3 +6972,102 @@ derinligi** ekseni.
 
 Ayrinti: `PHASES.md` §90, `ASSUMPTIONS.md` F8-36.1,
 `ml/artifacts/f836/README.md`.
+
+---
+
+## 96. F8-37 -- Faz basina karisim agirligi ve ply merdiveni
+
+### 96.1 Amac
+
+F8-32/F8-33 tek bir siralama karisimi agirligi (`w = 0,9`) kullaniyordu.
+F8-33 optimal agirligin **modele ozgu** oldugunu gosterdi. F8-37 ayni
+soruyu **faz** ekseninde sorar ve F8-36'nin "hedef uyusmazligi"
+aciklamasini gnubg'nin kendisi uzerinde test eder.
+
+### 96.2 `SearchSettings` yeni alanlari
+
+| alan | tip | varsayilan | anlam |
+|---|---|---|---|
+| `UsePhaseBlendWeights` | `bool` | `false` | faz basina agirlik kullanilsin mi |
+| `RankBlendWeightBar` | `float` | `0f` | bar fazi agirligi |
+| `RankBlendWeightContact` | `float` | `0f` | temas fazi agirligi |
+| `RankBlendWeightRace` | `float` | `0f` | yaris fazi agirligi |
+| `RankBlendWeightFor(BoardPhase)` | `float` | -- | faz -> agirlik |
+
+`UsePhaseBlendWeights == false` iken `RankBlendWeightFor` her faz icin
+`RankBlendWeight` dondurur: **F8-33 davranisi birebir korunur** ve
+yalnizca `RankBlendWeight` atayan mevcut cagiranlar etkilenmez.
+
+`Default` ve `Reference(depthPly)` dort alani da `false` / `0f` tutar.
+`Strength` ise `UsePhaseBlendWeights = true` ve bar `0,2` / temas `0,6`
+/ yaris `0,9` kullanir.
+
+### 96.3 `BackgammonSearch` degisikligi
+
+Kok tahtanin fazi **bir kez** siniflandirilir:
+
+```
+float rootBlendWeight = ss.RankBlendWeightFor(BoardPhaseClassifier.Classify(state.board));
+```
+
+ve `SearchNode`'a yeni bir `float rootBlendWeight` parametresi olarak
+gecirilir. Yinelemeli `SearchNode` cagrilari `0f` gecirir: karisim
+**yalnizca kokte** uygulanir (F8-33 davranisi). Boylece faz
+siniflandirmasi arama basina tek bir `O(26)` islemdir -- olculebilir
+maliyet yok.
+
+Faz agirliklari yalnizca `UsePhaseBlendWeights` acikken dogrulanir.
+Kapaliyken varsayilan `0` degerleri gecerli olmak zorunda degildir;
+bu, `Default`'un dogrulamadan gecmesi icin gereklidir.
+
+### 96.4 Faz tanimi tutarliligi
+
+C# `BoardPhaseClassifier.Classify` (bar > temas/yaris) ile korpusun
+`phase` alani (`er_harness.classify_phase`) arasinda **1000/1000** ve
+**650/650** uyusma olculdu. Iki tanim ayni; olcum ile uretim ayni fazi
+goruyor.
+
+### 96.5 Olcum sonucu
+
+**Faz basina karisim:** disarida ornekleme (`cal` -> `test`/`all`)
+kazanci 4/4 karsilastirmada negatif verdi ama **hepsi guven araliginda
+sifiri iceriyor**. En buyugu Kol L `test` icin -0,000666
+[-0,001997, +0,000460]. Dahasi faz basina optimum **kararsiz**: Kol J
+icin `cal` fit 0,9/0,9/1,0 iken `all` optimumu 0,0/0,7/0,5.
+
+Sonuc: mekanizma tutuldu (maliyeti sifir, varsayilan kapali, test
+edilmis), kazanc **kanitlanmadi**.
+
+**Ply merdiveni (belirleyici):** gnubg'nin kendi secimi 2-ply
+referansina karsi:
+
+| yol | ER | tam eslesme |
+|---|---|---|
+| gnubg0 | 0,006912 | 0,773 |
+| gnubg1 | 0,007305 | 0,774 |
+| gnubg2 | 0,000000 | 1,000 |
+
+`gnubg1 - gnubg0` = +0,000393 [-0,001443, +0,002380] -- **berabere**.
+gnubg'nin kendi 1-ply aramasi 2-ply hedefe karsi kendi 0-ply'ini
+gecemiyor. F8-36'nin aciklamasi boylece **genellesiyor**: sorun bizim
+uygulamamiz degil, 1-ply aramanin 2-ply hedefe karsi yapisal
+yetersizligi.
+
+**Biz neredeyiz:** politika kafamiz gnubg0 ve gnubg1 ile esli olarak
+ayni seviyede (L -0,000203 / -0,000596; J -0,001125 / -0,001518 --
+hepsi berabere). Faz basina: bar'da **daha iyiyiz** (L -0,003412,
+GA sifiri disliyor), temas'ta berabere, yaris'ta **daha kotuyuz**
+(L +0,004747, J +0,003053 -- ikisi de anlamli).
+
+### 96.6 Mimari cikarim
+
+1. `DepthPly = 0` kalir. Arama kazanci icin deger kafasinin **arama
+   bileseni** olarak egitilmesi gerekir (etiket = arama derinligindeki
+   deger), tipki gnubg'nin ayri 0/1/2-ply netleri gibi.
+2. **Yaris fazi** en yuksek degerli is: 150 vaka (n=1000'in %15'i) ama
+   kaybin neredeyse tamami orada. gnubg0 yarista 0,000967 ER yapiyor.
+3. Faz basina karisim bir **egilim** olarak kayitli; bagimsiz veri
+   kumesinde (n >= 2000) dogrulanmali.
+
+Ayrinti: `PHASES.md` §91, `ASSUMPTIONS.md` F8-37.1,
+`ml/artifacts/f837/README.md`.

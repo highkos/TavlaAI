@@ -149,6 +149,72 @@ namespace Backgammon.Core
         /// </remarks>
         public float RankBlendWeight;
 
+        /// <summary>
+        /// F8-37: faz basina siralama karisimi agirligi kullanilsin mi.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// <c>false</c> (varsayilan) iken <see cref="RankBlendWeight"/> <b>butun fazlarda</b>
+        /// ayni sekilde uygulanir -- F8-33 davranisi birebir korunur. Bu bayrak, yalnizca
+        /// <see cref="RankBlendWeight"/> atayan mevcut cagiranlari <b>etkilemez</b>.
+        /// </para>
+        /// <para>
+        /// <c>true</c> iken kok tahtanin fazi (<see cref="BoardPhaseClassifier.Classify">)
+        /// secilir ve <see cref="RankBlendWeightBar"/>/<see cref="RankBlendWeightContact"/>
+        /// /<see cref="RankBlendWeightRace"/> kullanilir.
+        /// </para>
+        /// <para>
+        /// <b>Neden faz basina?</b> F8-37 taramasi (n=1000, Kol L ve J) optimal agirligin
+        /// fazla <b>sistematik</b> degistigini gosterdi: bar ~0,2-0,3, contact ~0,6, yaris
+        /// ~0,9. Tek bir <c>w = 0,9</c> bar ve contact'ta minimumun uzaginda kaliyor.
+        /// </para>
+        /// <para>
+        /// <b>Kanit gucu sinirli.</b> Faz agirliklari <c>cal</c> uzerinde fit edilip
+        /// <c>test</c>/<c>all</c> uzerinde degerlendirildiginde kazanc <b>tutarlidir
+        /// ama istatistiksel olarak anlamli degildir</b>: 4/4 karsilastirmada negatif,
+        /// hepsi guven araliginda sifiri icerir (en buyugu Kol L <c>test</c> icin
+        /// -0,000666 [-0,001997, +0,000460]). Maliyeti sifir oldugu icin
+        /// <see cref="Strength"/> acik tutar; bagimsiz bir veri kumesinde dogrulanana
+        /// kadar "kanitlanmis" sayilmamalidir (bkz. ASSUMPTIONS.md F8-37.1).
+        /// </para>
+        /// </remarks>
+        public bool UsePhaseBlendWeights;
+
+        /// <summary>F8-37: bar fazinda siralama karisimi agirligi (<see cref="UsePhaseBlendWeights"/>).</summary>
+        public float RankBlendWeightBar;
+
+        /// <summary>F8-37: temas fazinda siralama karisimi agirligi (<see cref="UsePhaseBlendWeights"/>).</summary>
+        public float RankBlendWeightContact;
+
+        /// <summary>F8-37: yaris fazinda siralama karisimi agirligi (<see cref="UsePhaseBlendWeights"/>).</summary>
+        public float RankBlendWeightRace;
+
+        /// <summary>
+        /// F8-37: verilen faz icin gecerli siralama karisimi agirligi.
+        /// </summary>
+        /// <param name="phase">Kok tahtanin yapisal fazi.</param>
+        /// <returns>
+        /// <see cref="UsePhaseBlendWeights"/> kapaliyken <see cref="RankBlendWeight"/>; acikken
+        /// fazin kendi agirligi.
+        /// </returns>
+        public float RankBlendWeightFor(BoardPhase phase)
+        {
+            if (!UsePhaseBlendWeights)
+            {
+                return RankBlendWeight;
+            }
+
+            switch (phase)
+            {
+                case BoardPhase.Bar:
+                    return RankBlendWeightBar;
+                case BoardPhase.Race:
+                    return RankBlendWeightRace;
+                default:
+                    return RankBlendWeightContact;
+            }
+        }
+
         /// <summary>Yer tutucu varsayılanlar (Bölüm 10).</summary>
         public static SearchSettings Default
         {
@@ -168,7 +234,11 @@ namespace Backgammon.Core
                     TranspositionCapacity = 0,
                     UseBearoffCutoff = false,
                     DistillMode = false,
-                    RankBlendWeight = 0f
+                    RankBlendWeight = 0f,
+                    UsePhaseBlendWeights = false,
+                    RankBlendWeightBar = 0f,
+                    RankBlendWeightContact = 0f,
+                    RankBlendWeightRace = 0f
                 };
             }
         }
@@ -190,13 +260,17 @@ namespace Backgammon.Core
                 TranspositionCapacity = 0,
                 UseBearoffCutoff = false,
                 DistillMode = false,
-                RankBlendWeight = 0f
+                RankBlendWeight = 0f,
+                UsePhaseBlendWeights = false,
+                RankBlendWeightBar = 0f,
+                RankBlendWeightContact = 0f,
+                RankBlendWeightRace = 0f
             };
         }
 
         /// <summary>
-        /// F8-33 / F8-35: <b>guc</b> ayarlari -- <see cref="Default"/> + siralama karisimi,
-        /// 1-ply arama <b>kapatilmis</b>.
+        /// F8-33 / F8-35 / F8-37: <b>guc</b> ayarlari -- <see cref="Default"/> + faz basina
+        /// siralama karisimi, 1-ply arama <b>kapatilmis</b>.
         /// </summary>
         /// <remarks>
         /// <para>
@@ -233,6 +307,16 @@ namespace Backgammon.Core
         /// degeri olmali. gnubg'nin 0/1/2-ply netlerini ayri egitmesinin nedeni budur.
         /// O calisma yapilana kadar bu fabrika <see cref="DepthPly"/> = 0 kullanir.
         /// </para>
+        /// <para>
+        /// <b>Faz basina karisim (F8-37).</b> <see cref="UsePhaseBlendWeights"/> aciktir:
+        /// bar <c>0,2</c>, contact <c>0,6</c>, yaris <c>0,9</c>. F8-37 taramasi optimal
+        /// agirligin fazla sistematik degistigini gosterdi (Kol L: bar 0,3 / contact 0,6 /
+        /// yaris 0,9; Kol J: bar 0,0 / contact 0,7 / yaris 0,5). Secilen degerler iki
+        /// modelin <b>ortalama</b> kaybini minimize eden saglam uzlasmadir; tek bir
+        /// <c>w = 0,9</c> bar ve contact'ta minimumun uzaginda kaliyordu.
+        /// <b>Uyari:</b> disarida ornekleme testinde kazanc anlamli cikmadi (bkz.
+        /// <see cref="UsePhaseBlendWeights"/>); bu bir <b>egilim</b>, kanit degil.
+        /// </para>
         /// </remarks>
         public static SearchSettings Strength
         {
@@ -241,6 +325,10 @@ namespace Backgammon.Core
                 SearchSettings s = Default;
                 s.DepthPly = 0;
                 s.RankBlendWeight = 0.9f;
+                s.UsePhaseBlendWeights = true;
+                s.RankBlendWeightBar = 0.2f;
+                s.RankBlendWeightContact = 0.6f;
+                s.RankBlendWeightRace = 0.9f;
                 return s;
             }
         }

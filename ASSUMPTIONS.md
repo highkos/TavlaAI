@@ -11455,3 +11455,101 @@ ve `Reference` degismedi.
 
 Ayrinti: `PHASES.md` §90, `ARCHITECTURE.md` §95,
 `ml/artifacts/f836/README.md`.
+
+---
+
+### F8-37.1 -- Faz basina karisim agirligi ve ply merdiveni
+
+**Soru.** (a) Siralama karisimi agirligi fazla gore degismeli mi?
+(b) gnubg'nin kendi 1-ply aramasi, 2-ply referansina karsi kendi 0-ply
+degerlendiricisini geciyor mu?
+
+**Varsayim A1 (faz basina karisim).** Optimal `w` fazla sistematik
+degisir; faz basina agirlik ER'yi anlamli olcude dusurur.
+
+**Varsayim A2 (ply merdiveni).** gnubg 1-ply ER'si bizim `search1`
+ER'sine yakindir; yani F8-36'nin "hedef uyusmazligi" aciklamasi
+sayisal olarak dogrulanir.
+
+**Olcum.** n=1000, `all` bolumu, `ml/runs/f832/ref_v3_all.json`
+onbellegi, gnubg 2-ply referans. Faz agirliklari `cal` (n=300) uzerinde
+fit edilip `test` (n=350) ve `all` (n=1000) uzerinde degerlendirildi.
+Esli bootstrap 4000.
+
+**Sonuc A1 -- KISMEN DOGRULANDI, ama anlamsiz.** Oran ici tarama
+optimal `w`'nin fazla degistigini gosterdi (Kol L: bar 0,3 / temas 0,6
+/ yaris 0,9; Kol J: bar 0,0 / temas 0,7 / yaris 0,5). Disarida
+orneklemede kazanc **4/4 karsilastirmada negatif** (yon tutarli) ama
+**hepsi guven araliginda sifiri iceriyor**:
+
+| model | degerlendirme | faz agirlikli - duz 0,9 |
+|---|---|---|
+| L | `test` | -0,000666 [-0,001997, +0,000460] |
+| L | `all` | -0,000338 [-0,001236, +0,000558] |
+| J | `test` | -0,000043 [-0,000129, +0,000000] |
+| J | `all` | -0,000022 [-0,000074, +0,000023] |
+
+Dahasi faz basina optimum **kararsiz**: Kol J icin `cal` fit
+0,9/0,9/1,0 iken `all` optimumu 0,0/0,7/0,5. `cal` icinde yaris fazi
+yalnizca ~45 vaka. Bu, faz basina optimumun buyuk olcude **gurultu**
+oldugunu gosterir.
+
+**Sonuc A2 -- DOGRULANDI ve genellesti.** gnubg'nin kendi secimi
+2-ply referansina karsi:
+
+| yol | ER | 95% GA | tam eslesme |
+|---|---|---|---|
+| gnubg0 | 0,006912 | [0,005689, 0,008238] | 0,773 |
+| gnubg1 | 0,007305 | [0,005726, 0,009048] | 0,774 |
+| gnubg2 | 0,000000 | [0, 0] | 1,000 |
+
+`gnubg1 - gnubg0` = **+0,000393 [-0,001443, +0,002380] -- berabere.**
+Faz basina da hicbiri anlamli degil (bar -0,001924, temas +0,001385,
+yaris +0,000287).
+
+Yani **gnubg'nin kendi 1-ply aramasi 2-ply hedefe karsi kendi 0-ply'ini
+gecemiyor.** F8-36'nin aciklamasi bizim uygulamamizdan bagimsiz olarak
+dogrulandi ve genellesti: 1-ply arama 2-ply hedefe karsi yapisal olarak
+kazanc saglayamaz.
+
+**Yan bulgu -- nerede oldugumuz.** Politika kafamiz gnubg0 ve gnubg1 ile
+esli olarak **ayni seviyede**:
+
+| model | vs gnubg0 | vs gnubg1 |
+|---|---|---|
+| L politika | -0,000203 [-0,001800, +0,001424] | -0,000596 [-0,002453, +0,001143] |
+| J politika | -0,001125 [-0,002610, +0,000403] | -0,001518 [-0,003387, +0,000295] |
+
+Faz basina (politika vs gnubg0): bar'da **daha iyiyiz** (L -0,003412,
+GA sifiri disliyor), temas'ta berabere, yaris'ta **daha kotuyuz**
+(L +0,004747 [+0,001833, +0,008273], J +0,003053 [+0,000920, +0,005767]).
+
+**Karar.**
+
+1. `SearchSettings.Strength` faz agirliklarini **acik tutar**
+   (`UsePhaseBlendWeights = true`, bar 0,2 / temas 0,6 / yaris 0,9).
+   Maliyeti sifir, varsayilani kapali, test edilmis. Ama sonuc
+   **kanitlanmis** sayilmaz; bagimsiz veri kumesinde (n >= 2000)
+   dogrulanmalidir.
+2. `DepthPly = 0` **kesinlesir**. F8-36 bunu bizim modelimiz icin,
+   F8-37 gnubg'nin kendisi icin gosterdi.
+3. **Yaris fazi siradaki en yuksek degerli is.** Iki modelde de gnubg
+   0-ply'in anlamli olcude gerisinde; gnubg0 yarista 0,000967 ER
+   yapiyor (neredeyse hatasiz).
+
+**Riskler.**
+
+- Faz agirliklari yalnizca **iki** model (L, J) uzerinde turetildi.
+  Ucuncu bir model ortalamayi kaydirabilir.
+- `cal` bolumu yaris fazinda ~45 vaka; faz basina fit icin cok az.
+- Yaris olcumleri n=150 -- en zayif faz verdiktleri.
+- gnubg'nin `eval` komutu en fazla 2-ply uretir (F6-32); 3-ply icin
+  `hint` protokolu gerekir, yani merdiven 2-ply'da duruyor.
+- `gnubg2` tam 0 ER vermesi bir **tutarlilik kontroludur**, bir basari
+  degil: referans ile ayni kaynaktan geldigi icin tanimi geregi 0'dir.
+
+**Dosyalar.** `ml/artifacts/f837/README.md`, `ladder.json`,
+`phase_blend_*.json`, `ply_ladder.py`, `phase_blend.py`.
+Kod: `Backgammon.Core/Search/SearchSettings.cs`,
+`Backgammon.Core/Search/BackgammonSearch.cs`,
+`Backgammon.Tests/Search/RankBlendTests.cs` (7 yeni test, toplam 20).

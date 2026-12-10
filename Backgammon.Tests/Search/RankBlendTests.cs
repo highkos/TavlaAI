@@ -351,5 +351,150 @@ namespace Backgammon.Tests
             Assert.That(r9.PolicyCalls, Is.EqualTo(r0.PolicyCalls),
                         "karışım ek politika çağrısı yapmamalı");
         }
+
+        // ------------------------------------------------------------------
+        // F8-37: faz basina karisim agirligi
+        // ------------------------------------------------------------------
+
+        [Test]
+        public void PhaseWeights_OffByDefault()
+        {
+            Assert.That(SearchSettings.Default.UsePhaseBlendWeights, Is.False,
+                        "F8-37: Default faz agirliklarini kullanmamali (F8-33 davranisi korunur)");
+            Assert.That(SearchSettings.Reference(1).UsePhaseBlendWeights, Is.False,
+                        "F8-37: Reference faz agirliklarini kullanmamali");
+        }
+
+        [Test]
+        public void PhaseWeights_Disabled_FallsBackToUniformWeight()
+        {
+            var s = new SearchSettings
+            {
+                RankBlendWeight = 0.4f,
+                UsePhaseBlendWeights = false,
+                RankBlendWeightBar = 0.1f,
+                RankBlendWeightContact = 0.2f,
+                RankBlendWeightRace = 0.3f
+            };
+
+            Assert.That(s.RankBlendWeightFor(BoardPhase.Bar), Is.EqualTo(0.4f));
+            Assert.That(s.RankBlendWeightFor(BoardPhase.Contact), Is.EqualTo(0.4f));
+            Assert.That(s.RankBlendWeightFor(BoardPhase.Race), Is.EqualTo(0.4f));
+        }
+
+        [Test]
+        public void PhaseWeights_Enabled_DispatchesPerPhase()
+        {
+            var s = new SearchSettings
+            {
+                RankBlendWeight = 0.4f,
+                UsePhaseBlendWeights = true,
+                RankBlendWeightBar = 0.1f,
+                RankBlendWeightContact = 0.2f,
+                RankBlendWeightRace = 0.3f
+            };
+
+            Assert.That(s.RankBlendWeightFor(BoardPhase.Bar), Is.EqualTo(0.1f));
+            Assert.That(s.RankBlendWeightFor(BoardPhase.Contact), Is.EqualTo(0.2f));
+            Assert.That(s.RankBlendWeightFor(BoardPhase.Race), Is.EqualTo(0.3f));
+        }
+
+        [Test]
+        public void Strength_UsesPhaseWeights()
+        {
+            SearchSettings s = SearchSettings.Strength;
+
+            Assert.That(s.UsePhaseBlendWeights, Is.True, "F8-37: Strength faz agirliklarini kullanmali");
+            Assert.That(s.RankBlendWeightBar, Is.EqualTo(0.2f));
+            Assert.That(s.RankBlendWeightContact, Is.EqualTo(0.6f));
+            Assert.That(s.RankBlendWeightRace, Is.EqualTo(0.9f));
+            Assert.That(s.RankBlendWeightFor(BoardPhase.Bar), Is.EqualTo(0.2f));
+            Assert.That(s.RankBlendWeightFor(BoardPhase.Contact), Is.EqualTo(0.6f));
+            Assert.That(s.RankBlendWeightFor(BoardPhase.Race), Is.EqualTo(0.9f));
+        }
+
+        [Test]
+        public void PhaseWeights_OutOfRange_Throws()
+        {
+            BackgammonState state = SearchTestSupport.MidGame();
+            ScriptedEvaluator ev = Opposed();
+
+            Assert.That(ThrowsOnPhaseWeight(state, ev, bar: -0.01f), Is.True, "negatif bar agirligi reddedilmeli");
+            Assert.That(ThrowsOnPhaseWeight(state, ev, contact: 1.01f), Is.True, "1'den buyuk contact agirligi reddedilmeli");
+            Assert.That(ThrowsOnPhaseWeight(state, ev, race: float.NaN), Is.True, "NaN yaris agirligi reddedilmeli");
+            Assert.That(ThrowsOnPhaseWeight(state, ev), Is.False, "gecerli agirliklar kabul edilmeli");
+        }
+
+        private static bool ThrowsOnPhaseWeight(BackgammonState state, ScriptedEvaluator ev,
+                                                float bar = 0.2f, float contact = 0.6f, float race = 0.9f)
+        {
+            SearchSettings ss = Settings(0.9f);
+            ss.UsePhaseBlendWeights = true;
+            ss.RankBlendWeightBar = bar;
+            ss.RankBlendWeightContact = contact;
+            ss.RankBlendWeightRace = race;
+
+            var ws = new SearchWorkspace(16);
+            try
+            {
+                BackgammonSearch.Search(state, ss, Es, ws, ev, ev);
+                return false;
+            }
+            catch (ArgumentException)
+            {
+                return true;
+            }
+        }
+
+        [Test]
+        public void PhaseWeights_ContactRoot_UsesContactWeight()
+        {
+            BackgammonState state = SearchTestSupport.MidGame();
+            ScriptedEvaluator ev = Opposed();
+
+            Assert.That(BoardPhaseClassifier.Classify(state.board), Is.EqualTo(BoardPhase.Contact),
+                        "MidGame temas fazinda olmali (testin onkosulu)");
+
+            SearchWorkspace wsPolicy;
+            SearchResult rPolicy = Run(state, PhaseSettings(bar: 0f, contact: 1f, race: 0f), ev, ev, out wsPolicy);
+            Assert.That(rPolicy.BestSequence.ToString(), Is.EqualTo(Extreme(rPolicy.RootCandidates, false).ToString()),
+                        "contact agirligi 1 iken politika argmax'i secilmeli");
+
+            SearchWorkspace wsValue;
+            SearchResult rValue = Run(state, PhaseSettings(bar: 1f, contact: 0f, race: 1f), ev, ev, out wsValue);
+            Assert.That(rValue.BestSequence.ToString(), Is.EqualTo(Extreme(rValue.RootCandidates, true).ToString()),
+                        "contact agirligi 0 iken deger argmax'i secilmeli (bar/yaris agirliklari yok sayilir)");
+        }
+
+        [Test]
+        public void PhaseWeights_RaceRoot_UsesRaceWeight()
+        {
+            BackgammonState state = SearchTestSupport.BearOff();
+            ScriptedEvaluator ev = Opposed();
+
+            Assert.That(BoardPhaseClassifier.Classify(state.board), Is.EqualTo(BoardPhase.Race),
+                        "BearOff yaris fazinda olmali (testin onkosulu)");
+
+            SearchWorkspace wsPolicy;
+            SearchResult rPolicy = Run(state, PhaseSettings(bar: 0f, contact: 0f, race: 1f), ev, ev, out wsPolicy);
+            Assert.That(rPolicy.CandidateCount, Is.GreaterThan(1), "test icin birden cok aday gerekli");
+            Assert.That(rPolicy.BestSequence.ToString(), Is.EqualTo(Extreme(rPolicy.RootCandidates, false).ToString()),
+                        "yaris agirligi 1 iken politika argmax'i secilmeli");
+
+            SearchWorkspace wsValue;
+            SearchResult rValue = Run(state, PhaseSettings(bar: 1f, contact: 1f, race: 0f), ev, ev, out wsValue);
+            Assert.That(rValue.BestSequence.ToString(), Is.EqualTo(Extreme(rValue.RootCandidates, true).ToString()),
+                        "yaris agirligi 0 iken deger argmax'i secilmeli (bar/contact agirliklari yok sayilir)");
+        }
+
+        private static SearchSettings PhaseSettings(float bar, float contact, float race)
+        {
+            SearchSettings ss = Settings(0.5f);
+            ss.UsePhaseBlendWeights = true;
+            ss.RankBlendWeightBar = bar;
+            ss.RankBlendWeightContact = contact;
+            ss.RankBlendWeightRace = race;
+            return ss;
+        }
     }
 }

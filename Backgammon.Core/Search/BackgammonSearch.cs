@@ -84,6 +84,32 @@ namespace Backgammon.Core
                     "RankBlendWeight [0, 1] aralığında olmalı: " + ss.RankBlendWeight, nameof(ss));
             }
 
+            // F8-37: faz basina karisim agirliklari yalnizca acikken dogrulanir; kapaliyken
+            // alanlar kullanilmaz ve varsayilan 0 degerleri gecerli olmak zorunda degildir.
+            if (ss.UsePhaseBlendWeights)
+            {
+                if (!(ss.RankBlendWeightBar >= 0f && ss.RankBlendWeightBar <= 1f))
+                {
+                    throw new ArgumentException(
+                        "RankBlendWeightBar [0, 1] aralığında olmalı: " + ss.RankBlendWeightBar, nameof(ss));
+                }
+
+                if (!(ss.RankBlendWeightContact >= 0f && ss.RankBlendWeightContact <= 1f))
+                {
+                    throw new ArgumentException(
+                        "RankBlendWeightContact [0, 1] aralığında olmalı: " + ss.RankBlendWeightContact,
+                        nameof(ss));
+                }
+
+                if (!(ss.RankBlendWeightRace >= 0f && ss.RankBlendWeightRace <= 1f))
+                {
+                    throw new ArgumentException(
+                        "RankBlendWeightRace [0, 1] aralığında olmalı: " + ss.RankBlendWeightRace, nameof(ss));
+                }
+            }
+
+            float rootBlendWeight = ss.RankBlendWeightFor(BoardPhaseClassifier.Classify(state.board));
+
             bool usePolicy = ss.UsePolicyOrdering && policyEvaluator != null;
             ICombinedBatchEvaluator combined = usePolicy ? evaluator as ICombinedBatchEvaluator : null;
             IExactValueEvaluator exactEvaluator = ss.UseBearoffCutoff ? evaluator as IExactValueEvaluator : null;
@@ -96,7 +122,7 @@ namespace Backgammon.Core
             bool isPass;
             float value = SearchNode(state, ss.DepthPly, 0, true, L, U, ss, es, ws, evaluator,
                                      policyEvaluator, combined, usePolicy, exactEvaluator,
-                                     out bestIndex, out isPass);
+                                     rootBlendWeight, out bestIndex, out isPass);
 
             AfterStateList rootList = ws.ListAt(0);
             int candidateCount = rootList.Count;
@@ -294,7 +320,7 @@ namespace Backgammon.Core
                 int bestIndex;
                 bool isPass;
                 float v = SearchNode(child, ss.DepthPly - 1, 0, false, L, U, ss, es, ws, evaluator,
-                                     null, null, false, exactEvaluator, out bestIndex, out isPass);
+                                     null, null, false, exactEvaluator, 0f, out bestIndex, out isPass);
                 sum += weight[r] * v;
             }
 
@@ -310,7 +336,7 @@ namespace Backgammon.Core
                                         in SearchSettings ss, in EngineSettings es, SearchWorkspace ws,
                                         IPositionEvaluator evaluator, IPolicyEvaluator policy,
                                         ICombinedBatchEvaluator combined, bool usePolicy,
-                                        IExactValueEvaluator exactEvaluator,
+                                        IExactValueEvaluator exactEvaluator, float rootBlendWeight,
                                         out int bestIndex, out bool isPass)
         {
             ws.NodesVisited++;
@@ -518,10 +544,10 @@ namespace Backgammon.Core
             // Terminal adaylar (kind 0) kapsam dışıdır: z-puanları yalnızca terminal
             // olmayan adaylar üzerinde tanımlıdır ve kesin kazanç zaten değer kafasının
             // seçtiği adaydır.
-            if (isRoot && ss.RankBlendWeight > 0f && policyUsable && nonTerminal > 1 &&
+            if (isRoot && rootBlendWeight > 0f && policyUsable && nonTerminal > 1 &&
                 bestIndex >= 0 && bestIndex < nonTerminal)
             {
-                int blended = SelectByRankBlend(nonTerminal, ss.RankBlendWeight, staticScores,
+                int blended = SelectByRankBlend(nonTerminal, rootBlendWeight, staticScores,
                                                 policyScores, kinds);
                 if (blended >= 0)
                 {
@@ -603,7 +629,7 @@ namespace Backgammon.Core
                 int childBest;
                 bool childPass;
                 float v = SearchNode(child, d - 1, node + 2, false, childAlpha, childBeta, ss, es, ws, evaluator,
-                                     policy, combined, usePolicy, exactEvaluator, out childBest, out childPass);
+                                     policy, combined, usePolicy, exactEvaluator, 0f, out childBest, out childPass);
                 float q = -v;
 
                 if (useStar1)
