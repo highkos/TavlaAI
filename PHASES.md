@@ -10906,3 +10906,209 @@ ayni (probs, policy_logit, rank). C# tarafinda degisiklik gerekmiyor.
 - `ml/artifacts/f838/run_sweep.ps1`, `run_dw50.ps1` -- egitim tarifleri
 
 Ayrinti: `ARCHITECTURE.md` §97, `ASSUMPTIONS.md` F8-38.1.
+
+## 93. F8-39 -- Dagitim kaymasi: model kendi pozisyonlarinda dagitim disi
+
+### 93.1 Amac
+
+F8-38 mars korlugunu kapatti ve sampiyon N'yi uretti (1000 vakalik
+gnubg korpusunda ER 0,006207; gnubg 0-ply'nin 0,006912'sinden iyi).
+Buna ragmen N'nin gnubg 2-ply'a karsi oyun gucu hala yaklasik
+-0,21 ppg. Bu deney, ER sayisi ile oyun gucunun neden celistigini
+soruyor.
+
+Suphe: degerlendirme korpusu **gnubg 2-ply kendi kendine oyun**
+(`sourceCounts` = `{gnubg2: 950, self: 0, random: 50}`). Modelimiz
+yaklasik 0-ply gucunde oynuyor, dolayisiyla kendi oyunlarinda ulastigi
+pozisyonlari gnubg 2-ply hic uretmez. Bu pozisyonlar egitim dagitimi
+disindaysa korpus ER'si gercek oyun ici hata oranini **oldugundan iyi**
+gosterir.
+
+### 93.2 Yontem
+
+Uc olcum, hepsi sampiyon N uzerinde (`ml/artifacts/f838/champion_N.onnx`).
+
+**Kendi kendine oyun uretimi.** Set basina 60 oyun N - N, iki bagimsiz
+set (tohum 20261210 ve 777), `corpus2._play_game` +
+`corpus2._model_chooser` (policy argmax, urunun `ArgMaxCandidate` yolu).
+Kanonik tahta hash'i ile tekillestirildi.
+
+| set | oyun | karar | tekil vaka | contact | bar | race | bearoff | closed |
+|---|---|---|---|---|---|---|---|---|
+| A | 60 | 3072 | 2589 | 1267 | 779 | 185 | 347 | 11 |
+| B | 60 | 3084 | 2604 | 1279 | 745 | 190 | 372 | 18 |
+
+**Dagitim siniflandiricisi.** 221 boyutlu pozisyon tanimlayicisi (vakanin
+afterstate vektorlerinin ortalamasi) L2 lojistik regresyona verilip 1000
+gnubg korpusu vakasini self-play vakalarindan ayirmasi istendi. 5-kat
+capraz dogrulama AUC. Hem havuzda hem **her fazin icinde** raporlandi;
+boylece faz karisimi farki sonucu aciklayamaz.
+
+**Self-play pozisyonlarinda ER.** Set basina 250 vaka, korpus
+oranlarina faz-dengeli (contact %60 / bar %25 / race %15), gnubg 2-ply
+referansa karsi kalici oturumla olculdu.
+
+**Asil kontrol.** Ayni 250-vakalik olcum gnubg korpusunun eslesmis
+orneginde de yapildi ve **gnubg 0-ply'nin kendi ER'si iki ornekte de
+ayni kod yoluyla** olculdu. Self-play pozisyonlari yalnizca *daha zor*
+olsaydi gnubg 0-ply de orada bozulurdu. gnubg 0-ply sabit kalip biz
+cokersek, pozisyonlar zor degil -- biz dagitim disiyiz.
+
+### 93.3 Sonuc 1 -- dagitimlar neredeyse tamamen ayrilabiliyor
+
+| kapsam | n (ref / self) | AUC | sd |
+|---|---|---|---|
+| havuz | 1000 / 2589 | **0,9904** | 0,0030 |
+| yalniz contact | 600 / 1267 | **0,9874** | 0,0033 |
+| yalniz bar | 250 / 779 | **0,9967** | 0,0009 |
+| yalniz race | 150 / 185 | **0,9840** | 0,0083 |
+
+AUC 0,99, 221 boyutlu ozelliklerin dogrusal bir okumasinin iki seti
+neredeyse kusursuz ayirdigi anlamina gelir. Bu bir faz karisimi
+artefakti degil: ayrilma her fazin icinde de korunuyor.
+
+En buyuk standartlastirilmis ortalama farklar (Cohen d, self-play eksi
+korpus):
+
+| ozellik | d | korpus ort. | self-play ort. |
+|---|---|---|---|
+| 17 | +0,970 | +0,101 | +0,518 |
+| 173 | +0,951 | +0,094 | +0,565 |
+| 169 | +0,753 | +0,391 | +0,750 |
+| 21 | +0,690 | +0,409 | +0,702 |
+| 3 | -0,669 | +0,493 | +0,101 |
+| 177 | +0,667 | +0,155 | +0,480 |
+| 18 | +0,667 | +0,037 | +0,252 |
+| 13 | +0,661 | +0,185 | +0,470 |
+| 191 | -0,645 | +0,532 | +0,107 |
+| 52 | -0,643 | +0,146 | +0,041 |
+
+### 93.4 Sonuc 2 -- kendi pozisyonlarinda ER 1,9-2,4 kat kotu
+
+| set | n | genel | contact | bar | race |
+|---|---|---|---|---|---|
+| korpus (N) | 1000 | 0,006207 | 0,007068 | 0,004964 | 0,003327 |
+| self-play A | 250 | **0,011848** | **0,016493** | 0,005387 | 0,004053 |
+| self-play B | 250 | **0,014880** | **0,020060** | 0,009452 | 0,003289 |
+| oran A | | 1,91x | **2,33x** | 1,09x | 1,22x |
+| oran B | | 2,40x | **2,84x** | 1,90x | 0,99x |
+
+Hasar **contact** fazinda toplaniyor -- oyunun karara baglandigi faz.
+Bar ve race kabaca degismemis.
+
+Contact ER uzerinde bootstrap CI (20000 yeniden ornekleme):
+
+| set | contact ER | %95 CI | korpus 0,007068 disinda mi? |
+|---|---|---|---|
+| A | 0,016493 | [0,009767, 0,024360] | evet |
+| B | 0,020060 | [0,011440, 0,031860] | evet |
+
+Fazla, bu projedeki her kayip gibi yogunlasmis: set A'da 150 contact
+vakasinin 44'u sifirdan farkli ve en kotu 5 vaka contact kaybinin
+%44'unu tasiyor. En kotu 10 vaka cikarilinca 0,005779 kaliyor --
+korpus degerinin *altinda*. Yani etki "150 pozisyonda yaklasik on
+tanesinde modelin hic sinyali yok", yaygin bir bozulma degil.
+
+### 93.5 Sonuc 3 -- kontrol: pozisyonlar zor degil
+
+Ayni kod yolu, ayni 250-vakalik faz-dengeli ornek, gnubg 2-ply
+referans, kalici oturumlar.
+
+| ornek | gnubg 0-ply ER | bizim policy ER | oran |
+|---|---|---|---|
+| gnubg korpusu | 0,005568 | **0,004776** | **0,86x** (biz iyiyiz) |
+| N self-play | **0,002452** | 0,011848 | **4,83x** (biz kotuyuz) |
+
+Ayni vakalar uzerinde gnubg 0-ply'ye karsi esli farklar:
+
+| ornek | policy - gnubg0 | %95 CI | karar |
+|---|---|---|---|
+| gnubg korpusu | -0,000792 | [-0,002888, +0,001236] | berabere |
+| N self-play | **+0,009396** | [+0,005096, +0,014252] | **daha-kotu** |
+
+Fark-farki (20000 bootstrap yeniden ornekleme):
+
+**+0,010188, %95 CI [+0,004908, +0,015928] -- anlamli.**
+
+Karar sayisi bu. gnubg 0-ply bizim self-play pozisyonlarimizda
+(0,002452) kendi korpus pozisyonlarindakinden (0,005568) **daha iyi**;
+yani pozisyonlar nesnel olarak **daha kolay**, daha zor degil. Buna
+ragmen modelimiz orada gnubg 0-ply'den 4,8 kat kotu, korpusta ise
+0,86 kat (daha iyi).
+
+### 93.6 Yorum
+
+Korpus ER'si 0,006207 bir **en iyi durum** olcumu: ogretmenin dagitiminda
+olculmus. Model kendi oyununda 0,012-0,015 hata oranina sahip, kabaca
+iki kati. Bu, ER sayisi ile -0,21 ppg oyun gucunu uzlastiriyor: model
+korpus ER'sinin ima ettigi kadar iyi degil, cunku gercek bir oyunun
+cogunu kendi urettigi pozisyonlarda geciriyor.
+
+Bu, taklit ogrenmede ders kitabi **birikimli hata / ortakdegisken
+kaymasi** (compounding error / covariate shift). Egitim kumesi gnubg
+2-ply self-play; model gnubg 2-ply'den kotu oynuyor; dolayisiyla
+ziyaret ettigi durumlar egitim dagitimindan kayiyor; dolayisiyla oradaki
+hatasi buyuyor; dolayisiyla daha da kayiyor.
+
+Uc onceki olumsuz sonucu da acikliyor:
+
+1. **Kapasite ve veri olcegi yardim etmedi** (F7-129, 30k ve 100k).
+   Daha fazla gnubg-dagitimi verisi, modelin gercekte ziyaret ettigi
+   durumlari kapsamiyor.
+2. **1-ply arama yardim etmedi** (F8-36, F8-37). Arama ayni deger
+   kafasini yeniden kullaniyor; yanlis olan sey tam da o kafanin
+   dagitim disi davranisi.
+3. **Oracle boslugu** (policy ve value'nun min'i 0,0021'e karsi 0,0062).
+   Iki kafa da *ayni* dagitim disi pozisyonlarda basarisiz, bu yuzden
+   aralarinda secim yapan bir mekanizma fazla sey kazandiramaz.
+
+### 93.7 Cozum: DAgger
+
+Standart cozum DAgger (Ross, Gordon ve Bagnell, 2011): ogrenicinin
+kendi ziyaret ettigi durumlari egitim kumesine kat, uzmanla etiketle,
+yeniden egit. Somut olarak:
+
+1. N - N (ve N - gnubg 2-ply) oynayip N'nin gercekte ulastigi
+   durumlari topla. Uretim ucuz -- gnubg gerekmiyor, 60 oyun icin
+   yaklasik 1 dakika.
+2. Bu durumlari gnubg 2-ply aday-bazli equity ve 6 sinifli `dist`
+   hedefiyle etiketle; mevcut korpusun etiketlemesiyle ayni.
+3. Egitim kumesine karistir (ornegin 118k korpus + 30k toplanmis) ve
+   N'nin tarifiyle (`dist_weight = 2,0`) yeniden egit.
+4. **Iki** korpusta yeniden olc: gnubg korpusu (gerilememeli) ve yeni
+   bir self-play seti (iyilesmeli).
+
+Basari olcutu: self-play contact ER yaklasik 0,018'den 0,010'un altina
+inerken korpus ER'si 0,0065 veya altinda kalirsa.
+
+Maliyet tahmini: 30k pozisyon x gnubg 2-ply, 6 isci uzerinde yaklasik
+1,0 s/vaka ile yaklasik 1,4 saat etiketleme, arti yaklasik 45 dakika
+egitim.
+
+### 93.8 Kalan risk
+
+- **Self-play seti basina n = 250.** Contact CI'si genis
+  ([0,0098, 0,0244] ve [0,0114, 0,0319]). Yon iki bagimsiz sette
+  tekrarlandi ve fark-farki anlamli, ama buyukluk belirsiz.
+- **Self-play ornegi N'nin kendi uslubu.** Baska bir sampiyon baska bir
+  dagitim uretir. Bulgu *bu* model hakkinda.
+- **221 boyutlu tanimlayici afterstate'ler uzerinde bir ortalama.**
+  Kaba bir pozisyon ozeti; aday-bazli bir siniflandirici daha da iyi
+  ayirabilir, yani 0,99 ayrilabilirligin alt siniri.
+- **Bearoff ve closed ER olcumunden cikarildi** (korpusta yok), ama
+  self-play pozisyonlarinin %13'u. Gercek oyun ici hata orani bunlari
+  icerir.
+- **DAgger mevcut modelin hatalarina asiri uyum saglayabilir.** Her tur
+  durum dagitimini kaydirir; standart uygulama tek tur degil, taze
+  toplamayla 2-3 turdur.
+
+### 93.9 Dosyalar
+
+- `ml/artifacts/f839/README.md` -- tam yazim
+- `ml/artifacts/f839/selfplay_shift.py` -- `gen` / `shift` / `er` alt komutlari
+- `ml/artifacts/f839/gnubg_control.py` -- gnubg 0-ply kontrolu
+- `ml/artifacts/f839/shift_N.json` -- siniflandirici sonucu
+- `ml/artifacts/f839/er_selfplay_N.json`, `er_selfplay_N_b.json` -- self-play ER
+- `ml/artifacts/f839/control_N.json`, `control_ref.json` -- kontrol
+
+Ayrinti: `ARCHITECTURE.md` §98, `ASSUMPTIONS.md` F8-39.1.

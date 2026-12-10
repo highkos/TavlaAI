@@ -11676,3 +11676,82 @@ deseninden ve mars Spearman'inin 0,32 -> 0,60 cikmasindan geliyor.
 `champion_N.onnx.parity.json`, `analyze.py`, `run_sweep.ps1`,
 `run_dw50.ps1`.
 Ayrinti: `PHASES.md` §92, `ARCHITECTURE.md` §97.
+
+## F8-39.1 -- Korpus ER'si bir en iyi durum olcumudur, uretim kalitesi degil
+
+**Varsayim (yeni, dogrulandi):** Degerlendirme korpusundaki ER, modelin
+*ogretmenin dagitiminda* ne kadar iyi oldugunu olcer. Modelin gercek
+oyun ici hata orani bundan buyuktur, cunku model kendi urettigi
+pozisyonlarda dagitim disina cikar.
+
+**Olcum.** Sampiyon N (`ml/artifacts/f838/champion_N.onnx`) uzerinde:
+
+1. 60 oyun N - N, iki bagimsiz set (tohum 20261210 ve 777) ->
+   2589 ve 2604 tekil vaka.
+2. 221 boyutlu pozisyon tanimlayicisi uzerinde L2 lojistik regresyon,
+   5-kat CV AUC, korpus (1000) ile self-play (2589) ayrimi.
+3. Faz-dengeli 250 vaka uzerinde gnubg 2-ply referansa karsi ER.
+4. Ayni olcum gnubg korpusunun eslesmis 250-vakalik orneginde, ve
+   **gnubg 0-ply'nin kendi ER'si iki ornekte de ayni kod yoluyla**.
+
+**Bulgular.**
+
+| olcum | deger |
+|---|---|
+| dagitim ayrimi AUC (havuz) | **0,9904** +/- 0,0030 |
+| AUC, yalniz contact | 0,9874 +/- 0,0033 |
+| AUC, yalniz bar | 0,9967 +/- 0,0009 |
+| AUC, yalniz race | 0,9840 +/- 0,0083 |
+| korpus ER (N, n=1000) | 0,006207 |
+| self-play ER, set A (n=250) | **0,011848** (1,91x) |
+| self-play ER, set B (n=250) | **0,014880** (2,40x) |
+| contact, set A | **0,016493** (2,33x), CI [0,009767, 0,024360] |
+| contact, set B | **0,020060** (2,84x), CI [0,011440, 0,031860] |
+
+**Kontrol (ayni kod yolu, ayni 250-vaka faz-dengeli ornek):**
+
+| ornek | gnubg 0-ply ER | bizim policy ER | oran |
+|---|---|---|---|
+| gnubg korpusu | 0,005568 | **0,004776** | **0,86x** (biz iyiyiz) |
+| N self-play | **0,002452** | 0,011848 | **4,83x** (biz kotuyuz) |
+
+Esli farklar (policy - gnubg0): korpusta -0,000792
+[-0,002888, +0,001236] (berabere), self-play'de **+0,009396**
+[+0,005096, +0,014252] (daha-kotu).
+
+**Fark-farki: +0,010188, %95 CI [+0,004908, +0,015928] -- anlamli.**
+
+**Neden bu bir "pozisyon zorlugu" aciklamasi degil.** gnubg 0-ply bizim
+self-play pozisyonlarimizda (0,002452) kendi korpus pozisyonlarindakinden
+(0,005568) **daha iyi**. Yani pozisyonlar nesnel olarak daha kolay.
+Buna ragmen modelimiz orada gnubg 0-ply'den 4,8 kat kotu, korpusta ise
+0,86 kat (daha iyi). Tek tutarli aciklama ortakdegisken kaymasi.
+
+**Sonuc 1 -- korpus ER'si iki kati iyimser.** Model kendi oyununda
+0,012-0,015 hata oranina sahip. Bu, ER 0,006207 ile -0,21 ppg oyun
+gucu arasindaki celiskiyi kaldiriyor.
+
+**Sonuc 2 -- uc onceki olumsuz sonuc tek mekanizmayla aciklaniyor.**
+Kapasite/veri olcegi (F7-129) yardim etmedi cunku daha fazla
+gnubg-dagitimi verisi modelin ziyaret ettigi durumlari kapsamiyor.
+1-ply arama (F8-36, F8-37) yardim etmedi cunku ayni deger kafasini
+yeniden kullaniyor. Oracle boslugu (0,0021'e karsi 0,0062) kapanmiyor
+cunku iki kafa da *ayni* dagitim disi pozisyonlarda basarisiz.
+
+**Sonuc 3 -- duzeltme yolu DAgger.** `corpus2.SOURCES` icinde `self`
+slotu zaten tanimli ama kullanilmiyor (`sourceCounts.self = 0`).
+Oraya N'nin kendi ziyaret ettigi durumlar, gnubg 2-ply etiketleriyle
+girmeli. Basari olcutu: self-play contact ER 0,018 -> 0,010 alti,
+korpus ER'si 0,0065 veya altinda sabit.
+
+**Risk:** Self-play seti basina n = 250; yon iki bagimsiz sette
+tekrarlandi ve fark-farki anlamli ama buyukluk belirsiz. Bulgu N'nin
+kendi uslubu hakkinda. 221 boyutlu tanimlayici afterstate ortalamasi
+oldugu icin 0,99 ayrilabilirligin alt siniri. Bearoff ve closed ER
+olcumunden cikarildi ama self-play pozisyonlarinin %13'u. DAgger tek
+turda mevcut modelin hatalarina asiri uyum saglayabilir.
+
+**Dosyalar:** `ml/artifacts/f839/README.md`, `selfplay_shift.py`,
+`gnubg_control.py`, `shift_N.json`, `er_selfplay_N.json`,
+`er_selfplay_N_b.json`, `control_N.json`, `control_ref.json`.
+Ayrinti: `PHASES.md` §93, `ARCHITECTURE.md` §98.

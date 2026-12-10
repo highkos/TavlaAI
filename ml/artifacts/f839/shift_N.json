@@ -1,0 +1,111 @@
+{
+ "referenceCount": 1000,
+ "selfPlayCount": 2589,
+ "perPhaseAuc": {
+  "contact": {
+   "reference": 600,
+   "selfPlay": 1267,
+   "auc": 0.9874,
+   "aucSd": 0.0033
+  },
+  "bar": {
+   "reference": 250,
+   "selfPlay": 779,
+   "auc": 0.9967,
+   "aucSd": 0.0009
+  },
+  "race": {
+   "reference": 150,
+   "selfPlay": 185,
+   "auc": 0.984,
+   "aucSd": 0.0083
+  }
+ },
+ "aucFolds": [
+  0.9862,
+  0.9942,
+  0.9887,
+  0.9896,
+  0.9935
+ ],
+ "aucMean": 0.9904,
+ "aucSd": 0.003,
+ "l2": 0.01,
+ "iters": 3000,
+ "topFeatures": [
+  {
+   "index": 17,
+   "cohensD": 0.9703,
+   "refMean": 0.1008,
+   "selfMean": 0.5179
+  },
+  {
+   "index": 173,
+   "cohensD": 0.9505,
+   "refMean": 0.094,
+   "selfMean": 0.5651
+  },
+  {
+   "index": 169,
+   "cohensD": 0.7529,
+   "refMean": 0.391,
+   "selfMean": 0.7501
+  },
+  {
+   "index": 21,
+   "cohensD": 0.6902,
+   "refMean": 0.4087,
+   "selfMean": 0.7021
+  },
+  {
+   "index": 3,
+   "cohensD": -0.6688,
+   "refMean": 0.4927,
+   "selfMean": 0.1014
+  },
+  {
+   "index": 177,
+   "cohensD": 0.6674,
+   "refMean": 0.155,
+   "selfMean": 0.4805
+  },
+  {
+   "index": 18,
+   "cohensD": 0.6671,
+   "refMean": 0.0367,
+   "selfMean": 0.252
+  },
+  {
+   "index": 13,
+   "cohensD": 0.661,
+   "refMean": 0.185,
+   "selfMean": 0.4702
+  },
+  {
+   "index": 191,
+   "cohensD": -0.6451,
+   "refMean": 0.5325,
+   "selfMean": 0.1072
+  },
+  {
+   "index": 52,
+   "cohensD": -0.6431,
+   "refMean": 0.1459,
+   "selfMean": 0.0406
+  }
+ ],
+ "phaseCountsReference": {
+  "contact": 600,
+  "race": 150,
+  "bar": 250,
+  "bearoff": 0,
+  "closed": 0
+ },
+ "phaseCountsSelfPlay": {
+  "contact": 1267,
+  "bar": 779,
+  "race": 185,
+  "bearoff": 347,
+  "closed": 11
+ }
+}
