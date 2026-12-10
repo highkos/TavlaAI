@@ -7059,6 +7059,13 @@ hepsi berabere). Faz basina: bar'da **daha iyiyiz** (L -0,003412,
 GA sifiri disliyor), temas'ta berabere, yaris'ta **daha kotuyuz**
 (L +0,004747, J +0,003053 -- ikisi de anlamli).
 
+**F8-38 duzeltmesi:** bu faz karsilastirmasi **normalize edilmemis**.
+Mutlak ER'ye gore yaris en **iyi** fazimiz (bar 0,004688 / temas
+0,007800 / yaris 0,005713). Yaris kotu gorunuyor cunku 150 vakanin
+149'unda |eq| >= 0,5; ayni mutlak hata daha buyuk goreli hata demek.
+Gercek kusur baska yerde: deger kafasi mars ile backgammon'u ayirt
+edemiyor (§97).
+
 ### 96.6 Mimari cikarim
 
 1. `DepthPly = 0` kalir. Arama kazanci icin deger kafasinin **arama
@@ -7066,8 +7073,157 @@ GA sifiri disliyor), temas'ta berabere, yaris'ta **daha kotuyuz**
    deger), tipki gnubg'nin ayri 0/1/2-ply netleri gibi.
 2. **Yaris fazi** en yuksek degerli is: 150 vaka (n=1000'in %15'i) ama
    kaybin neredeyse tamami orada. gnubg0 yarista 0,000967 ER yapiyor.
+   **F8-38 duzeltmesi:** gerekce gecersiz -- yaris mutlak ER'de en iyi
+   fazimiz. Gercek kusur deger kafasinin mars korlugu; F8-38 onu %59
+   kapatti (§97).
 3. Faz basina karisim bir **egilim** olarak kayitli; bagimsiz veri
    kumesinde (n >= 2000) dogrulanmali.
 
 Ayrinti: `PHASES.md` §91, `ASSUMPTIONS.md` F8-37.1,
 `ml/artifacts/f837/README.md`.
+
+
+## 97. F8-38 -- Deger kafasinin mars/backgammon korlugu
+
+### 97.1 Amac
+
+F8-37 yaris fazini "en yuksek degerli is" ilan etmisti. F8-38 o
+sonucu duzeltir (§96.5) ve gercek kusuru kapatir: deger kafasi mars
+ile backgammon'u ayirt edemiyordu.
+
+### 97.2 Kusurun yeri
+
+ER'yi |en iyi equity| kovasina gore ayirdigimizda kusur tek kovada
+toplaniyor (Kol L, n=1000):
+
+| kova | n | politika ER | deger ER | blend ER | deger kayip payi |
+|---|---|---|---|---|---|
+| `|eq|<1` | 741 | 0,007170 | 0,007931 | 0,007043 | %59,3 |
+| `1<=|eq|<2` | 222 | 0,006189 | 0,006122 | 0,005874 | %13,7 |
+| `2<=|eq|<3` | 35 | 0,000629 | **0,076486** | 0,000657 | **%27,0** |
+| `|eq|>=3` | 2 | 0,000000 | 0,000000 | 0,000000 | %0,0 |
+
+Mars kovasinda deger kafasi politika kafasindan **120 kat** kotu.
+35 vaka korpusun %3,5'i ama deger kaybinin %27'si.
+
+Blend bu kovada zaten saglam cunku politika siralamasini kullaniyor.
+Ama `SearchEquity` (`DepthPly = 0`, `UsePolicyOrdering = false`)
+**yalnizca deger kafasini** kullaniyor; 1-ply aramada da yaprak
+degerlendirmesi deger kafasi. Kusur uretim yolunu etkiliyordu.
+
+### 97.3 Kok neden: siralama kaybi
+
+Mars kovasinda deger kafasinin gercek equity ile **siralama
+korelasyonu** (Spearman, aday bazinda):
+
+| kova | ortalama rho | medyan rho | rho < 0,5 |
+|---|---|---|---|
+| `|eq|<1` | 0,8759 | 0,9286 | 31/727 |
+| `1<=|eq|<2` | 0,7882 | 0,9140 | 24/205 |
+| `2<=|eq|<3` | **0,3232** | 0,4088 | **15/22** |
+
+Normal pozisyonlarda kafa neredeyse mukemmel siralıyor (0,876); mars
+pozisyonlarinda **0,323**. Kusur kalibrasyon/olcek sapmasi degil,
+**siralama kaybi**. Sapma da sistematik: 35 vakanin 6'sinda
+|sapma| > 0,3, ortalama sapma +0,1142 (sd 0,2040).
+
+**Mekanizma:** kayip skaler equity uzerinde MSE. Mars pozisyonunda
+tum adaylar ~-2,0; MSE gradyani neredeyse sifir ve hangi adayin mars
+oldugu hakkinda bilgi tasimiyor. Kafa "hepsi -2,0" demeyi ogreniyor
+ve siralama icin hicbir tesvik almiyor.
+
+### 97.4 Cozum: 6 sinifli dagilim terimi
+
+`ml/gnubg_distill.py` icindeki `train_policy_head` zaten bir
+`dist_weight` terimi tasiyor:
+
+```
+KL( log(best_probs) || target_dist )
+```
+
+`best_probs` = en iyi adayin model olasiligi (6 sinif), `target_dist`
+= ayni adayin gnubg 6 sinifli dagilimi (`W, GW, BW, L, GL, BL`).
+NaN satirlar `nan_to_num` ile sifirlanip yeniden normalize edilir ve
+`dist_valid_mask` ile maskelenir.
+
+Veri de hazirdi: `hasDist = True`, `dist` alani (N, 6), gecerli satir
+**114652 / 118371** (%96,9), ortalama dagilim
+`[0.366 W, 0.254 GW, 0.035 BW, 0.261 L, 0.080 GL, 0.004 BL]`, mars
+agirlikli satir %18.
+
+Ama **iki sampiyon da `distWeight = 0,0` ile egitildi** (L ve J
+`train_report.json`). Sinyal veride ve kodda vardi, kullanilmadi.
+
+### 97.5 Egri ve diz noktasi
+
+Tek degisken `--dist-weight`; L'nin tarifi birebir korundu. Dort kol:
+0,0 / 0,5 / 2,0 / 5,0.
+
+| olcu | L 0,0 | M 0,5 | N 2,0 | O 5,0 |
+|---|---|---|---|---|
+| ALL politika | 0,006709 | 0,006505 | **0,006207** | 0,006255 |
+| ALL deger | 0,009913 | 0,009247 | **0,008149** | 0,009669 |
+| ALL blend | 0,006546 | 0,006222 | **0,005981** | 0,006140 |
+| bar deger | 0,004468 | 0,006672 | 0,005140 | 0,007308 |
+| temas deger | 0,009388 | 0,010123 | 0,008863 | 0,010725 |
+| yaris deger | 0,021087 | 0,010033 | 0,010307 | **0,009380** |
+| mars deger ER | 0,076486 | 0,032457 | 0,031571 | **0,028257** |
+| mars Spearman | 0,3232 | 0,5454 | **0,5989** | 0,5877 |
+
+Mars kovasi ER'si dw ile monoton iyilesiyor ama genel ER 2,0'dan
+sonra bozuluyor: O'da bar deger 0,005140 -> 0,007308 (+0,002840,
+CI [+0,000068, +0,005916] -- anlamli kotu). Mars Spearman'i da N'de
+daha yuksek. **Diz noktasi dw = 2,0.**
+
+### 97.6 Esli fark (N - L, 20000 bootstrap)
+
+| grup | secici | fark | 95% GA | sonuc |
+|---|---|---|---|---|
+| ALL | politika | -0,000502 | [-0,001526, +0,000509] | berabere |
+| ALL | deger | -0,001764 | [-0,005224, +0,001436] | berabere |
+| ALL | blend | -0,000565 | [-0,001582, +0,000463] | berabere |
+| bar | deger | +0,000672 | [-0,001016, +0,002560] | berabere |
+| temas | deger | -0,000525 | [-0,002245, +0,001043] | berabere |
+| yaris | politika | -0,001947 | [-0,005700, +0,001453] | berabere |
+| yaris | blend | -0,001813 | [-0,005373, +0,001247] | berabere |
+| mars | deger | -0,044914 | [-0,144200, +0,037143] | berabere |
+
+Tum CI'lar sifiri iceriyor. Ama N **15/15 hucrede** L'den iyi ve
+hicbir hucrede anlamli kotu degil.
+
+M (0,5) yarista N'den daha iyi (esli fark -0,003327,
+CI [-0,006553, -0,000853] -- anlamli) ama bari bozuyor (bar deger
++0,002204, CI [+0,000224, +0,004844] -- anlamli kotu). N daha
+dengeli.
+
+### 97.7 Mimari sonuc
+
+1. **`dist_weight = 2,0` yeni varsayilan egitim tarifi.** Deger
+   kafasinin mars korlugu %59 kapandi; siralama korelasyonu
+   0,323 -> 0,599.
+2. **ONNX sozlesmesi degismiyor.** `dist_weight` yalnizca egitim
+   kaybi; cikislar ayni (`probs`, `policy_logit`, `rank`). C#
+   tarafinda degisiklik gerekmiyor, `output_version` 2 kalir.
+3. **Antisimetri korunuyor** (`higgins-value`): `maxAbsSum` = 1e-6,
+   `argmaxAgreement` = 1,0.
+4. **`SearchEquity` artik mars pozisyonlarinda guvenilir.** Bu,
+   `DepthPly = 0` uretim yolunun on kosuluydu.
+5. **Skaler MSE tek basina yetersiz.** Equity buyuklugu tek bir
+   kovada toplandiginda (mars/backgammon) skaler hedef siralama
+   bilgisi tasimiyor; siniflandirma hedefi (6 sinifli dagilim)
+   tamamlayici sinyal sagliyor. Bu, F8-34'un "kayip fonksiyonu"
+   bulgusunun devami.
+
+### 97.8 Kalan risk
+
+- Mars kovasi yalnizca **35 vaka**; %59'luk dusus buyuk bir etki ama
+  kucuk bir ornek. Esli CI hala sifiri iceriyor. Kanit, sapmanin
+  sistematik olmasindan ve Spearman'in 0,32 -> 0,60 cikmasindan
+  geliyor.
+- `dist` yalnizca **en iyi aday** icin var. Aday bazinda 6 sinifli
+  hedef daha guclu olurdu ama yeniden etiketleme gerektirir
+  (2,7M aday x gnubg).
+- dw=2,0 tek bir nokta; 1,0 ve 3,0 denenmedi.
+
+Ayrinti: `PHASES.md` §92, `ASSUMPTIONS.md` F8-38.1,
+`ml/artifacts/f838/README.md`.

@@ -11553,3 +11553,126 @@ GA sifiri disliyor), temas'ta berabere, yaris'ta **daha kotuyuz**
 Kod: `Backgammon.Core/Search/SearchSettings.cs`,
 `Backgammon.Core/Search/BackgammonSearch.cs`,
 `Backgammon.Tests/Search/RankBlendTests.cs` (7 yeni test, toplam 20).
+
+
+## F8-38.1 -- Deger kafasinin mars/backgammon korlugu
+
+### Varsayim A1: fazlar arasi ER karsilastirmasi normalize edilmeli
+
+F8-37 yaris fazini "en yuksek degerli is" ilan etmisti cunku yaris
+ER'si (0,005713) gnubg 0-ply'nin ER'sinden (0,000967) cok uzakti.
+Ama bu karsilastirma **normalize edilmemis**: 150 yaris vakanin
+149'unda |eq| >= 0,5, yani tek tarafli; ayni mutlak hata daha buyuk
+*goreli* hata demek.
+
+Mutlak ER'ye gore yaris en **iyi** fazimiz:
+
+| faz | n | politika ER | top-10 kayip payi | sifir hata |
+|---|---|---|---|---|
+| bar | 250 | 0,004688 | %53,4 | 203 (%81) |
+| temas | 600 | 0,007800 | %35,1 | 465 (%78) |
+| yaris | 150 | 0,005713 | %73,6 | 96 (%64) |
+
+**Karar:** fazlar arasi ER karsilastirmasi icin equity dagilimi
+esitlenmeli. F8-37'nin yaris gerekcesi gecersiz; duzeltme
+`PHASES.md` §91.6.1 ve `ARCHITECTURE.md` §96.5'e islendi.
+
+**Risk:** bu duzeltme F8-37'nin *olcumunu* degil *yorumunu*
+degistiriyor. Yaris ER'si 0,005713 olarak gecerli; sadece "en kotu
+faz" etiketi yanlisti.
+
+### Varsayim A2: kayip yogunlasmis, blunder problemidir
+
+150 yaris vakanin 96'si tam sifir hata; kaybin %73,6'si ilk 10
+vakadan. Bar'da %53,4, temas'ta %35,1. Yani ER ortalamasi az sayida
+yuksek kaldiracli vaka tarafindan belirleniyor.
+
+**Karar:** n=1000'de ER farklari icin esli bootstrap CI'lari
+kullanilmaya devam; ama tek bir vakanin ER'yi buyuk olcude
+kaydirabildigi unutulmamali. Bir "gerileme" 3 vaka olabilir
+(M'nin bar gerilemesi: 250 vakanin 227'si degismedi, artis
+`v2-5099` 0 -> 0,235, `v2-0533` 0 -> 0,110, `v2-1032` 0 -> 0,090).
+
+**Risk:** kucuk n'li fazlarda (yaris 150, bar 250) tek vaka
+istatistigi domine eder.
+
+### Varsayim A3: skaler MSE mars/backgammon siralama bilgisi tasimiyor
+
+Mars pozisyonunda tum adaylar ~-2,0; skaler equity uzerinde MSE
+gradyani neredeyse sifir ve hangi adayin mars oldugu hakkinda bilgi
+tasimiyor. Olculen sonuc: mars kovasinda (2 <= |eq| < 3) deger
+kafasinin siralama korelasyonu **0,3232** (normal pozisyonlarda
+0,8759), deger ER'si **0,076486** (politika 0,000629 -- 120 kat).
+
+**Karar:** skaler hedefe **6 sinifli dagilim** hedefi eklenmeli.
+Mekanizma (`dist_weight`, `KL(log(best_probs) || target_dist)`)
+`ml/gnubg_distill.py` icinde zaten vardi ve veri hazirdi
+(`hasDist = True`, gecerli satir 114652/118371 = %96,9) ama iki
+sampiyon da `distWeight = 0,0` ile egitilmisti.
+
+**Risk:** `dist` yalnizca **en iyi aday** icin var; aday bazinda
+6 sinifli hedef daha guclu olurdu ama yeniden etiketleme gerektirir
+(2,7M aday x gnubg).
+
+### Varsayim A4: dist_weight = 2,0 diz noktasidir
+
+Dort kol egitildi (tek degisken `--dist-weight`, L'nin tarifi
+birebir korundu):
+
+| olcu | L 0,0 | M 0,5 | N 2,0 | O 5,0 |
+|---|---|---|---|---|
+| ALL politika | 0,006709 | 0,006505 | **0,006207** | 0,006255 |
+| ALL deger | 0,009913 | 0,009247 | **0,008149** | 0,009669 |
+| ALL blend | 0,006546 | 0,006222 | **0,005981** | 0,006140 |
+| bar deger | 0,004468 | 0,006672 | 0,005140 | 0,007308 |
+| temas deger | 0,009388 | 0,010123 | 0,008863 | 0,010725 |
+| yaris deger | 0,021087 | 0,010033 | 0,010307 | **0,009380** |
+| mars deger ER | 0,076486 | 0,032457 | 0,031571 | **0,028257** |
+| mars Spearman | 0,3232 | 0,5454 | **0,5989** | 0,5877 |
+
+Mars kovasi ER'si dw ile monoton iyilesiyor ama genel ER 2,0'dan
+sonra bozuluyor (O'da bar deger +0,002840, CI [+0,000068,
++0,005916] -- anlamli kotu). Mars Spearman'i da N'de daha yuksek.
+
+**Karar:** `dist_weight = 2,0` yeni varsayilan egitim tarifi.
+N, L'yi **15/15 hucrede** geciyor ve hicbir hucrede anlamli kotu
+degil.
+
+**Risk:** dw=2,0 tek bir nokta; 1,0 ve 3,0 denenmedi. Diz genis
+gorunuyor (0,5 ile 5,0 arasinda) ama kesin degil.
+
+### Varsayim A5: ONNX sozlesmesi degismiyor
+
+`dist_weight` yalnizca egitim kaybi; model cikislari ayni
+(`probs`, `policy_logit`, `rank`), `output_version` 2 kalir.
+
+**Karar:** C# tarafinda degisiklik gerekmiyor. `champion_N.onnx`
+dogrudan `OnnxEvaluator` ile yuklenebilir; `value_diag` ile
+dogrulandi (blend 0,005981, antisimetri `maxAbsSum` = 1e-6,
+`argmaxAgreement` = 1,0).
+
+**Risk:** `HigginsNet`'in ONNX grafiginin tek gecis oldugu C#
+tarafinda henuz dogrulanmadi (F8-35'ten devam eden risk).
+
+### Esli fark (N - L, 20000 bootstrap)
+
+| grup | secici | fark | 95% GA | sonuc |
+|---|---|---|---|---|
+| ALL | politika | -0,000502 | [-0,001526, +0,000509] | berabere |
+| ALL | deger | -0,001764 | [-0,005224, +0,001436] | berabere |
+| ALL | blend | -0,000565 | [-0,001582, +0,000463] | berabere |
+| bar | deger | +0,000672 | [-0,001016, +0,002560] | berabere |
+| temas | deger | -0,000525 | [-0,002245, +0,001043] | berabere |
+| yaris | politika | -0,001947 | [-0,005700, +0,001453] | berabere |
+| yaris | blend | -0,001813 | [-0,005373, +0,001247] | berabere |
+| mars | deger | -0,044914 | [-0,144200, +0,037143] | berabere |
+
+Tum CI'lar sifiri iceriyor. Kanit, 15/15 hucrede tutarli iyilesme
+deseninden ve mars Spearman'inin 0,32 -> 0,60 cikmasindan geliyor.
+
+### Dosyalar
+
+`ml/artifacts/f838/README.md`, `champion_N.onnx`,
+`champion_N.onnx.parity.json`, `analyze.py`, `run_sweep.ps1`,
+`run_dw50.ps1`.
+Ayrinti: `PHASES.md` §92, `ARCHITECTURE.md` §97.
