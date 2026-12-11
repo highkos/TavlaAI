@@ -7419,6 +7419,9 @@ korpus ER'si bir **iyimser sinir**dir: korpus, modelin seyrek ugradigi
 bir bolgeden orneklenmistir. F8-40'in DAgger kumesi bu yuzden faz
 dengesini korpustan miras alir ama derinlik dagilimini almaz.
 
+Ayrinti: `PHASES.md` §93, `ASSUMPTIONS.md` F8-39.1,
+`ml/artifacts/f839/README.md`.
+
 ## 99. F8-40 -- DAgger: kendi dagitimimizdan gelen pozisyonlarla yeniden egitim
 
 F8-39 (§98) degerlendirme korpusunun modelimizin kendi oyunundan hic
@@ -7511,5 +7514,132 @@ miras alindi; bearoff (%14) olcum disinda kaldi.
 Ayrinti: `PHASES.md` §94, `ASSUMPTIONS.md` F8-40.1,
 `ml/artifacts/f840/README.md`.
 
-Ayrinti: `PHASES.md` §93, `ASSUMPTIONS.md` F8-39.1,
-`ml/artifacts/f839/README.md`.
+## 100. F8-41 -- DAgger ikinci tur: 1,29x'e inis ve doygunluk
+
+F8-40 (§99) tek turun contact ER'sini yariya indirdigini ama orani
+2,63x'ten 1,82x'e cektigini gosterdi. F8-41 ayni receteyi ikinci kez
+uygular; tek degisken yine veri kumesi, ama pozisyonlar N'den degil
+P'den toplanir.
+
+### 100.1 Veri
+
+`dagger.py gen` P'ye karsi 1200 oyun (tohum 20261213): 59.785 kayit ->
+56.169 tekil -> 20.000 yazildi (contact 12.000 / bar 5.000 / race 3.000),
+1 sizinti, eksik yok. Tur 1 / tur 2 kesisimi **82/20.000 = %0,4** --
+dagitim gercekten kaydi, DAgger onkulu dogrulandi.
+
+Etiketleme 8 shard, 446.018 aday (ortalama 22,3), 253 dk. Birlestirme
+138.370 + 20.000 = **158.370 pozisyon**, 3.631.759 aday, ortalama 22,93,
+`distMissing` 3.719, `maskedCandidateRate` 0,6451. Self-play payi
+%14,5 -> **%25,3**.
+
+### 100.2 Egitim
+
+Recete P ile birebir ayni (bkz. §99.2). 40.000 adim, `bestStep` 40.000,
+valTop1 0,8168, valCe 0,1269, valValueMse 0,0307, 642.567 parametre,
+27,5 dk. Ihrac parity max |dV| 1,699e-06, max |dP| 2,235e-05.
+
+valTop1 N 0,8389 / P 0,8254 / P2 0,8168 **karsilastirilamaz**: val kumesi
+her turda degisiyor. Dusus bir veri etkisidir, model etkisi degil.
+
+### 100.3 Kapi 1 -- korpus
+
+| secici | N | P | P2 |
+|---|---|---|---|
+| policy | 0,006207 | 0,006494 | **0,006107** |
+| value | 0,008149 | 0,007072 | **0,006838** |
+| blend | 0,005981 | 0,006202 | **0,005884** |
+| exact | 0,737 | 0,721 | **0,738** |
+
+P2 uc secicide de nominal en iyi; eslesmis farklarin hepsi berabere
+(P2-N: -0,000100 / -0,001311 / -0,000097; P2-P: -0,000387 / -0,000234 /
+-0,000318). Korpusta gerileme yok, kazanc da yok -- korpus gnubg
+dagitimindan ve orada doygunluga yakindik.
+
+### 100.4 Kapi 2 -- self-play ve kontrol
+
+| olcum | N | P | P2 |
+|---|---|---|---|
+| self-play genel | 0,009910 | 0,006702 | **0,005468** |
+| self-play bar | 0,006036 | 0,006448 | **0,004444** |
+| self-play contact | 0,012388 | 0,007595 | **0,006823** |
+| self-play race | 0,006453 | 0,003553 | **0,001753** |
+| self-play exact | 0,641 | 0,692 | **0,698** |
+| gnubg 0-ply kontrol | 0,003736 | 0,003736 | 0,003736 |
+| oran | 2,63x | 1,82x | **1,29x** |
+| eslesmis fark | +0,006089 | +0,003074 | **+0,001087** |
+
+P2-N genel -0,004442 [-0,006369, -0,002591] anlamli; contact -0,005565
+[-0,008478, -0,002810] anlamli; race -0,004700 [-0,009273, -0,001207]
+anlamli; bar berabere. P2-P genel -0,001234 [-0,002292, -0,000236]
+anlamli; bar -0,002004 [-0,003752, -0,000456] anlamli; **contact
+berabere** (-0,000772 [-0,002240, +0,000612]); race berabere.
+
+Kontrol kolu: P2'nin gnubg 0-ply'a karsi eslesmis farki +0,001087
+[+0,000090, +0,002144] -- alt sinir sifira 9e-05 mesafede. gnubg 0-ply
+hala daha iyi, ama fark artik gurultunun hemen ustunde.
+
+Faz kirilimi (P2): bar 0,003764, contact 0,006103, race 0,001467.
+**P2'nin bar ER'si gnubg 0-ply'ninkinden (0,004016) iyi.** Contact
+1,36x (0,006103 / 0,004478). Race 4,9x ama n = 150 ve 149/150 tek
+tarafli -- goreli olcum.
+
+### 100.5 Artik hata profili
+
+| kova | N | P | P2 |
+|---|---|---|---|
+| ply 0-20 | 0,008273 | 0,005400 | 0,004474 |
+| ply 20-40 | 0,011393 | 0,007155 | 0,006276 |
+| ply 40-60 | 0,007582 | 0,008146 | 0,005880 |
+| ply 60-90 | 0,017885 | 0,007951 | 0,006836 |
+| ply 90+ | 0,022091 | 0,018636 | 0,008636 |
+| pip 0-60 | 0,004100 | 0,000000 | 0,000000 |
+| pip 60-100 | 0,015315 | 0,010593 | 0,003148 |
+| pip 100-140 | 0,007067 | 0,005810 | 0,006324 |
+| pip 140-180 | 0,015319 | 0,005785 | 0,005521 |
+| pip 180+ | 0,008870 | 0,006822 | 0,005588 |
+
+F8-39'un derinlik yapisi kayboldu: N'de ply 90+ / ply 0-20 orani 2,7,
+P2'de 1,9 ve aradaki kovalar duz. pip 60-100 -%79, pip 140-180 -%64.
+
+Ama sifir olmayan vaka orani 0,314 -> 0,257 -> 0,252 ve **kayip
+yogunlasiyor**: en kotu 25 vakanin payi 0,393 -> 0,401 -> 0,407. Kalan
+hata genis bir eksiklik degil, kucuk bir zor vaka kumesi.
+
+### 100.6 Yorum
+
+Iki tur, iki farkli sonuc verdi. Birinci tur **dagitim kaymasini** kapatti
+(contact -%39, ply 60-90 -%56, pip 140-180 -%62). Ikinci tur ayni
+bolgelerde daha az kazanc getirdi ve contact'ta **berabereye** dustu.
+Yani DAgger'in kapattigi sey gercekten dagitim kaymasiydi ve o kaynak
+buyuk olcude tukendi.
+
+Kalan 1,29x'in bilesimi: contact 1,36x (en buyuk pay), race 4,9x (kucuk
+ve tek tarafli ornek), bar 0,94x (gnubg'den iyi). Contact'in kendi
+zorlugu -- 15 checker, 24 point, temas -- veri kapsamiyla degil, hedef
+tanimi ve kapasiteyle ilgili.
+
+### 100.7 Sonraki adim
+
+Oncelik sirasi:
+
+1. **ppg olcumu** -- ER bir vekil; gercek para oyunu gucu lazim.
+2. **Bearoff'u kapiya dahil et** -- `--bearoff-share 0.14` hazir; bearoff
+   modelin gercek oyununun %14'u ve hicbir ER sayisinda yok.
+3. **`dist_weight` taramasi** (1,0 / 2,0 / 3,0) -- `ml/runs/f842/` hazir.
+4. **Arama-etiketli deger kafasi** -- F8-35/F8-36'nin duzeltilmis sonucu.
+5. **Ucuncu DAgger turu** -- beklenen getiri ~0,0005; en son sirada.
+
+### 100.8 Kalan risk
+
+- n = 1000; contact P2-P berabere, isaret belirsiz.
+- Tek tohum; P2-P farki (-0,001234) tohum varyansiyla karisabilir.
+- Race ornegi kucuk (n = 150) ve tek tarafli; P2'nin 0,001753'u temkinli
+  okunmali.
+- Sizinti filtresi yalnizca hash tabanli.
+- `dist` yalnizca en iyi aday icin var (F8-38 devami).
+- Mars kovasi 35 vaka.
+- gnubg 0-ply taban, hedef degil; dunya sampiyonu esigi 2-ply ve uzeri.
+
+Ayrinti: `PHASES.md` §95, `ASSUMPTIONS.md` F8-41.1,
+`ml/artifacts/f841/README.md`.

@@ -1,0 +1,27 @@
+{
+  "available": {
+    "bar": 16806,
+    "contact": 24152,
+    "race": 3577
+  },
+  "duplicates": 3616,
+  "elapsedSeconds": 81.5,
+  "games": 1200,
+  "leaked": 1,
+  "model": "ml/runs/f840/P_dagger/model.onnx",
+  "phaseCounts": {
+    "bar": 5000,
+    "contact": 12000,
+    "race": 3000
+  },
+  "quotas": {
+    "bar": 5000,
+    "contact": 12000,
+    "race": 3000
+  },
+  "records": 59785,
+  "seed": 20261213,
+  "shortfall": {},
+  "unique": 56169,
+  "written": 20000
+}

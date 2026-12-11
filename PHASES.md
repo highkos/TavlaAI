@@ -11167,6 +11167,8 @@ kapsamali. Faz dengesi (contact %60 / bar %25 / race %15) korpustan
 miras alindi, ama derinlik dagilimi miras alinmadi -- bu bilincli bir
 tercih: tek degisken *hangi* pozisyonlar, faz dengesi sabit.
 
+Ayrinti: `ARCHITECTURE.md` §98, `ASSUMPTIONS.md` F8-39.1.
+
 ## 94. F8-40 -- DAgger: kendi dagitimimizdan gelen pozisyonlarla yeniden egitim
 
 F8-39 (§93) degerlendirme korpusunun modelimizin kendi oyunundan **hic**
@@ -11354,4 +11356,169 @@ Oncelik sirasi:
 
 Ayrinti: `ARCHITECTURE.md` §99, `ASSUMPTIONS.md` F8-40.1.
 
-Ayrinti: `ARCHITECTURE.md` §98, `ASSUMPTIONS.md` F8-39.1.
+## 95. F8-41 -- DAgger ikinci tur: 1,29x'e inis ve doygunluk
+
+F8-40 (§94) tek DAgger turunun contact ER'sini 0,012388'den 0,007595'e
+indirdigini ama orani 2,63x'ten yalnizca 1,82x'e cektigini gosterdi.
+F8-41 ayni receteyi **ikinci kez** uygular: tek degisken yine veri kumesi,
+ama bu kez pozisyonlar N'den degil **P'den** toplanir. DAgger'in tanimi
+geregi her tur, o anki en iyi politikanin ziyaret ettigi dagilimdan
+ornekler; birinci turun kendi dagitim kaymasi ikinci turda tekrarlanmali.
+
+### 95.1 Tasarim: tek degisken, ikinci yineleme
+
+Recete P ile birebir ayni: `--profile large --symmetry --symmetry-mode
+higgins-value --steps 40000 --lr 0.001 --batch 32 --value-weight 1.0
+--dist-weight 2.0 --policy-temperature 0.1 --value-target cand
+--value-listwise-weight 0.5 --value-listwise-temperature 0.05
+--val-fraction 0.1 --patience 0 --eval-every 500 --weight-decay 0.0001
+--lr-schedule cosine --lr-final-ratio 0.1 --seed 0 --device cuda`.
+
+Degisen tek sey `all_dagger2.npz`: 138.370 (F8-40) + 20.000 (tur 2) =
+**158.370 pozisyon**, 3.631.759 aday, ortalama 22,93. Self-play payi
+%14,5'ten **%25,3**'e cikti.
+
+### 95.2 Toplama: dagitim gercekten kaydi
+
+`dagger.py gen` P'ye karsi 1200 oyun oynadi (tohum 20261213), 59.785
+karar kaydi uretti, 56.169 tekillesti, 20.000 yazildi (contact 12.000 /
+bar 5.000 / race 3.000), 1 sizinti, eksik yok. Havuzlar: contact 24.152 /
+bar 16.806 / race 3.577 -- hicbiri kotayi baglamadi.
+
+Kritik dogrulama: **tur 1 ile tur 2 pozisyonlarinin kesisimi 82/20.000 =
+%0,4**. Ayni tohumla ayni oyunlari oynamiyoruz; P'nin durum dagilimi
+gercekten N'inkinden farkli. DAgger'in onkulu -- her tur yeni bir
+dagitim -- ampirik olarak dogrulandi.
+
+### 95.3 Etiketleme ve birlestirme
+
+20.000 pozisyon, 446.018 aday (ortalama 22,3), `dist` dolu. 8 shard,
+22:50 -> 03:03 = **253 dk**. Birlestirme: 138.370 + 20.000 = 158.370,
+`distMissing` 3.719, `maskedCandidateRate` 0,6451.
+
+### 95.4 Egitim ve ihrac
+
+40.000 adim, `bestStep` 40.000, valTop1 0,8168, valCe 0,1269,
+valValueMse 0,0307, 642.567 parametre. 27,5 dk (03:03:55 -> 03:31:24).
+Ihrac parity: max |dV| 1,699e-06, max |dP| 2,235e-05.
+
+valTop1 N 0,8389 / P 0,8254 / P2 0,8168 -- **karsilastirilamaz**, val
+kumesi her turda degisiyor. Bu bir *veri* etkisi, model etkisi degil.
+
+### 95.5 Kapi 1: korpus
+
+| secici | N | P | P2 |
+|---|---|---|---|
+| policy | 0,006207 | 0,006494 | **0,006107** |
+| value | 0,008149 | 0,007072 | **0,006838** |
+| blend | 0,005981 | 0,006202 | **0,005884** |
+| exact | 0,737 | 0,721 | **0,738** |
+
+P2 uc secicide de nominal olarak en iyi, ama **eslesmis farklarin hepsi
+berabere**: P2-N policy -0,000100 [-0,001068, +0,000879], value -0,001311
+[-0,003364, +0,000404], blend -0,000097 [-0,000999, +0,000830]. P2-P de
+ayni: -0,000387 / -0,000234 / -0,000318, hepsi sifiri kapsiyor.
+
+Okuma: ikinci tur korpusta **gerileme yaratmadi**. F8-40'in kazanci
+korunuyor, ustune bir sey eklenmiyor -- beklenen, cunku korpus gnubg
+dagitimindan ve orada zaten doygunluga yakindik.
+
+### 95.6 Kapi 2: self-play
+
+| faz | N | P | P2 |
+|---|---|---|---|
+| genel | 0,009910 | 0,006702 | **0,005468** |
+| bar | 0,006036 | 0,006448 | **0,004444** |
+| contact | 0,012388 | 0,007595 | **0,006823** |
+| race | 0,006453 | 0,003553 | **0,001753** |
+| exact | 0,641 | 0,692 | **0,698** |
+
+Eslesmis (bootstrap, 10.000 yeniden ornekleme):
+
+- P2-N genel **-0,004442 [-0,006369, -0,002591]** anlamli; contact
+  **-0,005565 [-0,008478, -0,002810]** anlamli; race **-0,004700
+  [-0,009273, -0,001207]** anlamli; bar -0,001592 [-0,003628, +0,000448]
+  berabere.
+- P2-P genel **-0,001234 [-0,002292, -0,000236]** anlamli; bar
+  **-0,002004 [-0,003752, -0,000456]** anlamli; contact -0,000772
+  [-0,002240, +0,000612] berabere; race -0,001800 [-0,004547, +0,000127]
+  berabere.
+
+Iki okuma. Birincisi: ikinci tur **hala kazanc getiriyor** (genel ve bar
+anlamli). Ikincisi: **contact doydu** -- P2-P contact farki berabere.
+F8-39'un isaret ettigi hasarli faz kapatildi; kalan contact hatasi artik
+dagitim kaymasindan degil, o fazin kendi zorlugundan geliyor.
+
+### 95.7 Kapi 2b: gnubg 0-ply kontrolu
+
+Ayni 1000 pozisyon, ayni gnubg 0-ply referansi:
+
+| kol | ER | oran | eslesmis fark (model - gnubg0) |
+|---|---|---|---|
+| gnubg 0-ply | 0,003736 | 1,00x | -- |
+| N | 0,009825 | 2,63x | +0,006089 [+0,004325, +0,007965] |
+| P | 0,006810 | 1,82x | +0,003074 [+0,001722, +0,004592] |
+| P2 | **0,004823** | **1,29x** | **+0,001087 [+0,000090, +0,002144]** |
+
+Oran 2,63x -> 1,82x -> **1,29x**. P2'nin guven araliginin alt siniri
++0,000090 -- **sifira dokunmuyor ama 9e-05 mesafede**. gnubg 0-ply hala
+daha iyi; ama fark artik olcum gurultusunun hemen ustunde.
+
+Faz kirilimi (P2): bar 0,003764, contact 0,006103, race 0,001467.
+**P2'nin bar ER'si gnubg 0-ply'nin bar ER'sinden (0,004016) daha iyi.**
+Contact hala 1,36x (0,006103 / 0,004478). Race 4,9x ama race ornegi
+kucuk (n = 150) ve 149/150 tek tarafli -- bu bir *goreli* olcum.
+
+### 95.8 Artik hata profili: duzlesti
+
+| kova | N | P | P2 |
+|---|---|---|---|
+| ply 0-20 | 0,008273 | 0,005400 | 0,004474 |
+| ply 20-40 | 0,011393 | 0,007155 | 0,006276 |
+| ply 40-60 | 0,007582 | 0,008146 | 0,005880 |
+| ply 60-90 | 0,017885 | 0,007951 | 0,006836 |
+| ply 90+ | 0,022091 | 0,018636 | 0,008636 |
+| pip 0-60 | 0,004100 | 0,000000 | 0,000000 |
+| pip 60-100 | 0,015315 | 0,010593 | 0,003148 |
+| pip 100-140 | 0,007067 | 0,005810 | 0,006324 |
+| pip 140-180 | 0,015319 | 0,005785 | 0,005521 |
+| pip 180+ | 0,008870 | 0,006822 | 0,005588 |
+
+F8-39'un buldugu derinlik yapisi **tamamen kayboldu**. N'de ply 90+
+0,022091 iken ply 0-20 0,008273 (2,7 kat); P2'de 0,008636 vs 0,004474
+(1,9 kat) ve aradaki kovalar duz. pip 60-100 kovasi 0,015315 -> 0,003148
+(**-%79**), pip 140-180 0,015319 -> 0,005521 (-%64).
+
+Ama sifir olmayan vaka orani 0,314 -> 0,257 -> 0,252 ve **kayip
+yogunlasiyor**: en kotu 25 vakanin payi 0,393 -> 0,401 -> 0,407. Kalan
+hata genis bir eksiklik degil, kucuk bir zor vaka kumesi. Bu, DAgger'in
+bir sonraki turunun getirisinin sinirli olacagi anlamina gelir.
+
+### 95.9 Sonuc ve sonraki adim
+
+F8-41 iki kapiyi da gecti: korpusta gerileme yok, self-play'de anlamli
+kazanc var, oran 1,29x. Ama **kazanc azaliyor**: P-N genel -0,003208,
+P2-P genel -0,001234 -- ikinci tur birincinin %38'ini getirdi. Ucuncu
+tur ~0,0005 beklenmeli.
+
+Kirilma kosulu (F8-40.1) kismen gerceklesti: 1,82x -> 1,29x, yani
+1,2x'in altina inmedi ama yaklasti. Kalan bosluk artik veri kapsamindan
+degil, contact fazinin kendi zorlugundan ve kaybin yogunlasmasindan
+kaynaklaniyor. Bu yuzden sonraki adim **daha fazla DAgger degil**:
+(a) gercek oyun gucu olcumu (ppg), (b) bearoff'un kapiya dahil edilmesi,
+(c) `dist_weight` taramasi, (d) arama-etiketli deger kafasi.
+
+Dosyalar:
+
+- `ml/artifacts/f841/README.md` -- tam yazim
+- `ml/artifacts/f841/run_f841a.ps1`, `run_f841b.ps1`, `chain.ps1` -- asamali suruculer
+- `ml/artifacts/f841/analyze.py` -- uc kollu karsilastirma araci
+- `ml/artifacts/f841/residual.py` -- ply/pip artik profil araci
+- `ml/artifacts/f841/dagger2_stats.json` -- toplama istatistigi
+- `ml/artifacts/f841/all_dagger2_merge.json` -- birlestirme istatistigi
+- `ml/artifacts/f841/three_way.json` -- butun olcumler
+- `ml/artifacts/f841/residual_NPP2.json` -- artik profil
+- `ml/artifacts/f841/er_P2_1000.json`, `control_P2_1000.json`
+- `ml/artifacts/f841/value_diag_P2.json`, `train_report_P2.json`
+
+Ayrinti: `ARCHITECTURE.md` §100, `ASSUMPTIONS.md` F8-41.1.

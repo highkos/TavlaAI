@@ -1,0 +1,513 @@
+{
+  "control": {
+    "N": {
+      "paired": {
+        "gnubg0_vs_gnubg0": {
+          "better": "tie",
+          "caseCount": 1000,
+          "ciHigh": 0.0,
+          "ciLow": 0.0,
+          "mean": 0.0
+        },
+        "policy_vs_gnubg0": {
+          "better": "b",
+          "caseCount": 1000,
+          "ciHigh": 0.007965,
+          "ciLow": 0.004325,
+          "mean": 0.006089
+        }
+      },
+      "paths": {
+        "gnubg0": {
+          "mean": 0.0037360000000000015,
+          "phaseMeans": {
+            "bar": 0.004016,
+            "contact": 0.004478,
+            "race": 0.0003
+          }
+        },
+        "gnubg2": {
+          "mean": 0.0,
+          "phaseMeans": {
+            "bar": 0.0,
+            "contact": 0.0,
+            "race": 0.0
+          }
+        },
+        "policy": {
+          "mean": 0.009825,
+          "phaseMeans": {
+            "bar": 0.007128,
+            "contact": 0.012178,
+            "race": 0.004907
+          }
+        }
+      }
+    },
+    "P": {
+      "paired": {
+        "gnubg0_vs_gnubg0": {
+          "better": "tie",
+          "caseCount": 1000,
+          "ciHigh": 0.0,
+          "ciLow": 0.0,
+          "mean": 0.0
+        },
+        "policy_vs_gnubg0": {
+          "better": "b",
+          "caseCount": 1000,
+          "ciHigh": 0.004592,
+          "ciLow": 0.001722,
+          "mean": 0.003074
+        }
+      },
+      "paths": {
+        "gnubg0": {
+          "mean": 0.0037360000000000015,
+          "phaseMeans": {
+            "bar": 0.004016,
+            "contact": 0.004478,
+            "race": 0.0003
+          }
+        },
+        "gnubg2": {
+          "mean": 0.0,
+          "phaseMeans": {
+            "bar": 0.0,
+            "contact": 0.0,
+            "race": 0.0
+          }
+        },
+        "policy": {
+          "mean": 0.006809999999999998,
+          "phaseMeans": {
+            "bar": 0.005132,
+            "contact": 0.008413,
+            "race": 0.003193
+          }
+        }
+      }
+    },
+    "P2": {
+      "paired": {
+        "gnubg0_vs_gnubg0": {
+          "better": "tie",
+          "caseCount": 1000,
+          "ciHigh": 0.0,
+          "ciLow": 0.0,
+          "mean": 0.0
+        },
+        "policy_vs_gnubg0": {
+          "better": "b",
+          "caseCount": 1000,
+          "ciHigh": 0.002144,
+          "ciLow": 9e-05,
+          "mean": 0.001087
+        }
+      },
+      "paths": {
+        "gnubg0": {
+          "mean": 0.0037360000000000015,
+          "phaseMeans": {
+            "bar": 0.004016,
+            "contact": 0.004478,
+            "race": 0.0003
+          }
+        },
+        "gnubg2": {
+          "mean": 0.0,
+          "phaseMeans": {
+            "bar": 0.0,
+            "contact": 0.0,
+            "race": 0.0
+          }
+        },
+        "policy": {
+          "mean": 0.004822999999999998,
+          "phaseMeans": {
+            "bar": 0.003764,
+            "contact": 0.006103,
+            "race": 0.001467
+          }
+        }
+      }
+    }
+  },
+  "corpus": {
+    "N": {
+      "blend": {
+        "exactMatchRate": 0.744,
+        "mean": 0.005981,
+        "phaseMeans": {
+          "bar": 0.004964,
+          "contact": 0.007068,
+          "race": 0.003327
+        }
+      },
+      "policy": {
+        "exactMatchRate": 0.737,
+        "mean": 0.006207,
+        "phaseMeans": {
+          "bar": 0.005288,
+          "contact": 0.0072,
+          "race": 0.003767
+        }
+      },
+      "symmetry": {
+        "argmaxAgreement": 1.0,
+        "byPhase": {
+          "bar": {
+            "argmaxAgreement": 1.0,
+            "caseCount": 250,
+            "maxAbsSum": 0.0,
+            "meanAbsSum": 0.0
+          },
+          "contact": {
+            "argmaxAgreement": 1.0,
+            "caseCount": 600,
+            "maxAbsSum": 0.0,
+            "meanAbsSum": 0.0
+          },
+          "race": {
+            "argmaxAgreement": 1.0,
+            "caseCount": 150,
+            "maxAbsSum": 1e-06,
+            "meanAbsSum": 0.0
+          }
+        },
+        "caseCount": 1000,
+        "maxAbsSum": 1e-06,
+        "meanAbsSum": 0.0
+      },
+      "value": {
+        "exactMatchRate": 0.72,
+        "mean": 0.008149,
+        "phaseMeans": {
+          "bar": 0.00514,
+          "contact": 0.008863,
+          "race": 0.010307
+        }
+      }
+    },
+    "P": {
+      "blend": {
+        "exactMatchRate": 0.726,
+        "mean": 0.006202,
+        "phaseMeans": {
+          "bar": 0.006112,
+          "contact": 0.007032,
+          "race": 0.003033
+        }
+      },
+      "policy": {
+        "exactMatchRate": 0.721,
+        "mean": 0.006494,
+        "phaseMeans": {
+          "bar": 0.006852,
+          "contact": 0.007215,
+          "race": 0.003013
+        }
+      },
+      "symmetry": {
+        "argmaxAgreement": 1.0,
+        "byPhase": {
+          "bar": {
+            "argmaxAgreement": 1.0,
+            "caseCount": 250,
+            "maxAbsSum": 0.0,
+            "meanAbsSum": 0.0
+          },
+          "contact": {
+            "argmaxAgreement": 1.0,
+            "caseCount": 600,
+            "maxAbsSum": 0.0,
+            "meanAbsSum": 0.0
+          },
+          "race": {
+            "argmaxAgreement": 1.0,
+            "caseCount": 150,
+            "maxAbsSum": 1e-06,
+            "meanAbsSum": 0.0
+          }
+        },
+        "caseCount": 1000,
+        "maxAbsSum": 1e-06,
+        "meanAbsSum": 0.0
+      },
+      "value": {
+        "exactMatchRate": 0.708,
+        "mean": 0.007072,
+        "phaseMeans": {
+          "bar": 0.005668,
+          "contact": 0.008743,
+          "race": 0.002727
+        }
+      }
+    },
+    "P2": {
+      "blend": {
+        "exactMatchRate": 0.735,
+        "mean": 0.005884,
+        "phaseMeans": {
+          "bar": 0.00478,
+          "contact": 0.00738,
+          "race": 0.00174
+        }
+      },
+      "policy": {
+        "exactMatchRate": 0.738,
+        "mean": 0.006107,
+        "phaseMeans": {
+          "bar": 0.005784,
+          "contact": 0.007347,
+          "race": 0.001687
+        }
+      },
+      "symmetry": {
+        "argmaxAgreement": 1.0,
+        "byPhase": {
+          "bar": {
+            "argmaxAgreement": 1.0,
+            "caseCount": 250,
+            "maxAbsSum": 0.0,
+            "meanAbsSum": 0.0
+          },
+          "contact": {
+            "argmaxAgreement": 1.0,
+            "caseCount": 600,
+            "maxAbsSum": 1e-06,
+            "meanAbsSum": 0.0
+          },
+          "race": {
+            "argmaxAgreement": 1.0,
+            "caseCount": 150,
+            "maxAbsSum": 1e-06,
+            "meanAbsSum": 0.0
+          }
+        },
+        "caseCount": 1000,
+        "maxAbsSum": 1e-06,
+        "meanAbsSum": 0.0
+      },
+      "value": {
+        "exactMatchRate": 0.707,
+        "mean": 0.006838,
+        "phaseMeans": {
+          "bar": 0.005768,
+          "contact": 0.008393,
+          "race": 0.0024
+        }
+      }
+    }
+  },
+  "corpusPaired": {
+    "P2_vs_N": {
+      "blend": {
+        "better": "tie",
+        "caseCount": 1000,
+        "ciHigh": 0.00083,
+        "ciLow": -0.000999,
+        "mean": -9.7e-05
+      },
+      "policy": {
+        "better": "tie",
+        "caseCount": 1000,
+        "ciHigh": 0.000879,
+        "ciLow": -0.001068,
+        "mean": -0.0001
+      },
+      "value": {
+        "better": "tie",
+        "caseCount": 1000,
+        "ciHigh": 0.000404,
+        "ciLow": -0.003364,
+        "mean": -0.001311
+      }
+    },
+    "P2_vs_P": {
+      "blend": {
+        "better": "tie",
+        "caseCount": 1000,
+        "ciHigh": 0.000906,
+        "ciLow": -0.001484,
+        "mean": -0.000318
+      },
+      "policy": {
+        "better": "tie",
+        "caseCount": 1000,
+        "ciHigh": 0.000874,
+        "ciLow": -0.001595,
+        "mean": -0.000387
+      },
+      "value": {
+        "better": "tie",
+        "caseCount": 1000,
+        "ciHigh": 0.000637,
+        "ciLow": -0.001094,
+        "mean": -0.000234
+      }
+    },
+    "P_vs_N": {
+      "blend": {
+        "better": "tie",
+        "caseCount": 1000,
+        "ciHigh": 0.001355,
+        "ciLow": -0.000963,
+        "mean": 0.000221
+      },
+      "policy": {
+        "better": "tie",
+        "caseCount": 1000,
+        "ciHigh": 0.001425,
+        "ciLow": -0.000885,
+        "mean": 0.000287
+      },
+      "value": {
+        "better": "tie",
+        "caseCount": 1000,
+        "ciHigh": 0.000547,
+        "ciLow": -0.003068,
+        "mean": -0.001077
+      }
+    }
+  },
+  "er": {
+    "N": {
+      "exactMatchRate": 0.641,
+      "mean": 0.00991,
+      "phaseCounts": {
+        "bar": 250,
+        "contact": 600,
+        "race": 150
+      },
+      "phaseMeans": {
+        "bar": 0.006036,
+        "bearoff": null,
+        "contact": 0.012388,
+        "race": 0.006453
+      }
+    },
+    "P": {
+      "exactMatchRate": 0.692,
+      "mean": 0.006702,
+      "phaseCounts": {
+        "bar": 250,
+        "contact": 600,
+        "race": 150
+      },
+      "phaseMeans": {
+        "bar": 0.006448,
+        "bearoff": null,
+        "contact": 0.007595,
+        "race": 0.003553
+      }
+    },
+    "P2": {
+      "exactMatchRate": 0.698,
+      "mean": 0.005468,
+      "phaseCounts": {
+        "bar": 250,
+        "contact": 600,
+        "race": 150
+      },
+      "phaseMeans": {
+        "bar": 0.004444,
+        "bearoff": null,
+        "contact": 0.006823,
+        "race": 0.001753
+      }
+    }
+  },
+  "erPaired": {
+    "P2_vs_N": {
+      "bar": {
+        "better": "tie",
+        "caseCount": 250,
+        "ciHigh": 0.000448,
+        "ciLow": -0.003628,
+        "mean": -0.001592
+      },
+      "contact": {
+        "better": "a",
+        "caseCount": 600,
+        "ciHigh": -0.00281,
+        "ciLow": -0.008478,
+        "mean": -0.005565
+      },
+      "overall": {
+        "better": "a",
+        "caseCount": 1000,
+        "ciHigh": -0.002591,
+        "ciLow": -0.006369,
+        "mean": -0.004442
+      },
+      "race": {
+        "better": "a",
+        "caseCount": 150,
+        "ciHigh": -0.001207,
+        "ciLow": -0.009273,
+        "mean": -0.0047
+      }
+    },
+    "P2_vs_P": {
+      "bar": {
+        "better": "a",
+        "caseCount": 250,
+        "ciHigh": -0.000456,
+        "ciLow": -0.003752,
+        "mean": -0.002004
+      },
+      "contact": {
+        "better": "tie",
+        "caseCount": 600,
+        "ciHigh": 0.000612,
+        "ciLow": -0.00224,
+        "mean": -0.000772
+      },
+      "overall": {
+        "better": "a",
+        "caseCount": 1000,
+        "ciHigh": -0.000236,
+        "ciLow": -0.002292,
+        "mean": -0.001234
+      },
+      "race": {
+        "better": "tie",
+        "caseCount": 150,
+        "ciHigh": 0.000127,
+        "ciLow": -0.004547,
+        "mean": -0.0018
+      }
+    },
+    "P_vs_N": {
+      "bar": {
+        "better": "tie",
+        "caseCount": 250,
+        "ciHigh": 0.002584,
+        "ciLow": -0.001628,
+        "mean": 0.000412
+      },
+      "contact": {
+        "better": "a",
+        "caseCount": 600,
+        "ciHigh": -0.002235,
+        "ciLow": -0.007567,
+        "mean": -0.004793
+      },
+      "overall": {
+        "better": "a",
+        "caseCount": 1000,
+        "ciHigh": -0.001436,
+        "ciLow": -0.005052,
+        "mean": -0.003208
+      },
+      "race": {
+        "better": "tie",
+        "caseCount": 150,
+        "ciHigh": 0.00056,
+        "ciLow": -0.007233,
+        "mean": -0.0029
+      }
+    }
+  }
+}

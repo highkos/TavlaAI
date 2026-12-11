@@ -1,0 +1,35 @@
+{
+  "meta": {
+    "dists": true,
+    "kind": "policy",
+    "labeled": 158370,
+    "license": "gnubg GPL lisanslidir. Bu modulun urettigi etiketler yalnizca arastirma ve olcum icindir; urun dagitimi oncesinde lisans netlestirilmelidir.",
+    "merged": true,
+    "shardFiles": [
+      "ml\\runs\\f840\\all_dagger.npz",
+      "ml\\runs\\f841\\dagger2.npz"
+    ],
+    "shardLabeled": [
+      138370,
+      20000
+    ],
+    "shards": 2
+  },
+  "stats": {
+    "cand3tMissing": null,
+    "candidates": 3631759,
+    "candidatesMax": 705,
+    "candidatesMean": 22.932114668182106,
+    "candidatesMin": 1,
+    "count": 158370,
+    "distMissing": 3719,
+    "hasCand3t": false,
+    "hasCandEquity": true,
+    "hasDist": true,
+    "maskedCandidateRate": 0.645105581069669,
+    "max": 3.0,
+    "mean": 0.13944561470729924,
+    "min": -3.0,
+    "std": 0.7206909024104983
+  }
+}

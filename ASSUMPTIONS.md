@@ -11800,3 +11800,31 @@ indi, **kapanmadi**. Dagitim disi olma durumu azaldi, bitmedi.
 indirmezse, kalan bosluk veri kapsamindan degil baska bir seyden
 (kapasite, hedef tanimi, arama) kaynaklaniyor demektir.
 
+
+### F8-41.1 DAgger ikinci turu kazanc getirir ama azalan verimle; contact doyar
+
+**Varsayim.** Ikinci DAgger turu (pozisyonlar P'den, tohum 20261213,
+20.000 pozisyon, `all_dagger2.npz` = 158.370) self-play ER'sini
+0,006702'den 0,005468'e indirir, korpusta gerileme yaratmaz ve orani
+1,82x'ten 1,29x'e ceker. Contact fazinda ise kazanc durur.
+
+**Olculen.** Self-play genel P2-P -0,001234 [-0,002292, -0,000236]
+anlamli; bar -0,002004 [-0,003752, -0,000456] anlamli; contact -0,000772
+[-0,002240, +0,000612] **berabere**; race -0,001800 [-0,004547,
++0,000127] berabere. Kapi 1 (korpus) uc secicide de berabere, gerileme
+yok. Kontrol: gnubg 0-ply 0,003736, P2 0,004823, oran **1,29x**,
+eslesmis fark +0,001087 [+0,000090, +0,002144].
+
+**Yorum.** Iki turun getirisi: P-N -0,003208, P2-P -0,001234 -- ikinci
+tur birincinin %38'i. Tur 1 / tur 2 pozisyon kesisimi %0,4, yani
+dagitim gercekten kaydi; buna ragmen getiri dustu. Bu, DAgger'in
+kapattigi seyin dagitim kaymasi oldugunu ve o kaynagin buyuk olcude
+tukendigini gosterir.
+
+**Kirilma kosulu.** Ucuncu tur genel farki -0,0005'in altina indirirse
+DAgger dongusu kapanmis sayilir ve onceki adimlar (ppg, bearoff, hedef
+tanimi) one gecer. Contact P2-P farki ucuncu turda da berabere kalirsa,
+contact hatasinin kaynagi veri degil hedef tanimi/kapasite demektir.
+
+**Risk.** Tek tohum; -0,001234 tohum varyansiyla karisabilir. Race
+ornegi n = 150 ve 149/150 tek tarafli. gnubg 0-ply taban, hedef degil.
