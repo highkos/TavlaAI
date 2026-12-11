@@ -11451,7 +11451,11 @@ dagitim kaymasindan degil, o fazin kendi zorlugundan geliyor.
 
 ### 95.7 Kapi 2b: gnubg 0-ply kontrolu
 
-Ayni 1000 pozisyon, ayni gnubg 0-ply referansi:
+Kontrol kolu kendi 1000 vakalik ornegini kullanir (tohum 20261210,
+ayni faz karisimi) ve **hem** gnubg 0-ply'yi hem modeli ayni ornek
+uzerinde raporlar; oran ve eslesmis fark bu yuzden gercekten
+eslesmistir. 95.6'daki ER sayilari farkli bir ornekten (tohum 4242)
+gelir; ikisi de n = 1000 ve ayni faz karisimi, siralama ayni.
 
 | kol | ER | oran | eslesmis fark (model - gnubg0) |
 |---|---|---|---|

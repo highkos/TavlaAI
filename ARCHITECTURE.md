@@ -7569,6 +7569,11 @@ dagitimindan ve orada doygunluga yakindik.
 | oran | 2,63x | 1,82x | **1,29x** |
 | eslesmis fark | +0,006089 | +0,003074 | **+0,001087** |
 
+Kontrol kolu kendi 1000 vakalik ornegini kullanir (tohum 20261210)
+ve hem gnubg 0-ply'yi hem modeli ayni ornek uzerinde raporlar, yani
+oran ve eslesmis fark gecerlidir. Yukaridaki self-play ER sayilari
+farkli bir ornekten (tohum 4242) gelir.
+
 P2-N genel -0,004442 [-0,006369, -0,002591] anlamli; contact -0,005565
 [-0,008478, -0,002810] anlamli; race -0,004700 [-0,009273, -0,001207]
 anlamli; bar berabere. P2-P genel -0,001234 [-0,002292, -0,000236]

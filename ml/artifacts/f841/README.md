@@ -130,7 +130,12 @@ that phase's own difficulty.
 
 ### 3.3 Gate 2b -- gnubg 0-ply control
 
-Same 1,000 positions, same gnubg 0-ply reference:
+The control uses its own 1,000-case sample (seed 20261210, same
+phase mix) and reports **both** gnubg 0-ply and the model on that
+same sample, so the ratio and the paired difference are properly
+paired. The ER numbers in 3.2 come from a different sample (seed
+4242); both are n = 1000 with the same phase mix, and the two
+measurements agree on the ordering.
 
 | arm | ER | ratio | paired diff (model - gnubg0) |
 |---|---|---|---|
