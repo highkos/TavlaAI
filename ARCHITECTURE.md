@@ -8014,3 +8014,24 @@ Equity kaybi oyun sonucu degildir (kayip karar basina ortalanir, ppg birkac
 yuksek-kaldirac karariyla belirlenir); ppg orneklemi kucuk (SE 0.030, P3c-P2
 farki 0.011 ppg hic ayrilamiyor); ve arm'lar yakinsamamis. P4 (200.000 adim,
 tek degisken) bu ucuncusunu test ediyor.
+
+
+### 103.5 P4 -- 200.000 adim
+
+| olcum | P3c (40k) | P4 (200k) |
+|---|---|---|
+| bestStep | 39000 | **197000** |
+| bestValCe | 0.126677 | **0.121540** |
+| valTop1 | 0.8211 | **0.8273** |
+| self-play ER | **0.004993** | 0.005114 |
+| kontrol orani | 1.606x | **1.517x** |
+| bar | 1.226x | **1.073x** |
+| temas | **1.531x** | 1.489x |
+| kosu | **8.380x** | 9.325x |
+| bearoff | 3.855x | **2.394x** |
+
+Dogrulama egrisi 200.000 adimda da donmemis (bestStep 197000). 5x hesaplama
+4.1% valCe aliyor; getiri hizla azaliyor ama sifir degil. **Daha iyi valCe
+daha iyi self-play ER getirmedi** (0.005114 vs 0.004993): korpus uyumu ile
+self-play ER ayrisiyor. P4 kontrol kapisinda en iyi arm (bar 1.073x, bearoff
+2.394x, genel 1.517x) ama 103.2 geregi kapi arm'lari ayiramiyor. Karar ppg'de.

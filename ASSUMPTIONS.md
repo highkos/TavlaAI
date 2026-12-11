@@ -11994,3 +11994,23 @@ arm'lari ayiracak kadar oynatmiyor.
 **Risk.** Kontrol ornekleminin faz karisimi yanlis (bar 1.5x eksik, kosu 1.8x
 fazla) ve duzeltmek siralamayi degistirmiyor; yani yanlislik gercek ama
 sonucu etkilemiyor. Orneklem yine de duzeltilmeli.
+
+### F8-44.2 Egitim butcesi 40.000 adim cok kisa, 200.000 de yeterli degil
+
+**Varsayim.** F8-41 tarifinin 40.000 adimi yakinsama degil, erken durmadir.
+
+**Kanit.** P3d'nin `bestStep` degeri 40000 -- en iyi dogrulama kaybi son
+adimda. P3c'de 39000. P4 (200.000 adim, tek degisken) `bestStep` 197000 ve
+valCe 0.126677 -> 0.121540 (-4.1%), valTop1 0.8211 -> 0.8273. Egri 200.000
+adimda da donmemis. train/val farki %4.7, yani asiri ogrenme yok.
+
+**Sonuc.** 40.000 adim kesinlikle cok kisa; 200.000 de yeterli degil. Dogru
+butce muhtemelen 400-600 bin adim ve orada da kazanc kucuk olacak. F8-41/42/43
+arm karsilastirmalari yakinsamamis modeller arasinda yapildi.
+
+**Beklenmedik.** Daha iyi valCe daha iyi self-play ER getirmedi: P4 0.005114,
+P3c 0.004993. Korpus uyumu ile self-play ER ayrisiyor. Tek bir sayi butun
+modelleri siralamiyor; secim ppg ile yapilir.
+
+**Risk.** P4'un 200.000 adimlik cosine takvimi 40.000'likten farkli bir
+takvimdir, yani saf "aynisi ama daha cok" degil. Tek tohum.

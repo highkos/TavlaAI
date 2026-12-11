@@ -12209,3 +12209,48 @@ yeniden egitiyor: 40.000 yerine 200.000 adim. Diger her sey ayni -- profil,
 simetri modu, agirliklar, tohum, cosine takvimi. valCe anlamli duserse ve ppg
 iyilesirse, baglayici kisit egitim butcesiydi ve butun eski arm
 karsilastirmalari uzun butcede yeniden yapilmalidir.
+
+
+### 98.6 P4 -- 200.000 adim
+
+Tek degisken: 40.000 yerine 200.000 adim. Korpus, profil, simetri, agirliklar,
+tohum ve cosine takvimi P3c ile ayni.
+
+| olcum | P3c (40k) | P4 (200k) | fark |
+|---|---|---|---|
+| bestStep | 39000 | **197000** | hala son adim |
+| bestValCe | 0.126677 | **0.121540** | -4.1% |
+| valTop1 | 0.8211 | **0.8273** | +0.6 puan |
+| trainCe | 0.122292 | 0.115778 | |
+| valCe | 0.126874 | 0.121641 | |
+| train/val farki | 3.5% | 4.7% | hala asiri ogrenme yok |
+| self-play ER | **0.004993** | 0.005114 | +2.4% kotu |
+| kontrol orani | 1.606x | **1.517x** | daha iyi |
+| bar | 1.226x | **1.073x** | daha iyi |
+| temas | **1.531x** | 1.489x | daha iyi |
+| kosu | **8.380x** | 9.325x | daha kotu |
+| bearoff | 3.855x | **2.394x** | daha iyi |
+
+Dogrulama egrisi: 0.214451 (1000) -> 0.142904 (21000) -> 0.133195 (61000) ->
+0.128746 (101000) -> 0.124462 (141000) -> 0.121868 (181000) -> 0.121641
+(200000). **bestStep 197000/200000: egri 200.000 adimda da donmemis.**
+
+Uc bulgu:
+
+1. **Egitim butcesi gercek bir kisitti ama getirisi hizla azaliyor.** 5x
+   hesaplama 4.1% valCe aliyor ve egri hala iniyor. Yani 40.000 adim kesinlikle
+   cok kisa, ama 200.000 de yeterli degil; dogru butce muhtemelen 400-600 bin
+   adim civarinda ve orada da kazanc kucuk olacak.
+
+2. **Daha iyi valCe daha iyi self-play ER getirmedi.** P4 korpus uyumunda
+   P3c'den %4.1 daha iyi, ama F8-40 self-play degerlendirme kumesinde %2.4
+   daha kotu (0.005114 vs 0.004993). Korpus uyumu ile self-play ER ayrisiyor.
+   Bu, F8-42/F8-43'teki "kapi ile ppg ayrisiyor" bulgusunun bir ust seviyesi:
+   **tek bir sayi butun modelleri siralamiyor.**
+
+3. **P4 kontrol kapisinda en iyi arm.** Bar 1.073x (butun arm'larin en iyisi)
+   ve bearoff 2.394x (en iyisi), genel 1.517x ile P3d'nin 1.514x'i ile
+   istatistiksel olarak ayni. Ama 98.2'nin sonucu gecerli: kontrol kapisi
+   arm'lari ayiramiyor, yani bu siralama da gurultu olabilir.
+
+ppg olcumu calisiyor; P4'un sampiyon olup olmayacagina o karar verecek.

@@ -121,9 +121,48 @@ Three candidates remain, and F8-44 does not separate them:
 `run_f844a.ps1` retrains P3c's corpus (`all_dagger3c.npz`) with **one**
 change: 200,000 steps instead of 40,000. Everything else is identical --
 same profile, same symmetry mode, same weights, same seed, same cosine
-schedule. If valCe drops materially and ppg improves, the training budget
-was the binding constraint and every earlier arm comparison has to be redone
-at the longer budget.
+schedule.
+
+| measure | P3c (40k) | P4 (200k) | change |
+|---|---|---|---|
+| bestStep | 39000 | **197000** | still the last step |
+| bestValCe | 0.126677 | **0.121540** | -4.1% |
+| valTop1 | 0.8211 | **0.8273** | +0.6 points |
+| trainCe | 0.122292 | 0.115778 | |
+| valCe | 0.126874 | 0.121641 | |
+| train/val gap | 3.5% | 4.7% | still no overfitting |
+| self-play ER | **0.004993** | 0.005114 | +2.4% worse |
+| control ratio | 1.606x | **1.517x** | better |
+| bar | 1.226x | **1.073x** | better |
+| contact | **1.531x** | 1.489x | better |
+| race | **8.380x** | 9.325x | worse |
+| bearoff | 3.855x | **2.394x** | better |
+
+The validation curve: 0.214451 (1000) -> 0.142904 (21000) -> 0.133195
+(61000) -> 0.128746 (101000) -> 0.124462 (141000) -> 0.121868 (181000) ->
+0.121641 (200000). **bestStep is 197000 of 200000: the curve has not turned
+over even at 200,000 steps.**
+
+Three findings:
+
+1. **The training budget was a real constraint, but the returns fall fast.**
+   5x the compute buys 4.1% valCe and the curve is still descending. 40,000
+   steps is definitely too short; 200,000 is also not enough. The right
+   budget is probably 400,000-600,000 steps, and the gain there will be
+   small.
+
+2. **Better valCe did not buy better self-play ER.** P4 is 4.1% better on
+   corpus agreement and 2.4% worse on the F8-40 self-play eval set (0.005114
+   against 0.004993). Corpus agreement and self-play ER diverge. This is one
+   level up from the F8-42/F8-43 finding: **no single number ranks the
+   models.**
+
+3. **P4 is the best arm on the control gate.** Bar 1.073x (best of any arm)
+   and bearoff 2.394x (best), overall 1.517x, statistically level with P3d's
+   1.514x. But section 2 still applies: the control gate cannot separate the
+   arms, so this ordering may also be noise.
+
+The ppg measurement is running. It decides whether P4 is the champion.
 
 ## 6. Files
 
@@ -134,6 +173,12 @@ at the longer budget.
 | `paired_arms.py` | pairwise paired bootstrap on the control per-case losses |
 | `reweight.py` | re-weights the control phase means by the real phase mix |
 | `run_f844a.ps1` | P4: 200,000-step retrain of the P3c corpus |
+| `run_f844b.ps1` | P4 ppg measurement |
+| `train_report_P4.json` | P4 training report (trimmed, with the full val curve) |
+| `er_P4_1000.json` | P4 self-play ER |
+| `control_P4_bearoff.json` | P4 bearoff-inclusive control |
+| `value_diag_P4.json` / `.md` | P4 corpus diagnostics |
+| `cmp.py` | prints the control ratio and phase ratios for every arm |
 
 ## 7. Residual risks
 
@@ -148,3 +193,6 @@ at the longer budget.
 - **The undertrained finding does not by itself explain the ppg gap.** It
   explains why the arms are close together; it does not explain why the
   closest-to-gnubg arm plays worst.
+- **P4's 200,000-step cosine schedule is a different schedule**, not just
+  "more of the same", so it is not a pure budget experiment.
+- **P4 is one seed**, like every other arm.
