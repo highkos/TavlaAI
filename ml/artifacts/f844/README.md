@@ -164,6 +164,36 @@ Three findings:
 
 The ppg measurement is running. It decides whether P4 is the champion.
 
+### 5.1 P4 ppg -- the new champion
+
+2000 games, gnubg 0-ply, seed 2026, paired dice and colour swap.
+
+| arm | ppg | 95% CI | wins |
+|---|---|---|---|
+| N | -0.1150 | [-0.1755, -0.0550] | -- |
+| P2 | -0.0245 | [-0.0860, +0.0365] | -- |
+| P3c | -0.0135 | [-0.0735, +0.0465] | 1001/2000 (0.5005) |
+| P3d | -0.0765 | [-0.1350, -0.0170] | 941/2000 (0.4705) |
+| **P4** | **-0.0040** | **[-0.0630, +0.0555]** | **1007/2000 (0.5035)** |
+
+Matched difference -0.0080 [-0.1120, +0.0970], 55.4 ply/game, 0 unfinished.
+
+**P4 has the best ppg of any arm and is the first arm above 50% wins.**
+P4 - P3c = 0.0095 ppg, a third of the standard error (0.030): this is a
+ranking, not a separation. But P4 is also the best arm on the control gate's
+bar (1.073x) and bearoff (2.394x) phases. **Three independent measures point
+the same way** -- no earlier arm managed that.
+
+P4 is promoted: `champion_P4.onnx` plus its parity file. Start-position
+equity 0.140847 (P3c 0.145634, N 0.146029); that is a weak proxy and the
+decision was made on ppg.
+
+**Reading.** 5x the training budget moved ppg from -0.0135 to -0.0040. That
+confirms section 5's finding from the ppg side: the budget was a real
+constraint. But the gain is still inside the noise and the valCe curve had
+not turned over at 200,000 steps, so 400,000-600,000 steps is the obvious
+next run.
+
 ## 6. Files
 
 | file | what it is |
@@ -178,6 +208,8 @@ The ppg measurement is running. It decides whether P4 is the champion.
 | `er_P4_1000.json` | P4 self-play ER |
 | `control_P4_bearoff.json` | P4 bearoff-inclusive control |
 | `value_diag_P4.json` / `.md` | P4 corpus diagnostics |
+| `ppg_P4.json` / `.md` | P4 ppg: -0.0040 [-0.0630, +0.0555], 1007/2000 |
+| `champion_P4.onnx` + `.parity.json` | **the promoted champion** |
 | `cmp.py` | prints the control ratio and phase ratios for every arm |
 
 ## 7. Residual risks
@@ -196,3 +228,8 @@ The ppg measurement is running. It decides whether P4 is the champion.
 - **P4's 200,000-step cosine schedule is a different schedule**, not just
   "more of the same", so it is not a pure budget experiment.
 - **P4 is one seed**, like every other arm.
+- **P4's ppg advantage over P3c is 0.0095 ppg**, a third of the standard
+  error. The promotion is a ranking decision, not a measured separation.
+- **P4's start-position equity is lower than P3c's** (0.140847 against
+  0.145634). The start equity is a weak proxy, but the two measures disagree
+  in sign and that has not been explained.

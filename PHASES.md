@@ -12254,3 +12254,34 @@ Uc bulgu:
    arm'lari ayiramiyor, yani bu siralama da gurultu olabilir.
 
 ppg olcumu calisiyor; P4'un sampiyon olup olmayacagina o karar verecek.
+
+
+### 98.7 P4 ppg -- yeni sampiyon
+
+2000 oyun, gnubg 0-ply, tohum 2026, eslestirilmis zar + renk takasi.
+
+| arm | ppg | %95 GA | kazanma |
+|---|---|---|---|
+| N | -0.1150 | [-0.1755, -0.0550] | -- |
+| P2 | -0.0245 | [-0.0860, +0.0365] | -- |
+| P3c | -0.0135 | [-0.0735, +0.0465] | 1001/2000 (0.5005) |
+| P3d | -0.0765 | [-0.1350, -0.0170] | 941/2000 (0.4705) |
+| **P4** | **-0.0040** | **[-0.0630, +0.0555]** | **1007/2000 (0.5035)** |
+
+Eslestirilmis fark -0.0080 [-0.1120, +0.0970], oyun basina 55.4 ply,
+bitmeyen oyun 0.
+
+**P4 butun arm'larin en iyi ppg'si ve %50'nin uzerine cikan ilk arm.**
+P4 - P3c = 0.0095 ppg, yani standart hatanin (0.030) ucte biri: bu bir
+siralama, bir ayrisma degil. Ama P4 ayni zamanda kontrol kapisinda bar
+(1.073x) ve bearoff (2.394x) fazlarinda da en iyi arm. **Uc bagimsiz olcum
+ayni yeri gosteriyor** -- hicbir arm bunu basarmamisti.
+
+P4 sampiyon ilan edildi: `ml/artifacts/f844/champion_P4.onnx` (+ parity).
+Baslangic denge degeri 0.140847 (P3c 0.145634, N 0.146029); bu zayif bir
+vekil, karar ppg ile verildi.
+
+**Yorum.** Egitim butcesi 5x artinca ppg -0.0135 -> -0.0040 oldu. Bu, 98.6'nin
+"butce gercek bir kisitti" bulgusunu ppg tarafindan dogruluyor. Ama kazanc
+hala gurultu icinde ve valCe egrisi 200.000 adimda donmemis; 400-600 bin
+adim denenmeli.

@@ -12014,3 +12014,24 @@ modelleri siralamiyor; secim ppg ile yapilir.
 
 **Risk.** P4'un 200.000 adimlik cosine takvimi 40.000'likten farkli bir
 takvimdir, yani saf "aynisi ama daha cok" degil. Tek tohum.
+
+### F8-44.3 Egitim butcesi ppg'yi de iyilestiriyor; P4 sampiyon
+
+**Varsayim.** F8-44.2'nin "butce gercek bir kisitti" bulgusu ppg'de de
+gorunur.
+
+**Kanit.** P4 (200.000 adim) ppg -0.0040 [-0.0630, +0.0555], 1007/2000
+(0.5035). P3c (40.000 adim) -0.0135 [-0.0735, +0.0465], 1001/2000. P4
+butun arm'larin en iyisi ve %50'nin uzerine cikan ilk arm. Ayrica kontrol
+kapisinda bar 1.073x ve bearoff 2.394x ile de en iyi.
+
+**Sonuc.** P4 sampiyon ilan edildi (`ml/artifacts/f844/champion_P4.onnx`).
+Uc bagimsiz olcum (ppg, bar orani, bearoff orani) ayni yeri gosteriyor;
+hicbir onceki arm bunu basarmamisti.
+
+**Sinir.** P4 - P3c = 0.0095 ppg, standart hatanin (0.030) ucte biri. Bu bir
+siralama, istatistiksel bir ayrisma degil. Tek tohum. Baslangic denge degeri
+0.140847, P3c'nin 0.145634'unden dusuk -- bu zayif bir vekil ama not edilmeli.
+
+**Sonraki.** valCe egrisi 200.000 adimda donmedi; 400-600 bin adimlik bir
+kosu siradaki mantikli adim.
