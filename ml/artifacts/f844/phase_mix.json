@@ -1,0 +1,247 @@
+{
+  "model": "F:\\Projects\\VijualStudioski\\TavlaAI_Project\\ml\\artifacts\\f843\\champion_P3c.onnx",
+  "games": 40,
+  "decisions": 994,
+  "counts": {
+    "contact": 430,
+    "bar": 321,
+    "closed": 1,
+    "race": 72,
+    "bearoff": 170
+  },
+  "mix": {
+    "bar": 0.3229,
+    "bearoff": 0.171,
+    "closed": 0.001,
+    "contact": 0.4326,
+    "race": 0.0724
+  },
+  "controlMix": {
+    "contact": 0.516,
+    "bar": 0.215,
+    "race": 0.129,
+    "bearoff": 0.14
+  },
+  "ratio": {
+    "contact": 0.838,
+    "bar": 1.502,
+    "race": 0.561,
+    "bearoff": 1.221
+  },
+  "perGame": [
+    {
+      "contact": 13,
+      "bar": 3,
+      "closed": 1,
+      "race": 2,
+      "bearoff": 4
+    },
+    {
+      "contact": 15,
+      "bar": 4,
+      "bearoff": 6
+    },
+    {
+      "contact": 1,
+      "bar": 6,
+      "race": 3
+    },
+    {
+      "contact": 6,
+      "bar": 21,
+      "race": 1,
+      "bearoff": 4
+    },
+    {
+      "contact": 7,
+      "bar": 10,
+      "race": 4
+    },
+    {
+      "contact": 15,
+      "bar": 1,
+      "bearoff": 9
+    },
+    {
+      "contact": 12,
+      "bar": 16,
+      "bearoff": 6
+    },
+    {
+      "contact": 8,
+      "bar": 9,
+      "race": 3
+    },
+    {
+      "contact": 12,
+      "bar": 2,
+      "race": 2,
+      "bearoff": 3
+    },
+    {
+      "contact": 11,
+      "bar": 9,
+      "bearoff": 5
+    },
+    {
+      "contact": 17,
+      "race": 2,
+      "bearoff": 7
+    },
+    {
+      "contact": 6,
+      "bar": 6,
+      "race": 4
+    },
+    {
+      "contact": 8,
+      "bar": 1,
+      "race": 2,
+      "bearoff": 11
+    },
+    {
+      "contact": 8,
+      "bar": 4,
+      "race": 4,
+      "bearoff": 1
+    },
+    {
+      "contact": 12,
+      "bar": 3,
+      "race": 3,
+      "bearoff": 3
+    },
+    {
+      "contact": 7,
+      "race": 5,
+      "bearoff": 6
+    },
+    {
+      "contact": 17,
+      "bar": 10
+    },
+    {
+      "contact": 8,
+      "bar": 11,
+      "race": 4
+    },
+    {
+      "contact": 6,
+      "bar": 16,
+      "bearoff": 8
+    },
+    {
+      "contact": 6,
+      "bar": 17,
+      "race": 3
+    },
+    {
+      "contact": 8,
+      "bar": 8,
+      "race": 3
+    },
+    {
+      "contact": 9,
+      "bar": 20,
+      "race": 1,
+      "bearoff": 3
+    },
+    {
+      "contact": 10,
+      "bar": 19,
+      "race": 1,
+      "bearoff": 3
+    },
+    {
+      "contact": 9,
+      "bar": 2,
+      "race": 2,
+      "bearoff": 8
+    },
+    {
+      "contact": 13,
+      "bar": 6,
+      "bearoff": 7
+    },
+    {
+      "contact": 12,
+      "bar": 11,
+      "race": 3
+    },
+    {
+      "contact": 13,
+      "bar": 2,
+      "race": 1,
+      "bearoff": 7
+    },
+    {
+      "contact": 12,
+      "race": 2,
+      "bearoff": 6
+    },
+    {
+      "contact": 18,
+      "bar": 3,
+      "race": 4,
+      "bearoff": 4
+    },
+    {
+      "contact": 7,
+      "bar": 13,
+      "bearoff": 11
+    },
+    {
+      "contact": 16,
+      "bar": 9,
+      "bearoff": 10
+    },
+    {
+      "contact": 11,
+      "bar": 9,
+      "bearoff": 5
+    },
+    {
+      "contact": 13,
+      "bar": 8
+    },
+    {
+      "contact": 9,
+      "bar": 14,
+      "bearoff": 5
+    },
+    {
+      "contact": 8,
+      "bar": 4,
+      "race": 4,
+      "bearoff": 7
+    },
+    {
+      "contact": 13,
+      "bar": 5,
+      "race": 3,
+      "bearoff": 5
+    },
+    {
+      "contact": 16,
+      "bar": 4,
+      "race": 2,
+      "bearoff": 5
+    },
+    {
+      "contact": 17,
+      "bar": 3,
+      "race": 2,
+      "bearoff": 6
+    },
+    {
+      "contact": 15,
+      "bar": 18,
+      "bearoff": 5
+    },
+    {
+      "contact": 6,
+      "bar": 14,
+      "race": 2
+    }
+  ]
+}

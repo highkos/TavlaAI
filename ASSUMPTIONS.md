@@ -11970,3 +11970,27 @@ every control number in F8-42 and F8-43 is mis-weighted.
 **Risk.** The ppg sample is 2000 games with SE 0.030, so arms 0.05 ppg apart
 are separable but arms 0.01 ppg apart are not. P3c's advantage over P2 is a
 ranking, not a proven separation.
+
+### F8-44.1 Kontrol kapisi secim icin kullanilmaz
+
+**Varsayim.** Model secimi yalnizca ppg ile yapilir. Kontrol kapisi teshis
+aracidir ve arm'lar arasinda secim yapamaz.
+
+**Kanit.** Ayni 1000 vakalik ornek uzerinde vaka-bazli eslestirilmis
+bootstrap: P2 vs P3c -0.000125 [-0.001055, +0.000812]; P2 vs P3d +0.000155
+[-0.000710, +0.001044]; P3c vs P3d +0.000280 [-0.000478, +0.001080]. Ucu de
+berabere. Ortalamalarin yayilimi 0.00028, GA yari-genisligi ~0.0009.
+
+F8-43'te bu uc deger 1.51x / 1.56x / 1.61x olarak okundu ve ppg'nin ters
+siralamasini aciklamak icin bir mekanizma arandi. Mekanizma yoktu: siralama
+gurultuydu. F8-42/F8-43 tablolarindaki "paired" sutunu arm'in gnubg 0-ply'ye
+gore fazlasidir, arm-vs-arm farki degil.
+
+**Sonuc.** F8-43'un "kontrol kapisi ile ppg ters" bulgusu duzeltildi: kapi
+berabere, ppg ayiriyor. P3c sampiyon kalir. Bearoff duzeltmesi bearoff
+fazinda anlamli (-0.004157 [-0.008471, -0.000671]) ama genel ortalamayi
+arm'lari ayiracak kadar oynatmiyor.
+
+**Risk.** Kontrol ornekleminin faz karisimi yanlis (bar 1.5x eksik, kosu 1.8x
+fazla) ve duzeltmek siralamayi degistirmiyor; yani yanlislik gercek ama
+sonucu etkilemiyor. Orneklem yine de duzeltilmeli.

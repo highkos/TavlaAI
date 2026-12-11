@@ -12103,3 +12103,109 @@ reintroducing sp-01721 at 0.1320.
 **Selection rule from here on: ppg only.** The control ratio ranked the arms in
 the exact inverse order of ppg. Use it to diagnose a phase, never to choose a
 model.
+
+
+## 98. F8-44 -- Egitim butcesi ve kontrol kapisinin gucu
+
+F8-43 rahatsiz edici bir sonucla bitti: her ER tabanli olcumu kazanan arm
+(P3d) ppg'de en kotu, ppg'yi kazanan arm (P3c) kontrol kapisinda ortadaydi.
+F8-44 bunun nedenini arar ve asil sorudan daha onemli iki cevap bulur.
+
+### 98.1 Butun arm'lar yetersiz egitilmis
+
+F8-41 tarifi 40.000 adimda duruyor. Dogrulama egrileri bunun cok erken
+oldugunu soyluyor.
+
+| arm | adim | bestStep | bestValCe | 40k'daki valCe |
+|---|---|---|---|---|
+| P3c | 40000 | 39000 | 0.126677 | 0.126874 |
+| P3d | 40000 | **40000** | 0.123839 | 0.123839 |
+
+P3d'nin en iyi adimi **son** adim. P3c'ninki sondan bir onceki. Iki egri de
+donmemis: P3c 0.264052 (500) -> 0.147753 (12500) -> 0.133296 (24500) ->
+0.127454 (36500) -> 0.126874 (40000); P3d 0.248600 -> 0.142348 -> 0.129736 ->
+0.124597 -> 0.123839. `trainCe` 0.1223'e karsi `valCe` 0.1267, yani %3.5 fark:
+asiri ogrenme yok, model hem kapasite hem adim sinirinda. 40.000 adim x batch
+32 = 1.28M ornek, 164K konumluk korpus uzerinde ~7.8 epoch, 642K parametreli
+bir ag icin cok kisa.
+
+**Sonuc: F8-41, F8-42 ve F8-43'teki butun arm karsilastirmalari yakinsamamis
+modeller arasinda yapildi.** P3, P3b, P3c, P3d arasindaki farklar, dort ayri
+hala-inen egri uzerindeki dort nokta arasindaki farklardir.
+
+### 98.2 Kontrol kapisi arm'lari ayiramiyor
+
+F8-43 kontrol oranlarini (P3d 1.51x, P2 1.56x, P3c 1.61x) bir siralama
+olarak okudu ve ppg'nin ters siralamasini aciklamak zorunda kaldi. Siralama
+gercek degil. Ayni 1000 vakalik ornek, ayni tohum, vaka-bazli politika
+kayiplari uzerinde eslestirilmis bootstrap:
+
+| karsilastirma | ortalama fark | %95 GA | karar |
+|---|---|---|---|
+| P2 vs P3c | -0.000125 | [-0.001055, +0.000812] | **berabere** |
+| P2 vs P3d | +0.000155 | [-0.000710, +0.001044] | **berabere** |
+| P3c vs P3d | +0.000280 | [-0.000478, +0.001080] | **berabere** |
+
+Uc arm da kontrol kapisinda istatistiksel olarak ayirt edilemiyor.
+Ortalamalarin yayilimi 0.00028, GA yari-genisligi ~0.0009.
+
+F8-42 ve F8-43 tablolarindaki "paired" sutunu baska bir buyukluktur: her
+arm'in **gnubg 0-ply'ye gore fazlasi**. Anlamliligi "bu arm gnubg 0-ply'den
+kotu" demektir, "bu arm digerinden farkli" degil. Iki okuma ayni tablodaydi
+ve ayrim acikca yazilmamisti.
+
+**Yani aciklanacak bir tersine donme yok.** Kontrol kapisi berabere; ppg tek
+ayirt eden kapi ve 0.063 ppg ile ayiriyor (P3c -0.0135, P3d -0.0765; arm
+basina standart hata 0.030). Bearoff duzeltmesi hala gercek -- bearoff fazi
+eslestirilmis testi (P3d vs P2, -0.004157 [-0.008471, -0.000671]) anlamli --
+ama 1000 vakanin 140'ina sinirli ve genel ortalamayi arm'lari ayiracak kadar
+oynatmiyor.
+
+### 98.3 Kontrol ornekleminin faz karisimi yanlis, ama duzeltmek bir sey degistirmiyor
+
+Kontrol orneklemi %51.6 temas, %21.5 bar, %12.9 kosu, %14.0 bearoff. Bu
+karisim secildi, hic olculmedi. `phase_mix.py` sampiyonu gnubg 0-ply'ye karsi
+oynatir ve **bizim** verdigimiz her kararin fazini sayar (40 oyun, 994 karar,
+tohum 2026):
+
+| faz | gercek oyun | kontrol orneklemi | oran |
+|---|---|---|---|
+| temas | 0.4326 | 0.516 | 0.84x |
+| bar | **0.3229** | 0.215 | **1.50x** |
+| kosu | 0.0724 | 0.129 | 0.56x |
+| bearoff | 0.1710 | 0.140 | 1.22x |
+| kapali | 0.0010 | 0.000 | -- |
+
+Orneklem **bar'i 1.5x eksik, kosuyu 1.8x fazla** agirliklandiriyor. Bar, P2'nin
+en guclu (1.15x), P3d'nin en zayif (1.37x) oldugu faz; yani orneklem P3d'yi
+kayiriyordu. Faz ortalamalarini gercek karisimla yeniden agirliklandirmak:
+
+| arm | kontrol agirlikli | gercek agirlikli | oran |
+|---|---|---|---|
+| P2 | 0.004768 | 0.004695 | 0.985 |
+| P3c | 0.004893 | 0.004634 | 0.947 |
+| P3d | 0.004613 | 0.004394 | 0.953 |
+
+Siralama degismiyor: P3d hala en dusuk. **Faz agirliklandirmasi ppg
+uyusmazliginin aciklamasi degil.** Orneklem yanlis agirlikli ve duzeltilmeli,
+ama duzeltmek kapiyi kurtarmiyor.
+
+### 98.4 Geriye kalan uc aday
+
+1. **Equity kaybi oyun sonucu degildir.** Kapi, karar basina gnubg 2-ply'ye
+   karsi kaybi olcer. Bir model daha dusuk ortalama kayba sahip olup daha cok
+   oyun kaybedebilir, cunku kayip kararlar uzerinden ortalanir, ppg ise birkac
+   yuksek-kaldirac karariyla belirlenir.
+2. **ppg orneklemi kucuk.** 2000 oyun, arm basina SE 0.030. P3c-P3d 0.063 ppg,
+   farkin ~2 SE'si: ayrilabilir ama kil payi. P3c-P2 0.011 ppg, hic
+   ayrilamiyor.
+3. **Arm'lar yakinsamamis** (98.1), yani butun bu karsilastirmalar gecici
+   durumlar arasinda.
+
+### 98.5 P4 -- egitim butcesi deneyi
+
+`run_f844a.ps1` P3c'nin korpusunu (`all_dagger3c.npz`) **tek** degisiklikle
+yeniden egitiyor: 40.000 yerine 200.000 adim. Diger her sey ayni -- profil,
+simetri modu, agirliklar, tohum, cosine takvimi. valCe anlamli duserse ve ppg
+iyilesirse, baglayici kisit egitim butcesiydi ve butun eski arm
+karsilastirmalari uzun butcede yeniden yapilmalidir.

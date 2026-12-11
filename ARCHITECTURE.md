@@ -7967,3 +7967,50 @@ common cheap one.
 **P3c is the champion**, at `ml/artifacts/f843/champion_P3c.onnx` with its
 parity record. Selection is on ppg from here on; the control gate is a
 diagnostic only.
+
+
+## 103. F8-44 -- Egitim butcesi ve kontrol kapisinin gucu
+
+### 103.1 Arm'lar yakinsamamis
+
+F8-41 tarifi 40.000 adim. P3d'nin `bestStep` degeri 40000 -- yani en iyi
+dogrulama kaybi **son** adimda. P3c'de 39000. Iki egri de donmemis
+(P3c valCe 0.264052 -> 0.126874; P3d 0.248600 -> 0.123839). `trainCe` 0.1223
+karsi `valCe` 0.1267: asiri ogrenme yok, model hem kapasite hem adim
+sinirinda. 40.000 x 32 = 1.28M ornek, 164K konumluk korpusta ~7.8 epoch,
+642K parametre icin cok kisa. **F8-41/42/43'teki butun arm karsilastirmalari
+yakinsamamis modeller arasinda yapildi.**
+
+### 103.2 Kontrol kapisi arm'lari ayiramiyor
+
+Ayni 1000 vakalik ornek uzerinde vaka-bazli eslestirilmis bootstrap:
+
+| karsilastirma | fark | %95 GA | karar |
+|---|---|---|---|
+| P2 vs P3c | -0.000125 | [-0.001055, +0.000812] | berabere |
+| P2 vs P3d | +0.000155 | [-0.000710, +0.001044] | berabere |
+| P3c vs P3d | +0.000280 | [-0.000478, +0.001080] | berabere |
+
+F8-43'te okunan 1.51x / 1.56x / 1.61x siralamasi gurultu. Tablolardaki
+"paired" sutunu arm'in **gnubg 0-ply'ye gore fazlasi**; anlamliligi "gnubg
+0-ply'den kotu" demek, "diger armdan farkli" degil. Aciklanacak bir tersine
+donme yok: kapi berabere, ppg tek ayirt eden kapi (P3c -0.0135 vs P3d -0.0765,
+0.063 ppg, arm basina SE 0.030). Bearoff duzeltmesi bearoff fazinda hala
+anlamli (-0.004157 [-0.008471, -0.000671]) ama 140/1000 vakaya sinirli.
+
+### 103.3 Kontrol ornekleminin faz karisimi yanlis
+
+Sampiyon gnubg 0-ply'ye karsi 40 oyun / 994 karar: temas 0.4326, bar 0.3229,
+kosu 0.0724, bearoff 0.1710, kapali 0.0010. Kontrol orneklemi 0.516 / 0.215 /
+0.129 / 0.140. Yani orneklem **bar'i 1.5x eksik, kosuyu 1.8x fazla**
+agirliklandiriyor -- ve bar P2'nin en guclu, P3d'nin en zayif oldugu faz.
+Gercek karisimla yeniden agirliklandirma siralamayi degistirmiyor
+(P3d 0.004394, P3c 0.004634, P2 0.004695). **Faz agirliklandirmasi ppg
+uyusmazligini aciklamiyor.**
+
+### 103.4 Geriye kalan
+
+Equity kaybi oyun sonucu degildir (kayip karar basina ortalanir, ppg birkac
+yuksek-kaldirac karariyla belirlenir); ppg orneklemi kucuk (SE 0.030, P3c-P2
+farki 0.011 ppg hic ayrilamiyor); ve arm'lar yakinsamamis. P4 (200.000 adim,
+tek degisken) bu ucuncusunu test ediyor.
