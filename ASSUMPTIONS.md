@@ -11828,3 +11828,39 @@ contact hatasinin kaynagi veri degil hedef tanimi/kapasite demektir.
 
 **Risk.** Tek tohum; -0,001234 tohum varyansiyla karisabilir. Race
 ornegi n = 150 ve 149/150 tek tarafli. gnubg 0-ply taban, hedef degil.
+
+
+
+### F8-42.1 Bearoff oyunun %14'u ve uc gammon-yarisi vaka fazlaligin %91'i
+
+**Varsayim.** Degerlendirme ornegi oyunun gercek faz dagilimini
+yansitmalidir; bearoff payi %14 alinir. P2'nin bearoff'taki 10,10x
+regresyonu genel bir bearoff zayifligi degil, gammon-yarisi bearoff
+pozisyonlarinda gammonu feda etme egilimidir ve bu egilim korpusta
+yeterince temsil edilmedigi icin olusmustur.
+
+**Olculen.** `--bearoff-share 0,14` ile ornek contact 516 / bar 215 /
+race 129 / bearoff 140. Kapi 2c: N 2,78x, P 1,89x, P2 **1,56x**;
+bearoff haric 2,77x / 1,85x / **1,35x**. Faz bazinda P2 bar 1,15x,
+contact 1,32x, race 6,84x, bearoff **10,10x**. Eslesmis faz testleri:
+P2-N bearoff +0,003800 [+0,000350, +0,008193] anlamli kotu; bar
+-0,005042, contact -0,005211, race -0,003504 anlamli iyi.
+
+**Yorum.** 140 bearoff vakasinin 18'inde kayip sifirdan buyuk (N ve P'de
+9). Fazla kaybin 0,5320'sinin 0,4830'u (%91) uc vakadan geliyor:
+sp-01949 (19 vs 270 pip, en iyi +1,9740), sp-01951 (14 vs 275, +1,9970),
+sp-01721 (39 vs 271, +1,5830). Ucunde de rakip acilista, biz bearoff'ta,
+equity gammon/backgammon bolgesinde. P2 guvenli bearoff ugruna gammonu
+feda ediyor -- F8-38'in deger kafasinda duzelttigi korlugun politika
+tarafindaki karsiligi.
+
+**Kirilma kosulu.** Gammon-yarisi bearoff pozisyonlarini hedefli
+orneklersek (rakip pip >= 200, sirada pip <= 60) ve bearoff ER'si
+0,005486'dan 0,002'nin altina inerse, varsayim dogrulanir ve bearoff
+kapatilir. Inmezse sorun kapsama degil, politika hedefinin (2-ply
+equity) bu pozisyonlarda gurultulu olmasidir.
+
+**Risk.** Bearoff ornegi n = 140 ve uc vaka fazlaligin %91'i -- eslesmis
+test anlamli ama etki buyuklugu kirilgan. Bearoff pip dagilimi cok genis
+(medyan 31, en buyuk 80); F7-105 tam cozucusu 6 nokta ile yalnizca
+%4,1'ini kapsiyor. Tek tohum. gnubg 0-ply taban, hedef degil.

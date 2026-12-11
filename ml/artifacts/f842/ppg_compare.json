@@ -1,0 +1,36 @@
+{
+  "reportVersion": 1,
+  "control": {
+    "path": "ml/runs/f841/ppg_N.jsonl",
+    "pairs": 1000,
+    "games": 2000,
+    "ppg": -0.115,
+    "ppgCiLow": -0.1755,
+    "ppgCiHigh": -0.055,
+    "ppgStdError": 0.030518079503603992,
+    "winRate": 0.452
+  },
+  "treatment": {
+    "path": "ml/runs/f841/ppg_P2.jsonl",
+    "pairs": 1000,
+    "games": 2000,
+    "ppg": -0.0245,
+    "ppgCiLow": -0.086,
+    "ppgCiHigh": 0.0365,
+    "ppgStdError": 0.031023073518677554,
+    "winRate": 0.497
+  },
+  "paired": {
+    "pairs": 1000,
+    "games": 2000,
+    "diffMean": 0.181,
+    "diffCiLow": 0.056,
+    "diffCiHigh": 0.308,
+    "diffStdError": 0.06485711561151518,
+    "identicalPairs": 345,
+    "identicalRate": 0.345,
+    "significant": true,
+    "resamples": 20000,
+    "alpha": 0.05
+  }
+}

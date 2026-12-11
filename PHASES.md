@@ -11526,3 +11526,242 @@ Dosyalar:
 - `ml/artifacts/f841/value_diag_P2.json`, `train_report_P2.json`
 
 Ayrinti: `ARCHITECTURE.md` §100, `ASSUMPTIONS.md` F8-41.1.
+
+
+## 96. F8-42 -- Bearoff dahil kapi, ppg dogrulamasi ve dist_weight supurmesi
+
+F8-41 (§95) P2'yi **1,29x gnubg 0-ply** olarak kapatti. O sayinin iki
+bilinen deligi vardi: (a) kontrol ornegi **bar 250 / contact 600 / race
+150** idi, yani **tek bir bearoff pozisyonu icermiyordu**, halbuki
+bearoff modelimizin gercekte karsilastigi pozisyonlarin ~%14'u; (b) tum
+F8-39..F8-41 hikayesi **ER** (equity loss) uzerinden anlatiliyordu, **ppg**
+uzerinden degil. ER bir vekildir; maci ppg belirler. F8-42 bu iki deligi
+kapatir ve ucuncu, daha ucuz bir soruyu ekler: korpus iki kez degistigine
+gore `dist_weight = 2.0` hala dogru mu?
+
+### 96.1 Bearoff neden kapida yoktu
+
+`ml/runs/f839/selfplay_shift.py` dengeli ornegini
+`PHASE_TARGET = {"contact": 0.60, "bar": 0.25, "race": 0.15}` uzerinden
+kurar. Bu sabit, bearoff'un kendi oyunumuzda gercek bir faz oldugu
+kesfedilmeden once yazildi. F8-40 self-play degerlendirme kumesinde
+(`ml/runs/f840/selfplay_eval.json`, 2495 vaka) **344 bearoff vakasi =
+%13,8** var; yani kapi oyunun sekizde birini sessizce atiyordu.
+
+`gnubg_control.py` bir `--bearoff-share` bayragi kazandi. `0.14` ile
+ornekleyici butcenin %14'unu bearoff havuzundan alir, kalan %86'yi eski
+`PHASE_TARGET` oranlariyla boler. Sonuc: **contact 516 / bar 215 / race
+129 / bearoff 140**, ayni tohum (20261210), uc kol icin de ayni 1000 vaka
+-- karsilastirma eslesmis kalir.
+
+### 96.2 Bearoff dar bir faz degil
+
+344 bearoff vakasinda sirada olan oyuncunun pip sayisi: medyan **31**,
+en buyuk 80. Dagilim: <=6 pip %4,1, <=12 %11,9, <=18 %24,1, <=24 %36,3,
+<=30 %49,1, <=40 %66,6, <=60 %94,2. F7-105 tam bearoff cozucusu **6
+nokta** kapsar, yani gercekte karsilastigimiz bearoff pozisyonlarinin
+yalnizca **%4,1'ine** ulasir. Kalan %96 ONNX politika kafasinin isidir.
+Kapinin onemi buradadir.
+
+### 96.3 Kapi 2c: bearoff dahil kontrol
+
+Ayni 1000 vaka, ayni gnubg 0-ply referansi, uc kol.
+
+| kol | gnubg 0-ply | policy | oran | oran, bearoff haric |
+|---|---|---|---|---|
+| N | 0,003047 | 0,008461 | 2,78x | 2,77x |
+| P | 0,003047 | 0,005760 | 1,89x | 1,85x |
+| P2 | 0,003047 | 0,004768 | **1,56x** | **1,35x** |
+
+Eslesmis policy-vs-gnubg0 farki (bootstrap, 10.000 yeniden ornekleme):
+N +0,005414 [+0,003800, +0,007145], P +0,002713 [+0,001617, +0,003936],
+P2 +0,001721 [+0,000712, +0,002837]. Ucu de hala gnubg 0-ply'dan anlamli
+derecede kotu. P2'nin alt siniri (+0,000712) bearoff'suz ornegin alt
+sinirindan (+0,000090) **daha uzak**, yani bearoff eklemek P2'yi daha
+kotu gosteriyor, daha iyi degil.
+
+### 96.4 Faz ayristirmasi: bearoff ters gitti
+
+| kol | faz | policy | gnubg 0-ply | oran | katki |
+|---|---|---|---|---|---|
+| N | bar | 0,008335 | 0,002865 | 2,91x | 0,001792 |
+| N | contact | 0,011128 | 0,004496 | 2,48x | 0,005742 |
+| N | race | 0,005357 | 0,000271 | 19,77x | 0,000691 |
+| N | bearoff | 0,001686 | 0,000543 | 3,10x | 0,000236 |
+| P | bar | 0,004744 | 0,002865 | 1,66x | 0,001020 |
+| P | contact | 0,007955 | 0,004496 | 1,77x | 0,004105 |
+| P | race | 0,002798 | 0,000271 | 10,32x | 0,000361 |
+| P | bearoff | 0,001957 | 0,000543 | 3,60x | 0,000274 |
+| P2 | bar | 0,003293 | 0,002865 | **1,15x** | 0,000708 |
+| P2 | contact | 0,005917 | 0,004496 | **1,32x** | 0,003053 |
+| P2 | race | 0,001853 | 0,000271 | 6,84x | 0,000239 |
+| P2 | bearoff | 0,005486 | 0,000543 | **10,10x** | 0,000768 |
+
+Iki sey one cikiyor. **Contact hala en buyuk tek kayip** (P2'nin
+0,004768'inin 0,003053'u = %64), ama P2 contact'i **1,32x**'e, bar'i
+**1,15x**'e indirdi -- bar'da gnubg 0-ply ile pratikte esit. **Bearoff
+ise yanlis yone gitti**: N 0,001686 -> P 0,001957 -> P2 0,005486. Her
+DAgger turu bearoff'u kotulestirdi ve ikinci turda **10,10x** oldu.
+Bearoff ornegin %14'u ama P2'nin toplam kaybinin **%16'si** -- contact'tan
+sonra ikinci en buyuk kalem.
+
+Faz bazli eslesmis farklar (ayni 1000 vaka):
+
+| faz | P2 - N | P2 - P | P - N |
+|---|---|---|---|
+| bar | -0,005042 [-0,009409, -0,001521] | -0,001451 [-0,003181, -0,000033] | -0,003591 [-0,007888, -0,000014] |
+| contact | -0,005211 [-0,007651, -0,002857] | -0,002039 [-0,003684, -0,000541] | -0,003172 [-0,005343, -0,001140] |
+| race | -0,003504 [-0,008202, -0,000326] | -0,000946 [-0,003434, +0,000550] berabere | -0,002558 [-0,006519, -0,000248] |
+| bearoff | **+0,003800 [+0,000350, +0,008193]** | **+0,003529 [+0,000086, +0,007864]** | +0,000271 [-0,000664, +0,001400] berabere |
+
+Negatif, ilk kolun daha iyi oldugu anlamina gelir. P2 bar, contact ve
+race'te hem N'den hem P'den **anlamli derecede iyi**, bearoff'ta ise
+**anlamli derecede kotu**. DAgger turlari bearoff'u diger uc faza
+takas etti.
+
+### 96.5 Bearoff regresyonu uc vakadan ibaret
+
+140 bearoff vakasinda sifir-disi vaka sayisi ve en buyuk bes kayip:
+
+| kol | sifir-disi | en buyuk bes |
+|---|---|---|
+| N | 9/140 | 0,0750, 0,0630, 0,0280, 0,0240, 0,0220 |
+| P | 9/140 | 0,0750, 0,0630, 0,0580, 0,0250, 0,0220 |
+| P2 | 18/140 | **0,1850, 0,1660, 0,1320**, 0,0750, 0,0630 |
+
+Uc vaka 0,5320'lik fazlanin 0,4830'unu, yani **P2'nin N'ye gore
+fazlasinin %91'ini** tasiyor. Ucu de ayni tip pozisyon:
+
+| vaka | sirada pip | rakip pip | gnubg 2-ply en iyi equity | aday araligi |
+|---|---|---|---|---|
+| sp-01949 | 19 | 270 | +1,9740 | 0,111 |
+| sp-01951 | 14 | 275 | +1,9970 | 0,044 |
+| sp-01721 | 39 | 271 | +1,5830 | 0,154 |
+
+Rakip hala acilistayken biz bearoff'tayiz. Equity **+1,58 ile +2,00**
+araliginda -- gammon/backgammon bolgesinin derininde. P2 0,13-0,19
+equity daha az degerli bir hamle seciyor, yani **guvenli bearoff ugruna
+gammon sansini feda ediyor**. Bu, F8-38'in deger kafasinda duzelttigi
+gammon korlugunun **politika tarafindaki** karsiligidir: deger kafasi
+artik gammon'u goruyor, politika kafasi gormuyor.
+
+Egitim korpuslarinda bearoff var, ama payi DAgger ekledikce kuculuyor:
+
+| korpus | pozisyon | bar | contact | race | bearoff |
+|---|---|---|---|---|---|
+| `all.npz` (F8-20) | 118.371 | %58,4 | %26,7 | %4,1 | %10,8 |
+| `all_dagger.npz` (F8-40) | 138.370 | %54,2 | %30,5 | %5,3 | %10,0 |
+| `all_dagger2.npz` (F8-41) | 158.370 | %51,0 | %33,4 | %6,2 | %9,5 |
+
+Paydaki %12'lik goreli dusus tek basina 3,3x'lik ER artisini aciklayamaz;
+neden yalnizca seyrelme degil. Begenmeyen uc pozisyon uc gammon-yarisi
+bearoff'u ve kendi oyunumuzdan uretilen DAgger korpusunda bu tipten cok
+az ornek var.
+
+### 96.6 Kapi 3: ppg
+
+Kupsuz para oyunu, eslestirilmis zar, renk takasi, gnubg 0-ply rakip,
+policy yolu, tohum 2026, kol basina 2000 oyun (1000 cift).
+
+| kol | kazanc | kazanma | ppg | %95 GA | SE | ply/oyun |
+|---|---|---|---|---|---|---|
+| N | 904 | 0,452 | -0,1150 | [-0,1755, -0,0550] | 0,0305 | 55,5 |
+| P2 | 994 | 0,497 | **-0,0245** | **[-0,0860, +0,0365]** | 0,0310 | 56,1 |
+
+Eslesmis fark (P2 - N), 20.000 yeniden ornekleme:
+
+| alan | deger |
+|---|---|
+| cift | 1000 |
+| fark | **+0,1810** |
+| %95 GA | **[+0,0560, +0,3080]** |
+| SE | 0,0649 |
+| ayni skorlu cift | 345 (0,345) |
+| anlamli | **evet** |
+
+**P2 gnubg 0-ply ile istatistiksel olarak basinbas**. Araligi sifiri
+iceriyor. N 0,115 ppg geride ve araligi sifiri icermiyor. Eslesmis test
+yonu cok daha dar bir aralikla dogruluyor.
+
+F7-104'un ER->ppg eslemesi (policy egim -14,30 ppg/ER, kesisim +0,2247,
+R^2 0,9994) ER 0,027-0,038 araliginda uc nokta uzerinde kurulmustu. N'in
+0,008461'ine ekstrapole edilince +0,104 ppg ongoruyor; olcum -0,1150.
+N ile P2 arasindaki zimnli yerel egim 0,1810 / 0,003693 = **49,0 ppg/ER**,
+yani uydurulmus egimin 3,4 kati. **Esleme tum aralikta dogrusal degil:
+tepeye yakin bir ER kazanimi daha az degil, daha cok ppg degerindedir.**
+F7-104 uydurmasi ER 0,02-0,04 disinda kullanilmamalidir.
+
+### 96.7 Kapi 4: dist_weight supurmesi
+
+F8-38 `dist_weight = 2.0`'yi DAgger oncesi korpusta secmisti; F8-40 ve
+F8-41 onu degistirmeden kullandi. Supurme F8-41 recetesini
+`all_dagger2.npz` uzerinde **yalnizca** `--dist-weight` degistirerek
+yeniden egitir: 1.0, 2.0 (P2 referansi), 3.0.
+
+| kol | dist_weight | korpus policy | korpus value | korpus blend | self-play ER | exact |
+|---|---|---|---|---|---|---|
+| dw10 | 1,0 | 0,006873 | 0,007454 | 0,006710 | 0,005454 | 0,705 |
+| P2 | 2,0 | **0,006107** | **0,006838** | **0,005884** | 0,005468 | 0,698 |
+| dw30 | 3,0 | 0,006789 | 0,007314 | 0,006519 | **0,005170** | 0,720 |
+
+Iki olcum celisiyor: 2,0 korpusta, 3,0 self-play'de kazaniyor. Eslesmis
+bootstrap **ucunun de berabere** oldugunu soyluyor:
+
+| karsilastirma | korpus policy | self-play ER |
+|---|---|---|
+| dw30 - P2 | +0,000682 [-0,000176, +0,001541] berabere | -0,000298 [-0,001375, +0,000805] berabere |
+| dw10 - P2 | +0,000766 [-0,000194, +0,001781] berabere | -0,000014 [-0,001088, +0,000999] berabere |
+| dw30 - dw10 | -0,000084 [-0,001077, +0,000874] berabere | -0,000284 [-0,001471, +0,000935] berabere |
+
+`dist_weight` 1,0-3,0 araliginda **hassas bir hiperparametre degil**.
+F8-38'in 2,0'si iyi bir secim ama ozel bir secim degil. Burada daha fazla
+ayar emegi hakli degil.
+
+### 96.8 Yorum
+
+1. **Bearoff deligi gercekti ve artik olculdu.** F8-41'in 1,29x'i oyunun
+   %14'unu dislayan bir ornekte hesaplanmisti. Temsili ornekte P2
+   **1,56x**, bearoff haric **1,35x**. Aradaki 0,21x tamamen bearoff.
+2. **P2 en cok onemli olan yerde gercekten daha iyi.** Bar 1,15x, contact
+   1,32x; ikisi de eslesmis testlerde N'den ve P'den anlamli derecede iyi.
+   DAgger dongusu calisiyor.
+3. **Kalan kayip yogunlasmis durumda ve artik tek degil iki problem var.**
+   Contact (kaybin %64'u) ve bearoff (%16). Ikisi de genis bir eksiklik
+   degil, kucuk bir zor vaka kumesi. Bu, F8-41'in bulgusuyla tutarli:
+   ilk-25 kayip payi 0,393 -> 0,401 -> 0,407'ye cikarken sifir-disi oran
+   0,314 -> 0,257 -> 0,252'ye dustu.
+4. **Bearoff basarisizligi bir bearoff basarisizligi degil, gammon
+   farkindaligi basarisizligi.** P2 siradan bearoff'ta iyi; rakibi 270 pip
+   gerideyken ve dogru hamle gammon/backgammon sansini buyuten hamle
+   oldugunda kotu. Bu, F8-38'in deger kafasi problemiyle ayni kok nedene
+   sahip bir politika kafasi problemidir.
+5. **`dist_weight` kapandi.** 1,0, 2,0 ve 3,0 iki olcumde de istatistiksel
+   olarak ayirt edilemiyor. Ayar lamayi birak.
+6. **ER hikayesi bir guc iddiasina donusuyor ve donusum beklenenden dik.**
+   P2 gnubg 0-ply ile **basinbas** (-0,0245 ppg, GA sifiri iceriyor), N ise
+   0,115 ppg geride. Eslesmis fark +0,1810 ppg [+0,0560, +0,3080]. Zimni
+   yerel ER->ppg egimi 49,0 ppg/ER, F7-104 uydurmasinin 3,4 kati. **Tepeye
+   yakin ER kazanimlari eski dogrusal eslemenin ongordugunden daha cok ppg
+   degerindedir.**
+
+### 96.9 Sonraki adimlar
+
+1. **Bearoff farkindalikli DAgger.** DAgger faz karisimina bearoff kotasi
+   ekle ve gammon-yarisi bearoff pozisyonlarini (rakip pip >= 200, sirada
+   pip <= 60) bilerek fazla ornekle. Begenmeyen uc vaka tam olarak bu
+   sekilde.
+2. **Politika tarafinda gammon farkindaligi.** F8-38 deger kafasini
+   duzeltti. Politika kafasi 2-ply equity etiketleriyle egitiliyor; bu
+   etiketler gammon degerini *kagit uzerinde* kodlar, yani bosluk ya nadir
+   pozisyonlardaki etiket gurultusudur ya da kapasitedir. Tam bir yeniden
+   egitimden once hedefli bir olcum hak ediyor.
+3. **P2'yi sampiyon yap.** Burada olculen her metrikte en iyi model ve
+   gnubg 0-ply ile istatistiksel pariteye ulasan ilk model.
+   `ml/artifacts/f838/champion_N.onnx` hala uretim modeli. Beklemek icin tek
+   arguman bearoff regresyonu; o da uc pozisyon derinliginde ve ppg'de
+   gorunmuyor.
+4. **Ucuncu DAgger turu** -- ama once bearoff duzeltmesi, yoksa bearoff'u
+   yine kotulestirir.
+5. **Arama-derinligi etiketli deger kafasi** -- F8-41'den degismedi.
+
+Ayrinti: `ARCHITECTURE.md` §101, `ASSUMPTIONS.md` F8-42.1.

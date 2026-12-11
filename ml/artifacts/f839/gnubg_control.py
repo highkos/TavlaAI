@@ -38,13 +38,14 @@ def main() -> int:
     ap.add_argument("--model", required=True)
     ap.add_argument("--limit", type=int, default=250)
     ap.add_argument("--seed", type=int, default=20261210)
+    ap.add_argument("--bearoff-share", type=float, default=0.0)
     ap.add_argument("--gnubg", default=str(DEFAULT_GNUBG))
     ap.add_argument("--timeout", type=int, default=300)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
     sp = json.load(open(args.selfplay, encoding="utf-8"))["cases"]
-    sample = _balanced_sample(sp, args.limit, args.seed)
+    sample = _balanced_sample(sp, args.limit, args.seed, args.bearoff_share)
     print("ornek %d, fazlar %s" % (len(sample), _phase_counts(sample)), file=sys.stderr)
 
     scorer = gnubg_er.OnnxScorer(Path(args.model))
@@ -81,7 +82,7 @@ def main() -> int:
                 print("[%d/%d]" % (i, len(sample)), file=sys.stderr)
 
     out = {"caseCount": len(sample), "phaseCounts": _phase_counts(sample),
-           "paths": {}, "perCase": {}}
+           "bearoffShare": args.bearoff_share, "paths": {}, "perCase": {}}
     for name, v in losses.items():
         summary = gnubg_er.summarize([
             gnubg_er.PositionResult(

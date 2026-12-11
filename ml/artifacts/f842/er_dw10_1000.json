@@ -1,0 +1,8024 @@
+{
+ "caseCount": 1000,
+ "skipped": [],
+ "plies": 2,
+ "criterion": "policy",
+ "summary": {
+  "count": 1000.0,
+  "mean": 0.0054540000000000005,
+  "median": 0.0,
+  "max": 0.21499999999999986,
+  "exactMatchRate": 0.705,
+  "meanAbs": 0.0054540000000000005
+ },
+ "perCase": [
+  {
+   "name": "sp-00122",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01067",
+   "phase": "contact",
+   "loss": 0.054,
+   "modelIndex": 51,
+   "bestIndex": 27,
+   "exact": false
+  },
+  {
+   "name": "sp-01558",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 16,
+   "bestIndex": 16,
+   "exact": true
+  },
+  {
+   "name": "sp-00324",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 12,
+   "bestIndex": 12,
+   "exact": true
+  },
+  {
+   "name": "sp-01197",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-02811",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00681",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-00637",
+   "phase": "race",
+   "loss": 0.005,
+   "modelIndex": 7,
+   "bestIndex": 26,
+   "exact": false
+  },
+  {
+   "name": "sp-00836",
+   "phase": "contact",
+   "loss": 0.005,
+   "modelIndex": 16,
+   "bestIndex": 36,
+   "exact": false
+  },
+  {
+   "name": "sp-00297",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-00102",
+   "phase": "contact",
+   "loss": 0.013,
+   "modelIndex": 6,
+   "bestIndex": 22,
+   "exact": false
+  },
+  {
+   "name": "sp-01342",
+   "phase": "contact",
+   "loss": 0.027,
+   "modelIndex": 8,
+   "bestIndex": 9,
+   "exact": false
+  },
+  {
+   "name": "sp-01615",
+   "phase": "contact",
+   "loss": 0.009,
+   "modelIndex": 12,
+   "bestIndex": 14,
+   "exact": false
+  },
+  {
+   "name": "sp-02001",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-02228",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02390",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-00054",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 26,
+   "bestIndex": 26,
+   "exact": true
+  },
+  {
+   "name": "sp-01505",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-00758",
+   "phase": "contact",
+   "loss": 0.005,
+   "modelIndex": 11,
+   "bestIndex": 7,
+   "exact": false
+  },
+  {
+   "name": "sp-01363",
+   "phase": "bar",
+   "loss": 0.027,
+   "modelIndex": 39,
+   "bestIndex": 47,
+   "exact": false
+  },
+  {
+   "name": "sp-01851",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01590",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-01982",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 18,
+   "bestIndex": 18,
+   "exact": true
+  },
+  {
+   "name": "sp-02837",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-02204",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01572",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00469",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-01860",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-00228",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 16,
+   "bestIndex": 16,
+   "exact": true
+  },
+  {
+   "name": "sp-01050",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-01664",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 19,
+   "bestIndex": 19,
+   "exact": true
+  },
+  {
+   "name": "sp-02391",
+   "phase": "race",
+   "loss": 0.004,
+   "modelIndex": 0,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-01881",
+   "phase": "contact",
+   "loss": 0.031,
+   "modelIndex": 8,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-01035",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 26,
+   "bestIndex": 26,
+   "exact": true
+  },
+  {
+   "name": "sp-02083",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-00705",
+   "phase": "race",
+   "loss": 0.006,
+   "modelIndex": 4,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-00831",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-01824",
+   "phase": "bar",
+   "loss": 0.014,
+   "modelIndex": 9,
+   "bestIndex": 11,
+   "exact": false
+  },
+  {
+   "name": "sp-01866",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 41,
+   "bestIndex": 41,
+   "exact": true
+  },
+  {
+   "name": "sp-02087",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-01616",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-02039",
+   "phase": "contact",
+   "loss": 0.001,
+   "modelIndex": 43,
+   "bestIndex": 37,
+   "exact": false
+  },
+  {
+   "name": "sp-02802",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 22,
+   "bestIndex": 22,
+   "exact": true
+  },
+  {
+   "name": "sp-01270",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02861",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-02667",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00756",
+   "phase": "bar",
+   "loss": 0.058,
+   "modelIndex": 5,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-00165",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 16,
+   "bestIndex": 16,
+   "exact": true
+  },
+  {
+   "name": "sp-00060",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-00295",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 17,
+   "bestIndex": 17,
+   "exact": true
+  },
+  {
+   "name": "sp-00125",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-00582",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 19,
+   "bestIndex": 19,
+   "exact": true
+  },
+  {
+   "name": "sp-01888",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01168",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01530",
+   "phase": "contact",
+   "loss": 0.004,
+   "modelIndex": 0,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-00523",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 14,
+   "bestIndex": 14,
+   "exact": true
+  },
+  {
+   "name": "sp-02910",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00547",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-02890",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 18,
+   "bestIndex": 18,
+   "exact": true
+  },
+  {
+   "name": "sp-00954",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-02318",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 67,
+   "bestIndex": 7,
+   "exact": false
+  },
+  {
+   "name": "sp-00969",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01231",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00451",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02363",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 276,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-00994",
+   "phase": "bar",
+   "loss": 0.019,
+   "modelIndex": 7,
+   "bestIndex": 9,
+   "exact": false
+  },
+  {
+   "name": "sp-00314",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 25,
+   "bestIndex": 25,
+   "exact": true
+  },
+  {
+   "name": "sp-01096",
+   "phase": "contact",
+   "loss": 0.009,
+   "modelIndex": 5,
+   "bestIndex": 6,
+   "exact": false
+  },
+  {
+   "name": "sp-00980",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-02926",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 21,
+   "bestIndex": 21,
+   "exact": true
+  },
+  {
+   "name": "sp-00822",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01857",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-01257",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 4,
+   "exact": false
+  },
+  {
+   "name": "sp-02201",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-00362",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02295",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-00769",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01240",
+   "phase": "contact",
+   "loss": 0.006,
+   "modelIndex": 28,
+   "bestIndex": 24,
+   "exact": false
+  },
+  {
+   "name": "sp-00099",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-02848",
+   "phase": "contact",
+   "loss": 0.042,
+   "modelIndex": 1,
+   "bestIndex": 16,
+   "exact": false
+  },
+  {
+   "name": "sp-01485",
+   "phase": "race",
+   "loss": 0.002,
+   "modelIndex": 12,
+   "bestIndex": 14,
+   "exact": false
+  },
+  {
+   "name": "sp-00120",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02117",
+   "phase": "bar",
+   "loss": 0.016,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-02348",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00167",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 30,
+   "bestIndex": 30,
+   "exact": true
+  },
+  {
+   "name": "sp-00670",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02376",
+   "phase": "contact",
+   "loss": 0.031,
+   "modelIndex": 29,
+   "bestIndex": 15,
+   "exact": false
+  },
+  {
+   "name": "sp-00416",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-01609",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01047",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 16,
+   "bestIndex": 16,
+   "exact": true
+  },
+  {
+   "name": "sp-01404",
+   "phase": "contact",
+   "loss": 0.059,
+   "modelIndex": 26,
+   "bestIndex": 36,
+   "exact": false
+  },
+  {
+   "name": "sp-02568",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02137",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-02446",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-00278",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01130",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 221,
+   "bestIndex": 221,
+   "exact": true
+  },
+  {
+   "name": "sp-00000",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 67,
+   "bestIndex": 67,
+   "exact": true
+  },
+  {
+   "name": "sp-02742",
+   "phase": "contact",
+   "loss": 0.022,
+   "modelIndex": 8,
+   "bestIndex": 7,
+   "exact": false
+  },
+  {
+   "name": "sp-00566",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-01787",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00883",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 115,
+   "bestIndex": 115,
+   "exact": true
+  },
+  {
+   "name": "sp-01149",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01818",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00234",
+   "phase": "contact",
+   "loss": 0.03,
+   "modelIndex": 3,
+   "bestIndex": 7,
+   "exact": false
+  },
+  {
+   "name": "sp-00682",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02796",
+   "phase": "contact",
+   "loss": 0.029,
+   "modelIndex": 0,
+   "bestIndex": 6,
+   "exact": false
+  },
+  {
+   "name": "sp-00303",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-00220",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-02207",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02458",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00437",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02699",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-02812",
+   "phase": "bar",
+   "loss": 0.006,
+   "modelIndex": 8,
+   "bestIndex": 6,
+   "exact": false
+  },
+  {
+   "name": "sp-00407",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 16,
+   "bestIndex": 16,
+   "exact": true
+  },
+  {
+   "name": "sp-01042",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01523",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00722",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-02767",
+   "phase": "contact",
+   "loss": 0.017,
+   "modelIndex": 44,
+   "bestIndex": 45,
+   "exact": false
+  },
+  {
+   "name": "sp-00624",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00854",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 66,
+   "bestIndex": 66,
+   "exact": true
+  },
+  {
+   "name": "sp-02976",
+   "phase": "contact",
+   "loss": 0.012,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-00015",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 31,
+   "bestIndex": 16,
+   "exact": false
+  },
+  {
+   "name": "sp-02572",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02966",
+   "phase": "contact",
+   "loss": 0.008,
+   "modelIndex": 16,
+   "bestIndex": 24,
+   "exact": false
+  },
+  {
+   "name": "sp-01116",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00115",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02844",
+   "phase": "contact",
+   "loss": 0.035,
+   "modelIndex": 14,
+   "bestIndex": 15,
+   "exact": false
+  },
+  {
+   "name": "sp-00377",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01614",
+   "phase": "contact",
+   "loss": 0.008,
+   "modelIndex": 7,
+   "bestIndex": 2,
+   "exact": false
+  },
+  {
+   "name": "sp-00828",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 12,
+   "bestIndex": 12,
+   "exact": true
+  },
+  {
+   "name": "sp-01378",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02522",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 49,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-02668",
+   "phase": "contact",
+   "loss": 0.001,
+   "modelIndex": 41,
+   "bestIndex": 40,
+   "exact": false
+  },
+  {
+   "name": "sp-00602",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 5,
+   "exact": false
+  },
+  {
+   "name": "sp-01480",
+   "phase": "contact",
+   "loss": 0.005,
+   "modelIndex": 11,
+   "bestIndex": 16,
+   "exact": false
+  },
+  {
+   "name": "sp-02261",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-00596",
+   "phase": "race",
+   "loss": 0.003,
+   "modelIndex": 11,
+   "bestIndex": 12,
+   "exact": false
+  },
+  {
+   "name": "sp-02904",
+   "phase": "contact",
+   "loss": 0.063,
+   "modelIndex": 7,
+   "bestIndex": 11,
+   "exact": false
+  },
+  {
+   "name": "sp-00127",
+   "phase": "contact",
+   "loss": 0.04,
+   "modelIndex": 10,
+   "bestIndex": 23,
+   "exact": false
+  },
+  {
+   "name": "sp-02722",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 24,
+   "bestIndex": 24,
+   "exact": true
+  },
+  {
+   "name": "sp-02607",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-01603",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 12,
+   "bestIndex": 12,
+   "exact": true
+  },
+  {
+   "name": "sp-02371",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-02375",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 12,
+   "bestIndex": 12,
+   "exact": true
+  },
+  {
+   "name": "sp-01711",
+   "phase": "contact",
+   "loss": 0.01,
+   "modelIndex": 10,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01114",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00865",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 38,
+   "bestIndex": 38,
+   "exact": true
+  },
+  {
+   "name": "sp-01111",
+   "phase": "contact",
+   "loss": 0.015,
+   "modelIndex": 6,
+   "bestIndex": 17,
+   "exact": false
+  },
+  {
+   "name": "sp-02468",
+   "phase": "contact",
+   "loss": 0.035,
+   "modelIndex": 4,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-00856",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00805",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00089",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 27,
+   "bestIndex": 27,
+   "exact": true
+  },
+  {
+   "name": "sp-01065",
+   "phase": "contact",
+   "loss": 0.024,
+   "modelIndex": 36,
+   "bestIndex": 28,
+   "exact": false
+  },
+  {
+   "name": "sp-02635",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-01520",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02374",
+   "phase": "contact",
+   "loss": 0.004,
+   "modelIndex": 7,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01027",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00468",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02849",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-00325",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00560",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00967",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-00094",
+   "phase": "contact",
+   "loss": 0.056,
+   "modelIndex": 4,
+   "bestIndex": 9,
+   "exact": false
+  },
+  {
+   "name": "sp-00175",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01538",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02567",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02150",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00535",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00265",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 28,
+   "bestIndex": 28,
+   "exact": true
+  },
+  {
+   "name": "sp-02377",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-02312",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-01926",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 23,
+   "bestIndex": 23,
+   "exact": true
+  },
+  {
+   "name": "sp-02284",
+   "phase": "contact",
+   "loss": 0.005,
+   "modelIndex": 4,
+   "bestIndex": 2,
+   "exact": false
+  },
+  {
+   "name": "sp-00417",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-02934",
+   "phase": "contact",
+   "loss": 0.045,
+   "modelIndex": 14,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01508",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00534",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-00905",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 21,
+   "bestIndex": 21,
+   "exact": true
+  },
+  {
+   "name": "sp-01427",
+   "phase": "bar",
+   "loss": 0.002,
+   "modelIndex": 6,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-00565",
+   "phase": "bar",
+   "loss": 0.072,
+   "modelIndex": 8,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-02885",
+   "phase": "bar",
+   "loss": 0.016,
+   "modelIndex": 26,
+   "bestIndex": 23,
+   "exact": false
+  },
+  {
+   "name": "sp-00103",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 19,
+   "bestIndex": 19,
+   "exact": true
+  },
+  {
+   "name": "sp-00260",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02586",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01759",
+   "phase": "bar",
+   "loss": 0.038,
+   "modelIndex": 28,
+   "bestIndex": 20,
+   "exact": false
+  },
+  {
+   "name": "sp-01890",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-02311",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00840",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-02327",
+   "phase": "contact",
+   "loss": 0.004,
+   "modelIndex": 1,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-00441",
+   "phase": "race",
+   "loss": 0.015,
+   "modelIndex": 0,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-01151",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-01330",
+   "phase": "bar",
+   "loss": 0.005,
+   "modelIndex": 10,
+   "bestIndex": 6,
+   "exact": false
+  },
+  {
+   "name": "sp-01618",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-01772",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01436",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 27,
+   "bestIndex": 27,
+   "exact": true
+  },
+  {
+   "name": "sp-00490",
+   "phase": "contact",
+   "loss": 0.002,
+   "modelIndex": 0,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-01066",
+   "phase": "contact",
+   "loss": 0.018,
+   "modelIndex": 123,
+   "bestIndex": 120,
+   "exact": false
+  },
+  {
+   "name": "sp-01852",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-02473",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01466",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 68,
+   "bestIndex": 68,
+   "exact": true
+  },
+  {
+   "name": "sp-01937",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 11,
+   "exact": true
+  },
+  {
+   "name": "sp-01300",
+   "phase": "race",
+   "loss": 0.016,
+   "modelIndex": 16,
+   "bestIndex": 17,
+   "exact": false
+  },
+  {
+   "name": "sp-02810",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02866",
+   "phase": "bar",
+   "loss": 0.049,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-02902",
+   "phase": "contact",
+   "loss": 0.003,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-00215",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-02378",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 31,
+   "bestIndex": 31,
+   "exact": true
+  },
+  {
+   "name": "sp-01211",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01534",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02685",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02843",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-01104",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02873",
+   "phase": "contact",
+   "loss": 0.011,
+   "modelIndex": 34,
+   "bestIndex": 56,
+   "exact": false
+  },
+  {
+   "name": "sp-00833",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 34,
+   "bestIndex": 34,
+   "exact": true
+  },
+  {
+   "name": "sp-00353",
+   "phase": "contact",
+   "loss": 0.012,
+   "modelIndex": 0,
+   "bestIndex": 15,
+   "exact": false
+  },
+  {
+   "name": "sp-02367",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 14,
+   "bestIndex": 14,
+   "exact": true
+  },
+  {
+   "name": "sp-01161",
+   "phase": "contact",
+   "loss": 0.006,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01318",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-01471",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01394",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-00979",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 30,
+   "bestIndex": 30,
+   "exact": true
+  },
+  {
+   "name": "sp-02748",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-01002",
+   "phase": "race",
+   "loss": 0.004,
+   "modelIndex": 15,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-00138",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01052",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-02118",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01668",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01656",
+   "phase": "contact",
+   "loss": 0.012,
+   "modelIndex": 48,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-02444",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-00576",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02461",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 14,
+   "bestIndex": 14,
+   "exact": true
+  },
+  {
+   "name": "sp-00925",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-00455",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01235",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01473",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 24,
+   "bestIndex": 24,
+   "exact": true
+  },
+  {
+   "name": "sp-02961",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-01863",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-00998",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 28,
+   "bestIndex": 28,
+   "exact": true
+  },
+  {
+   "name": "sp-02236",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01194",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 11,
+   "exact": true
+  },
+  {
+   "name": "sp-02382",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01102",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-02852",
+   "phase": "contact",
+   "loss": 0.069,
+   "modelIndex": 163,
+   "bestIndex": 84,
+   "exact": false
+  },
+  {
+   "name": "sp-00575",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-02695",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-00379",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-01328",
+   "phase": "contact",
+   "loss": 0.002,
+   "modelIndex": 23,
+   "bestIndex": 13,
+   "exact": false
+  },
+  {
+   "name": "sp-00630",
+   "phase": "contact",
+   "loss": 0.001,
+   "modelIndex": 12,
+   "bestIndex": 14,
+   "exact": false
+  },
+  {
+   "name": "sp-00935",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-02936",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 102,
+   "bestIndex": 102,
+   "exact": true
+  },
+  {
+   "name": "sp-00466",
+   "phase": "contact",
+   "loss": 0.013,
+   "modelIndex": 16,
+   "bestIndex": 9,
+   "exact": false
+  },
+  {
+   "name": "sp-02697",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-01920",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-00515",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-00016",
+   "phase": "contact",
+   "loss": 0.087,
+   "modelIndex": 2,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-01539",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00737",
+   "phase": "bar",
+   "loss": 0.014,
+   "modelIndex": 0,
+   "bestIndex": 4,
+   "exact": false
+  },
+  {
+   "name": "sp-02140",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 18,
+   "bestIndex": 18,
+   "exact": true
+  },
+  {
+   "name": "sp-00139",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01214",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00776",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 49,
+   "bestIndex": 49,
+   "exact": true
+  },
+  {
+   "name": "sp-01356",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-00581",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 27,
+   "bestIndex": 27,
+   "exact": true
+  },
+  {
+   "name": "sp-01666",
+   "phase": "contact",
+   "loss": 0.001,
+   "modelIndex": 4,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-01646",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-02022",
+   "phase": "contact",
+   "loss": 0.027,
+   "modelIndex": 5,
+   "bestIndex": 16,
+   "exact": false
+  },
+  {
+   "name": "sp-00792",
+   "phase": "contact",
+   "loss": 0.013,
+   "modelIndex": 46,
+   "bestIndex": 25,
+   "exact": false
+  },
+  {
+   "name": "sp-02242",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01396",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-01569",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-00620",
+   "phase": "contact",
+   "loss": 0.004,
+   "modelIndex": 26,
+   "bestIndex": 27,
+   "exact": false
+  },
+  {
+   "name": "sp-01928",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-00023",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 91,
+   "bestIndex": 91,
+   "exact": true
+  },
+  {
+   "name": "sp-01295",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-00310",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-02434",
+   "phase": "contact",
+   "loss": 0.013,
+   "modelIndex": 33,
+   "bestIndex": 28,
+   "exact": false
+  },
+  {
+   "name": "sp-01489",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01801",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 12,
+   "bestIndex": 12,
+   "exact": true
+  },
+  {
+   "name": "sp-00211",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01128",
+   "phase": "race",
+   "loss": 0.001,
+   "modelIndex": 30,
+   "bestIndex": 35,
+   "exact": false
+  },
+  {
+   "name": "sp-02677",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02119",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00017",
+   "phase": "contact",
+   "loss": 0.126,
+   "modelIndex": 66,
+   "bestIndex": 56,
+   "exact": false
+  },
+  {
+   "name": "sp-01976",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01250",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 87,
+   "bestIndex": 87,
+   "exact": true
+  },
+  {
+   "name": "sp-00659",
+   "phase": "contact",
+   "loss": 0.014,
+   "modelIndex": 39,
+   "bestIndex": 19,
+   "exact": false
+  },
+  {
+   "name": "sp-02465",
+   "phase": "contact",
+   "loss": 0.018,
+   "modelIndex": 8,
+   "bestIndex": 7,
+   "exact": false
+  },
+  {
+   "name": "sp-00041",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-00222",
+   "phase": "contact",
+   "loss": 0.002,
+   "modelIndex": 7,
+   "bestIndex": 8,
+   "exact": false
+  },
+  {
+   "name": "sp-02430",
+   "phase": "contact",
+   "loss": 0.001,
+   "modelIndex": 23,
+   "bestIndex": 28,
+   "exact": false
+  },
+  {
+   "name": "sp-02731",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-00703",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 35,
+   "bestIndex": 35,
+   "exact": true
+  },
+  {
+   "name": "sp-02541",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-02411",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-01703",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-01202",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 42,
+   "bestIndex": 42,
+   "exact": true
+  },
+  {
+   "name": "sp-00269",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00281",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-02164",
+   "phase": "bar",
+   "loss": 0.05,
+   "modelIndex": 9,
+   "bestIndex": 8,
+   "exact": false
+  },
+  {
+   "name": "sp-02501",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00693",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 51,
+   "bestIndex": 51,
+   "exact": true
+  },
+  {
+   "name": "sp-00977",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00635",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00288",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00626",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02701",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-02302",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-02012",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-00691",
+   "phase": "contact",
+   "loss": 0.003,
+   "modelIndex": 2,
+   "bestIndex": 5,
+   "exact": false
+  },
+  {
+   "name": "sp-00613",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 14,
+   "bestIndex": 14,
+   "exact": true
+  },
+  {
+   "name": "sp-02562",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02516",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 48,
+   "bestIndex": 48,
+   "exact": true
+  },
+  {
+   "name": "sp-01820",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-01487",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-03004",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01070",
+   "phase": "contact",
+   "loss": 0.036,
+   "modelIndex": 3,
+   "bestIndex": 2,
+   "exact": false
+  },
+  {
+   "name": "sp-01107",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-02995",
+   "phase": "contact",
+   "loss": 0.043,
+   "modelIndex": 0,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-01868",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 37,
+   "bestIndex": 29,
+   "exact": false
+  },
+  {
+   "name": "sp-01927",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 149,
+   "bestIndex": 149,
+   "exact": true
+  },
+  {
+   "name": "sp-00823",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 54,
+   "bestIndex": 54,
+   "exact": true
+  },
+  {
+   "name": "sp-00306",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-02944",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-03000",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02089",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-00153",
+   "phase": "race",
+   "loss": 0.001,
+   "modelIndex": 14,
+   "bestIndex": 15,
+   "exact": false
+  },
+  {
+   "name": "sp-00085",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-01302",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-02804",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 12,
+   "bestIndex": 12,
+   "exact": true
+  },
+  {
+   "name": "sp-02773",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00767",
+   "phase": "contact",
+   "loss": 0.037,
+   "modelIndex": 2,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01324",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00827",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-02049",
+   "phase": "race",
+   "loss": 0.138,
+   "modelIndex": 14,
+   "bestIndex": 7,
+   "exact": false
+  },
+  {
+   "name": "sp-00190",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-02424",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 17,
+   "bestIndex": 17,
+   "exact": true
+  },
+  {
+   "name": "sp-00917",
+   "phase": "contact",
+   "loss": 0.001,
+   "modelIndex": 3,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-00185",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 14,
+   "bestIndex": 14,
+   "exact": true
+  },
+  {
+   "name": "sp-02043",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 39,
+   "bestIndex": 39,
+   "exact": true
+  },
+  {
+   "name": "sp-01561",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-01938",
+   "phase": "contact",
+   "loss": 0.033,
+   "modelIndex": 7,
+   "bestIndex": 18,
+   "exact": false
+  },
+  {
+   "name": "sp-02678",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 30,
+   "bestIndex": 30,
+   "exact": true
+  },
+  {
+   "name": "sp-01023",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-02763",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-02076",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00844",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-00308",
+   "phase": "contact",
+   "loss": 0.024,
+   "modelIndex": 10,
+   "bestIndex": 14,
+   "exact": false
+  },
+  {
+   "name": "sp-01447",
+   "phase": "contact",
+   "loss": 0.028,
+   "modelIndex": 4,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-02072",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-00458",
+   "phase": "contact",
+   "loss": 0.001,
+   "modelIndex": 51,
+   "bestIndex": 43,
+   "exact": false
+  },
+  {
+   "name": "sp-01069",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-01268",
+   "phase": "contact",
+   "loss": 0.008,
+   "modelIndex": 3,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-02790",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 21,
+   "bestIndex": 21,
+   "exact": true
+  },
+  {
+   "name": "sp-00059",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01352",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 66,
+   "bestIndex": 66,
+   "exact": true
+  },
+  {
+   "name": "sp-02893",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-01985",
+   "phase": "race",
+   "loss": 0.003,
+   "modelIndex": 9,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-01181",
+   "phase": "race",
+   "loss": 0.005,
+   "modelIndex": 2,
+   "bestIndex": 4,
+   "exact": false
+  },
+  {
+   "name": "sp-00117",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-02760",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01166",
+   "phase": "contact",
+   "loss": 0.006,
+   "modelIndex": 0,
+   "bestIndex": 29,
+   "exact": false
+  },
+  {
+   "name": "sp-00653",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01602",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 22,
+   "bestIndex": 22,
+   "exact": true
+  },
+  {
+   "name": "sp-02740",
+   "phase": "contact",
+   "loss": 0.029,
+   "modelIndex": 197,
+   "bestIndex": 186,
+   "exact": false
+  },
+  {
+   "name": "sp-02054",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01112",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-02213",
+   "phase": "race",
+   "loss": 0.009,
+   "modelIndex": 49,
+   "bestIndex": 44,
+   "exact": false
+  },
+  {
+   "name": "sp-00159",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 16,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01479",
+   "phase": "contact",
+   "loss": 0.023,
+   "modelIndex": 6,
+   "bestIndex": 5,
+   "exact": false
+  },
+  {
+   "name": "sp-01038",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01246",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-01233",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00197",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-03005",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-02876",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 47,
+   "bestIndex": 47,
+   "exact": true
+  },
+  {
+   "name": "sp-00531",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01732",
+   "phase": "bar",
+   "loss": 0.011,
+   "modelIndex": 8,
+   "bestIndex": 24,
+   "exact": false
+  },
+  {
+   "name": "sp-00589",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01183",
+   "phase": "race",
+   "loss": 0.006,
+   "modelIndex": 5,
+   "bestIndex": 4,
+   "exact": false
+  },
+  {
+   "name": "sp-02073",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-00256",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00053",
+   "phase": "bar",
+   "loss": 0.032,
+   "modelIndex": 30,
+   "bestIndex": 33,
+   "exact": false
+  },
+  {
+   "name": "sp-02373",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 16,
+   "bestIndex": 16,
+   "exact": true
+  },
+  {
+   "name": "sp-02055",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 66,
+   "bestIndex": 66,
+   "exact": true
+  },
+  {
+   "name": "sp-01923",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-02824",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01100",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02666",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 35,
+   "bestIndex": 35,
+   "exact": true
+  },
+  {
+   "name": "sp-00021",
+   "phase": "race",
+   "loss": 0.001,
+   "modelIndex": 20,
+   "bestIndex": 22,
+   "exact": false
+  },
+  {
+   "name": "sp-01670",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-01242",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-02219",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-02892",
+   "phase": "contact",
+   "loss": 0.041,
+   "modelIndex": 13,
+   "bestIndex": 14,
+   "exact": false
+  },
+  {
+   "name": "sp-00965",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-00448",
+   "phase": "contact",
+   "loss": 0.004,
+   "modelIndex": 68,
+   "bestIndex": 17,
+   "exact": false
+  },
+  {
+   "name": "sp-02273",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-01434",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01659",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 14,
+   "bestIndex": 14,
+   "exact": true
+  },
+  {
+   "name": "sp-02019",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 36,
+   "bestIndex": 36,
+   "exact": true
+  },
+  {
+   "name": "sp-00860",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-01146",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01253",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-01416",
+   "phase": "contact",
+   "loss": 0.063,
+   "modelIndex": 20,
+   "bestIndex": 29,
+   "exact": false
+  },
+  {
+   "name": "sp-01459",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00628",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01399",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-00541",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-01932",
+   "phase": "bar",
+   "loss": 0.019,
+   "modelIndex": 23,
+   "bestIndex": 22,
+   "exact": false
+  },
+  {
+   "name": "sp-00375",
+   "phase": "bar",
+   "loss": 0.014,
+   "modelIndex": 6,
+   "bestIndex": 5,
+   "exact": false
+  },
+  {
+   "name": "sp-00760",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 17,
+   "bestIndex": 17,
+   "exact": true
+  },
+  {
+   "name": "sp-00728",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-02346",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-00408",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 11,
+   "exact": true
+  },
+  {
+   "name": "sp-00500",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 30,
+   "bestIndex": 30,
+   "exact": true
+  },
+  {
+   "name": "sp-01856",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 23,
+   "bestIndex": 23,
+   "exact": true
+  },
+  {
+   "name": "sp-02935",
+   "phase": "contact",
+   "loss": 0.011,
+   "modelIndex": 2,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01906",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-02173",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-00219",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-02332",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 22,
+   "bestIndex": 22,
+   "exact": true
+  },
+  {
+   "name": "sp-00978",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01371",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-01118",
+   "phase": "contact",
+   "loss": 0.034,
+   "modelIndex": 5,
+   "bestIndex": 6,
+   "exact": false
+  },
+  {
+   "name": "sp-01077",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02727",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02815",
+   "phase": "bar",
+   "loss": 0.018,
+   "modelIndex": 10,
+   "bestIndex": 6,
+   "exact": false
+  },
+  {
+   "name": "sp-02496",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00393",
+   "phase": "contact",
+   "loss": 0.01,
+   "modelIndex": 52,
+   "bestIndex": 51,
+   "exact": false
+  },
+  {
+   "name": "sp-00808",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02927",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-02147",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 33,
+   "bestIndex": 33,
+   "exact": true
+  },
+  {
+   "name": "sp-01952",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-02199",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-00252",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00411",
+   "phase": "contact",
+   "loss": 0.024,
+   "modelIndex": 0,
+   "bestIndex": 5,
+   "exact": false
+  },
+  {
+   "name": "sp-02597",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01930",
+   "phase": "bar",
+   "loss": 0.054,
+   "modelIndex": 13,
+   "bestIndex": 12,
+   "exact": false
+  },
+  {
+   "name": "sp-01769",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 19,
+   "bestIndex": 19,
+   "exact": true
+  },
+  {
+   "name": "sp-02467",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 16,
+   "bestIndex": 16,
+   "exact": true
+  },
+  {
+   "name": "sp-00858",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-02071",
+   "phase": "contact",
+   "loss": 0.063,
+   "modelIndex": 5,
+   "bestIndex": 4,
+   "exact": false
+  },
+  {
+   "name": "sp-02564",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01706",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-02251",
+   "phase": "bar",
+   "loss": 0.01,
+   "modelIndex": 27,
+   "bestIndex": 28,
+   "exact": false
+  },
+  {
+   "name": "sp-00745",
+   "phase": "bar",
+   "loss": 0.001,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01762",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 38,
+   "bestIndex": 38,
+   "exact": true
+  },
+  {
+   "name": "sp-00443",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00564",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02240",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02984",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-00189",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-01078",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 19,
+   "bestIndex": 19,
+   "exact": true
+  },
+  {
+   "name": "sp-01348",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 161,
+   "bestIndex": 161,
+   "exact": true
+  },
+  {
+   "name": "sp-00872",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01438",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00757",
+   "phase": "contact",
+   "loss": 0.016,
+   "modelIndex": 2,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-00586",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 26,
+   "bestIndex": 26,
+   "exact": true
+  },
+  {
+   "name": "sp-02643",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00842",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00724",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-02977",
+   "phase": "contact",
+   "loss": 0.007,
+   "modelIndex": 1,
+   "bestIndex": 2,
+   "exact": false
+  },
+  {
+   "name": "sp-02355",
+   "phase": "contact",
+   "loss": 0.006,
+   "modelIndex": 25,
+   "bestIndex": 27,
+   "exact": false
+  },
+  {
+   "name": "sp-01607",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-00410",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 14,
+   "bestIndex": 14,
+   "exact": true
+  },
+  {
+   "name": "sp-00330",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02946",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01298",
+   "phase": "bar",
+   "loss": 0.004,
+   "modelIndex": 5,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-02687",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-01210",
+   "phase": "bar",
+   "loss": 0.012,
+   "modelIndex": 7,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-02154",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02669",
+   "phase": "contact",
+   "loss": 0.014,
+   "modelIndex": 10,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-00612",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 24,
+   "bestIndex": 24,
+   "exact": true
+  },
+  {
+   "name": "sp-01229",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-01105",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-00420",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-02752",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-02469",
+   "phase": "contact",
+   "loss": 0.003,
+   "modelIndex": 7,
+   "bestIndex": 5,
+   "exact": false
+  },
+  {
+   "name": "sp-02136",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-02211",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 19,
+   "bestIndex": 19,
+   "exact": true
+  },
+  {
+   "name": "sp-00780",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 38,
+   "bestIndex": 38,
+   "exact": true
+  },
+  {
+   "name": "sp-00011",
+   "phase": "contact",
+   "loss": 0.004,
+   "modelIndex": 16,
+   "bestIndex": 9,
+   "exact": false
+  },
+  {
+   "name": "sp-02289",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-01388",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-02454",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-01208",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-01484",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-00968",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-02963",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 14,
+   "bestIndex": 14,
+   "exact": true
+  },
+  {
+   "name": "sp-01391",
+   "phase": "contact",
+   "loss": 0.046,
+   "modelIndex": 0,
+   "bestIndex": 22,
+   "exact": false
+  },
+  {
+   "name": "sp-01981",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-01103",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 11,
+   "exact": true
+  },
+  {
+   "name": "sp-01314",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-01617",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 44,
+   "bestIndex": 44,
+   "exact": true
+  },
+  {
+   "name": "sp-00861",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 54,
+   "bestIndex": 54,
+   "exact": true
+  },
+  {
+   "name": "sp-00040",
+   "phase": "contact",
+   "loss": 0.011,
+   "modelIndex": 15,
+   "bestIndex": 17,
+   "exact": false
+  },
+  {
+   "name": "sp-01132",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 10,
+   "exact": false
+  },
+  {
+   "name": "sp-00650",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01020",
+   "phase": "contact",
+   "loss": 0.002,
+   "modelIndex": 13,
+   "bestIndex": 11,
+   "exact": false
+  },
+  {
+   "name": "sp-02160",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-02395",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00329",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00616",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00801",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-00529",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00706",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01175",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-00623",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-00364",
+   "phase": "contact",
+   "loss": 0.019,
+   "modelIndex": 0,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-02414",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-00047",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-01973",
+   "phase": "contact",
+   "loss": 0.018,
+   "modelIndex": 16,
+   "bestIndex": 12,
+   "exact": false
+  },
+  {
+   "name": "sp-02518",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 36,
+   "bestIndex": 20,
+   "exact": false
+  },
+  {
+   "name": "sp-02684",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-02964",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 40,
+   "bestIndex": 40,
+   "exact": true
+  },
+  {
+   "name": "sp-02788",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01925",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-01963",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02097",
+   "phase": "contact",
+   "loss": 0.008,
+   "modelIndex": 16,
+   "bestIndex": 8,
+   "exact": false
+  },
+  {
+   "name": "sp-01886",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 17,
+   "bestIndex": 17,
+   "exact": true
+  },
+  {
+   "name": "sp-02165",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-01073",
+   "phase": "contact",
+   "loss": 0.062,
+   "modelIndex": 0,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-02416",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-00010",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02711",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01015",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-00489",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-02145",
+   "phase": "contact",
+   "loss": 0.008,
+   "modelIndex": 2,
+   "bestIndex": 4,
+   "exact": false
+  },
+  {
+   "name": "sp-00680",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-02987",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02830",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-02438",
+   "phase": "contact",
+   "loss": 0.037,
+   "modelIndex": 20,
+   "bestIndex": 25,
+   "exact": false
+  },
+  {
+   "name": "sp-00001",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-00521",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00004",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01810",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-00885",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02287",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-00137",
+   "phase": "bar",
+   "loss": 0.052,
+   "modelIndex": 0,
+   "bestIndex": 2,
+   "exact": false
+  },
+  {
+   "name": "sp-00799",
+   "phase": "contact",
+   "loss": 0.051,
+   "modelIndex": 9,
+   "bestIndex": 11,
+   "exact": false
+  },
+  {
+   "name": "sp-01165",
+   "phase": "contact",
+   "loss": 0.006,
+   "modelIndex": 2,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-01147",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 25,
+   "bestIndex": 25,
+   "exact": true
+  },
+  {
+   "name": "sp-02923",
+   "phase": "contact",
+   "loss": 0.003,
+   "modelIndex": 6,
+   "bestIndex": 10,
+   "exact": false
+  },
+  {
+   "name": "sp-02924",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 18,
+   "bestIndex": 18,
+   "exact": true
+  },
+  {
+   "name": "sp-01899",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-00266",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-00944",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00242",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 4,
+   "exact": false
+  },
+  {
+   "name": "sp-00155",
+   "phase": "race",
+   "loss": 0.005,
+   "modelIndex": 157,
+   "bestIndex": 121,
+   "exact": false
+  },
+  {
+   "name": "sp-02670",
+   "phase": "contact",
+   "loss": 0.004,
+   "modelIndex": 24,
+   "bestIndex": 27,
+   "exact": false
+  },
+  {
+   "name": "sp-01108",
+   "phase": "contact",
+   "loss": 0.022,
+   "modelIndex": 5,
+   "bestIndex": 11,
+   "exact": false
+  },
+  {
+   "name": "sp-01431",
+   "phase": "contact",
+   "loss": 0.041,
+   "modelIndex": 28,
+   "bestIndex": 11,
+   "exact": false
+  },
+  {
+   "name": "sp-02238",
+   "phase": "contact",
+   "loss": 0.017,
+   "modelIndex": 0,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-02576",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 29,
+   "bestIndex": 5,
+   "exact": false
+  },
+  {
+   "name": "sp-00229",
+   "phase": "contact",
+   "loss": 0.001,
+   "modelIndex": 5,
+   "bestIndex": 11,
+   "exact": false
+  },
+  {
+   "name": "sp-01074",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01645",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 19,
+   "bestIndex": 19,
+   "exact": true
+  },
+  {
+   "name": "sp-02104",
+   "phase": "bar",
+   "loss": 0.011,
+   "modelIndex": 0,
+   "bestIndex": 2,
+   "exact": false
+  },
+  {
+   "name": "sp-02233",
+   "phase": "contact",
+   "loss": 0.01,
+   "modelIndex": 8,
+   "bestIndex": 11,
+   "exact": false
+  },
+  {
+   "name": "sp-01422",
+   "phase": "contact",
+   "loss": 0.007,
+   "modelIndex": 30,
+   "bestIndex": 31,
+   "exact": false
+  },
+  {
+   "name": "sp-02231",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 11,
+   "exact": true
+  },
+  {
+   "name": "sp-02775",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-01708",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 16,
+   "bestIndex": 16,
+   "exact": true
+  },
+  {
+   "name": "sp-01789",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02320",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 49,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01080",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-00773",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02016",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00418",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-01156",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00391",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 37,
+   "bestIndex": 37,
+   "exact": true
+  },
+  {
+   "name": "sp-01519",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 102,
+   "bestIndex": 102,
+   "exact": true
+  },
+  {
+   "name": "sp-01835",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-01289",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 11,
+   "exact": true
+  },
+  {
+   "name": "sp-00578",
+   "phase": "contact",
+   "loss": 0.069,
+   "modelIndex": 18,
+   "bestIndex": 38,
+   "exact": false
+  },
+  {
+   "name": "sp-00459",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-01702",
+   "phase": "contact",
+   "loss": 0.05,
+   "modelIndex": 2,
+   "bestIndex": 7,
+   "exact": false
+  },
+  {
+   "name": "sp-00284",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02578",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 70,
+   "bestIndex": 5,
+   "exact": false
+  },
+  {
+   "name": "sp-01942",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-02499",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02113",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-02627",
+   "phase": "contact",
+   "loss": 0.012,
+   "modelIndex": 3,
+   "bestIndex": 10,
+   "exact": false
+  },
+  {
+   "name": "sp-01961",
+   "phase": "contact",
+   "loss": 0.007,
+   "modelIndex": 5,
+   "bestIndex": 8,
+   "exact": false
+  },
+  {
+   "name": "sp-00869",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-02599",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-00527",
+   "phase": "bar",
+   "loss": 0.008,
+   "modelIndex": 0,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-00399",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 49,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01859",
+   "phase": "contact",
+   "loss": 0.006,
+   "modelIndex": 15,
+   "bestIndex": 7,
+   "exact": false
+  },
+  {
+   "name": "sp-03003",
+   "phase": "contact",
+   "loss": 0.007,
+   "modelIndex": 5,
+   "bestIndex": 6,
+   "exact": false
+  },
+  {
+   "name": "sp-02466",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01978",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-00837",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-01783",
+   "phase": "contact",
+   "loss": 0.015,
+   "modelIndex": 2,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-01106",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-02544",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 57,
+   "bestIndex": 57,
+   "exact": true
+  },
+  {
+   "name": "sp-01062",
+   "phase": "contact",
+   "loss": 0.007,
+   "modelIndex": 14,
+   "bestIndex": 31,
+   "exact": false
+  },
+  {
+   "name": "sp-00771",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00551",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-02628",
+   "phase": "contact",
+   "loss": 0.027,
+   "modelIndex": 12,
+   "bestIndex": 11,
+   "exact": false
+  },
+  {
+   "name": "sp-00821",
+   "phase": "contact",
+   "loss": 0.019,
+   "modelIndex": 14,
+   "bestIndex": 12,
+   "exact": false
+  },
+  {
+   "name": "sp-01837",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00147",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-00835",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01816",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00846",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-02558",
+   "phase": "bar",
+   "loss": 0.031,
+   "modelIndex": 15,
+   "bestIndex": 16,
+   "exact": false
+  },
+  {
+   "name": "sp-01134",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 4,
+   "exact": false
+  },
+  {
+   "name": "sp-02243",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 11,
+   "exact": true
+  },
+  {
+   "name": "sp-02857",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-02970",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-02980",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01864",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 37,
+   "bestIndex": 37,
+   "exact": true
+  },
+  {
+   "name": "sp-00662",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00530",
+   "phase": "contact",
+   "loss": 0.002,
+   "modelIndex": 4,
+   "bestIndex": 2,
+   "exact": false
+  },
+  {
+   "name": "sp-01387",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00720",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 14,
+   "bestIndex": 14,
+   "exact": true
+  },
+  {
+   "name": "sp-00655",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 11,
+   "exact": true
+  },
+  {
+   "name": "sp-01807",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-02031",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 16,
+   "bestIndex": 16,
+   "exact": true
+  },
+  {
+   "name": "sp-00793",
+   "phase": "contact",
+   "loss": 0.004,
+   "modelIndex": 60,
+   "bestIndex": 33,
+   "exact": false
+  },
+  {
+   "name": "sp-00876",
+   "phase": "contact",
+   "loss": 0.004,
+   "modelIndex": 10,
+   "bestIndex": 17,
+   "exact": false
+  },
+  {
+   "name": "sp-02488",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 75,
+   "bestIndex": 75,
+   "exact": true
+  },
+  {
+   "name": "sp-01226",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-00838",
+   "phase": "contact",
+   "loss": 0.032,
+   "modelIndex": 1,
+   "bestIndex": 18,
+   "exact": false
+  },
+  {
+   "name": "sp-00887",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-00874",
+   "phase": "contact",
+   "loss": 0.011,
+   "modelIndex": 6,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01861",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-02755",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-00084",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 21,
+   "bestIndex": 21,
+   "exact": true
+  },
+  {
+   "name": "sp-00259",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 29,
+   "bestIndex": 29,
+   "exact": true
+  },
+  {
+   "name": "sp-00098",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-01274",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 39,
+   "bestIndex": 39,
+   "exact": true
+  },
+  {
+   "name": "sp-01537",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00574",
+   "phase": "contact",
+   "loss": 0.117,
+   "modelIndex": 25,
+   "bestIndex": 75,
+   "exact": false
+  },
+  {
+   "name": "sp-00184",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02803",
+   "phase": "bar",
+   "loss": 0.001,
+   "modelIndex": 17,
+   "bestIndex": 15,
+   "exact": false
+  },
+  {
+   "name": "sp-02938",
+   "phase": "contact",
+   "loss": 0.002,
+   "modelIndex": 8,
+   "bestIndex": 7,
+   "exact": false
+  },
+  {
+   "name": "sp-02507",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00912",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-00882",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-00972",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-02126",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-02433",
+   "phase": "contact",
+   "loss": 0.011,
+   "modelIndex": 5,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-02793",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 22,
+   "bestIndex": 22,
+   "exact": true
+  },
+  {
+   "name": "sp-00632",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00988",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01022",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 25,
+   "bestIndex": 25,
+   "exact": true
+  },
+  {
+   "name": "sp-02694",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-02285",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-01581",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-02099",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01287",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01758",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-00095",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 11,
+   "exact": true
+  },
+  {
+   "name": "sp-00668",
+   "phase": "bar",
+   "loss": 0.004,
+   "modelIndex": 12,
+   "bestIndex": 6,
+   "exact": false
+  },
+  {
+   "name": "sp-00359",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-02197",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-00097",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-02436",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 29,
+   "bestIndex": 29,
+   "exact": true
+  },
+  {
+   "name": "sp-02372",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-00255",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-00183",
+   "phase": "contact",
+   "loss": 0.004,
+   "modelIndex": 26,
+   "bestIndex": 27,
+   "exact": false
+  },
+  {
+   "name": "sp-00282",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02571",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00066",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-00106",
+   "phase": "bar",
+   "loss": 0.014,
+   "modelIndex": 19,
+   "bestIndex": 13,
+   "exact": false
+  },
+  {
+   "name": "sp-01821",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 19,
+   "bestIndex": 19,
+   "exact": true
+  },
+  {
+   "name": "sp-00136",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02526",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 22,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-02637",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 25,
+   "bestIndex": 25,
+   "exact": true
+  },
+  {
+   "name": "sp-02005",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-00795",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 29,
+   "bestIndex": 29,
+   "exact": true
+  },
+  {
+   "name": "sp-01950",
+   "phase": "race",
+   "loss": 0.006,
+   "modelIndex": 4,
+   "bestIndex": 26,
+   "exact": false
+  },
+  {
+   "name": "sp-00008",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 20,
+   "bestIndex": 20,
+   "exact": true
+  },
+  {
+   "name": "sp-02689",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00661",
+   "phase": "bar",
+   "loss": 0.035,
+   "modelIndex": 0,
+   "bestIndex": 5,
+   "exact": false
+  },
+  {
+   "name": "sp-02753",
+   "phase": "contact",
+   "loss": 0.002,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01849",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 14,
+   "bestIndex": 14,
+   "exact": true
+  },
+  {
+   "name": "sp-01126",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 24,
+   "bestIndex": 24,
+   "exact": true
+  },
+  {
+   "name": "sp-00132",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00005",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-00893",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00629",
+   "phase": "contact",
+   "loss": 0.001,
+   "modelIndex": 3,
+   "bestIndex": 4,
+   "exact": false
+  },
+  {
+   "name": "sp-02088",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 11,
+   "exact": true
+  },
+  {
+   "name": "sp-02746",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 26,
+   "bestIndex": 26,
+   "exact": true
+  },
+  {
+   "name": "sp-01621",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00505",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 20,
+   "bestIndex": 20,
+   "exact": true
+  },
+  {
+   "name": "sp-00253",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-02795",
+   "phase": "contact",
+   "loss": 0.002,
+   "modelIndex": 10,
+   "bestIndex": 13,
+   "exact": false
+  },
+  {
+   "name": "sp-02047",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-00020",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00871",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 31,
+   "bestIndex": 31,
+   "exact": true
+  },
+  {
+   "name": "sp-01319",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-01780",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-01900",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-01482",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00543",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-02058",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00759",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-01944",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 11,
+   "exact": true
+  },
+  {
+   "name": "sp-00049",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01029",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00088",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 11,
+   "exact": true
+  },
+  {
+   "name": "sp-01514",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 75,
+   "bestIndex": 75,
+   "exact": true
+  },
+  {
+   "name": "sp-00274",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 11,
+   "exact": true
+  },
+  {
+   "name": "sp-02014",
+   "phase": "contact",
+   "loss": 0.004,
+   "modelIndex": 4,
+   "bestIndex": 11,
+   "exact": false
+  },
+  {
+   "name": "sp-00014",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 11,
+   "exact": true
+  },
+  {
+   "name": "sp-00387",
+   "phase": "contact",
+   "loss": 0.009,
+   "modelIndex": 31,
+   "bestIndex": 25,
+   "exact": false
+  },
+  {
+   "name": "sp-00743",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02853",
+   "phase": "bar",
+   "loss": 0.026,
+   "modelIndex": 5,
+   "bestIndex": 2,
+   "exact": false
+  },
+  {
+   "name": "sp-01971",
+   "phase": "contact",
+   "loss": 0.005,
+   "modelIndex": 11,
+   "bestIndex": 25,
+   "exact": false
+  },
+  {
+   "name": "sp-02068",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00704",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01510",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-02109",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 41,
+   "bestIndex": 41,
+   "exact": true
+  },
+  {
+   "name": "sp-00694",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 16,
+   "bestIndex": 16,
+   "exact": true
+  },
+  {
+   "name": "sp-02066",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01983",
+   "phase": "race",
+   "loss": 0.001,
+   "modelIndex": 2,
+   "bestIndex": 11,
+   "exact": false
+  },
+  {
+   "name": "sp-02003",
+   "phase": "contact",
+   "loss": 0.012,
+   "modelIndex": 8,
+   "bestIndex": 11,
+   "exact": false
+  },
+  {
+   "name": "sp-01819",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-02608",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 20,
+   "bestIndex": 20,
+   "exact": true
+  },
+  {
+   "name": "sp-01833",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-02138",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-01612",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-02259",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01049",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-00317",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 12,
+   "bestIndex": 12,
+   "exact": true
+  },
+  {
+   "name": "sp-00199",
+   "phase": "race",
+   "loss": 0.046,
+   "modelIndex": 23,
+   "bestIndex": 21,
+   "exact": false
+  },
+  {
+   "name": "sp-00397",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 274,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-02111",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-01979",
+   "phase": "race",
+   "loss": 0.001,
+   "modelIndex": 3,
+   "bestIndex": 14,
+   "exact": false
+  },
+  {
+   "name": "sp-01117",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 59,
+   "bestIndex": 59,
+   "exact": true
+  },
+  {
+   "name": "sp-01867",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-02030",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00445",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 2,
+   "exact": false
+  },
+  {
+   "name": "sp-01120",
+   "phase": "bar",
+   "loss": 0.053,
+   "modelIndex": 6,
+   "bestIndex": 8,
+   "exact": false
+  },
+  {
+   "name": "sp-01904",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-02460",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02196",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 19,
+   "bestIndex": 19,
+   "exact": true
+  },
+  {
+   "name": "sp-02193",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-02859",
+   "phase": "contact",
+   "loss": 0.037,
+   "modelIndex": 29,
+   "bestIndex": 26,
+   "exact": false
+  },
+  {
+   "name": "sp-02498",
+   "phase": "contact",
+   "loss": 0.018,
+   "modelIndex": 0,
+   "bestIndex": 7,
+   "exact": false
+  },
+  {
+   "name": "sp-01255",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 57,
+   "bestIndex": 57,
+   "exact": true
+  },
+  {
+   "name": "sp-00318",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 26,
+   "bestIndex": 26,
+   "exact": true
+  },
+  {
+   "name": "sp-02696",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01308",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-02921",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-01893",
+   "phase": "contact",
+   "loss": 0.011,
+   "modelIndex": 2,
+   "bestIndex": 8,
+   "exact": false
+  },
+  {
+   "name": "sp-00477",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-02308",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01513",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-02322",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 27,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01934",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-01055",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01855",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 14,
+   "bestIndex": 14,
+   "exact": true
+  },
+  {
+   "name": "sp-01162",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00233",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00212",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-00545",
+   "phase": "contact",
+   "loss": 0.02,
+   "modelIndex": 8,
+   "bestIndex": 11,
+   "exact": false
+  },
+  {
+   "name": "sp-01964",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 16,
+   "bestIndex": 16,
+   "exact": true
+  },
+  {
+   "name": "sp-01518",
+   "phase": "bar",
+   "loss": 0.023,
+   "modelIndex": 0,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-01239",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-00471",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00890",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-02925",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-01244",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 25,
+   "bestIndex": 25,
+   "exact": true
+  },
+  {
+   "name": "sp-01624",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-02530",
+   "phase": "contact",
+   "loss": 0.018,
+   "modelIndex": 12,
+   "bestIndex": 14,
+   "exact": false
+  },
+  {
+   "name": "sp-00293",
+   "phase": "bar",
+   "loss": 0.003,
+   "modelIndex": 2,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-01712",
+   "phase": "bar",
+   "loss": 0.071,
+   "modelIndex": 11,
+   "bestIndex": 12,
+   "exact": false
+  },
+  {
+   "name": "sp-01908",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-00921",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01649",
+   "phase": "contact",
+   "loss": 0.004,
+   "modelIndex": 4,
+   "bestIndex": 14,
+   "exact": false
+  },
+  {
+   "name": "sp-00412",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 22,
+   "bestIndex": 22,
+   "exact": true
+  },
+  {
+   "name": "sp-02171",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01644",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-01354",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-02822",
+   "phase": "race",
+   "loss": 0.023,
+   "modelIndex": 2,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-02442",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00328",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00320",
+   "phase": "contact",
+   "loss": 0.034,
+   "modelIndex": 64,
+   "bestIndex": 25,
+   "exact": false
+  },
+  {
+   "name": "sp-02674",
+   "phase": "contact",
+   "loss": 0.046,
+   "modelIndex": 19,
+   "bestIndex": 21,
+   "exact": false
+  },
+  {
+   "name": "sp-01741",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-02550",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02997",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-00151",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 41,
+   "bestIndex": 41,
+   "exact": true
+  },
+  {
+   "name": "sp-00696",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01735",
+   "phase": "bar",
+   "loss": 0.008,
+   "modelIndex": 3,
+   "bestIndex": 7,
+   "exact": false
+  },
+  {
+   "name": "sp-00276",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01541",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01389",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01562",
+   "phase": "bar",
+   "loss": 0.046,
+   "modelIndex": 0,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-02339",
+   "phase": "bar",
+   "loss": 0.022,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-00101",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 16,
+   "bestIndex": 16,
+   "exact": true
+  },
+  {
+   "name": "sp-01039",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02393",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01017",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-01829",
+   "phase": "contact",
+   "loss": 0.001,
+   "modelIndex": 18,
+   "bestIndex": 13,
+   "exact": false
+  },
+  {
+   "name": "sp-00369",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 14,
+   "bestIndex": 14,
+   "exact": true
+  },
+  {
+   "name": "sp-02816",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01331",
+   "phase": "bar",
+   "loss": 0.005,
+   "modelIndex": 5,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-00280",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01026",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 24,
+   "bestIndex": 24,
+   "exact": true
+  },
+  {
+   "name": "sp-00881",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 26,
+   "bestIndex": 26,
+   "exact": true
+  },
+  {
+   "name": "sp-00207",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-01397",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02681",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01828",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00395",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 201,
+   "bestIndex": 8,
+   "exact": false
+  },
+  {
+   "name": "sp-01696",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 40,
+   "bestIndex": 40,
+   "exact": true
+  },
+  {
+   "name": "sp-01227",
+   "phase": "contact",
+   "loss": 0.016,
+   "modelIndex": 0,
+   "bestIndex": 11,
+   "exact": false
+  },
+  {
+   "name": "sp-01662",
+   "phase": "contact",
+   "loss": 0.017,
+   "modelIndex": 3,
+   "bestIndex": 13,
+   "exact": false
+  },
+  {
+   "name": "sp-00600",
+   "phase": "race",
+   "loss": 0.001,
+   "modelIndex": 26,
+   "bestIndex": 27,
+   "exact": false
+  },
+  {
+   "name": "sp-01650",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 22,
+   "bestIndex": 22,
+   "exact": true
+  },
+  {
+   "name": "sp-01601",
+   "phase": "contact",
+   "loss": 0.005,
+   "modelIndex": 5,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-01689",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-00257",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 19,
+   "bestIndex": 19,
+   "exact": true
+  },
+  {
+   "name": "sp-00774",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 47,
+   "bestIndex": 47,
+   "exact": true
+  },
+  {
+   "name": "sp-01286",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00385",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-02957",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01574",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01613",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00619",
+   "phase": "contact",
+   "loss": 0.006,
+   "modelIndex": 8,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-01862",
+   "phase": "race",
+   "loss": 0.001,
+   "modelIndex": 49,
+   "bestIndex": 40,
+   "exact": false
+  },
+  {
+   "name": "sp-01273",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-02565",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00622",
+   "phase": "contact",
+   "loss": 0.01,
+   "modelIndex": 22,
+   "bestIndex": 21,
+   "exact": false
+  },
+  {
+   "name": "sp-00627",
+   "phase": "contact",
+   "loss": 0.002,
+   "modelIndex": 20,
+   "bestIndex": 4,
+   "exact": false
+  },
+  {
+   "name": "sp-02771",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 12,
+   "bestIndex": 12,
+   "exact": true
+  },
+  {
+   "name": "sp-00164",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 19,
+   "bestIndex": 19,
+   "exact": true
+  },
+  {
+   "name": "sp-01728",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-01815",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-00433",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-02215",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 11,
+   "exact": true
+  },
+  {
+   "name": "sp-00124",
+   "phase": "contact",
+   "loss": 0.007,
+   "modelIndex": 0,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-02234",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01008",
+   "phase": "race",
+   "loss": 0.215,
+   "modelIndex": 1,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-00083",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-00685",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 18,
+   "bestIndex": 18,
+   "exact": true
+  },
+  {
+   "name": "sp-02610",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 19,
+   "bestIndex": 19,
+   "exact": true
+  },
+  {
+   "name": "sp-02227",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-00046",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-01701",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-00270",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02092",
+   "phase": "bar",
+   "loss": 0.126,
+   "modelIndex": 9,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-02818",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02725",
+   "phase": "bar",
+   "loss": 0.026,
+   "modelIndex": 6,
+   "bestIndex": 14,
+   "exact": false
+  },
+  {
+   "name": "sp-00955",
+   "phase": "contact",
+   "loss": 0.007,
+   "modelIndex": 3,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-00810",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01099",
+   "phase": "contact",
+   "loss": 0.023,
+   "modelIndex": 5,
+   "bestIndex": 4,
+   "exact": false
+  },
+  {
+   "name": "sp-01521",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 25,
+   "bestIndex": 25,
+   "exact": true
+  },
+  {
+   "name": "sp-00331",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-01163",
+   "phase": "contact",
+   "loss": 0.008,
+   "modelIndex": 4,
+   "bestIndex": 5,
+   "exact": false
+  },
+  {
+   "name": "sp-01000",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-00727",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01325",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 18,
+   "bestIndex": 18,
+   "exact": true
+  },
+  {
+   "name": "sp-00539",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-02252",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 25,
+   "bestIndex": 25,
+   "exact": true
+  },
+  {
+   "name": "sp-00192",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02503",
+   "phase": "bar",
+   "loss": 0.029,
+   "modelIndex": 7,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-00884",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-01771",
+   "phase": "bar",
+   "loss": 0.012,
+   "modelIndex": 3,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-01171",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02629",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 19,
+   "bestIndex": 19,
+   "exact": true
+  },
+  {
+   "name": "sp-00292",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01660",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-02045",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 47,
+   "bestIndex": 47,
+   "exact": true
+  },
+  {
+   "name": "sp-00289",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00254",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00929",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-00224",
+   "phase": "contact",
+   "loss": 0.01,
+   "modelIndex": 13,
+   "bestIndex": 15,
+   "exact": false
+  },
+  {
+   "name": "sp-02672",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 28,
+   "bestIndex": 28,
+   "exact": true
+  },
+  {
+   "name": "sp-02524",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 12,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-01874",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-02239",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 14,
+   "bestIndex": 14,
+   "exact": true
+  },
+  {
+   "name": "sp-02500",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02141",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-00982",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 28,
+   "bestIndex": 28,
+   "exact": true
+  },
+  {
+   "name": "sp-01288",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00063",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00009",
+   "phase": "contact",
+   "loss": 0.008,
+   "modelIndex": 7,
+   "bestIndex": 13,
+   "exact": false
+  },
+  {
+   "name": "sp-02764",
+   "phase": "bar",
+   "loss": 0.038,
+   "modelIndex": 1,
+   "bestIndex": 2,
+   "exact": false
+  },
+  {
+   "name": "sp-02134",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 20,
+   "bestIndex": 20,
+   "exact": true
+  },
+  {
+   "name": "sp-00108",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01507",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-02693",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02186",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 13,
+   "bestIndex": 13,
+   "exact": true
+  },
+  {
+   "name": "sp-02381",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-01097",
+   "phase": "contact",
+   "loss": 0.002,
+   "modelIndex": 66,
+   "bestIndex": 73,
+   "exact": false
+  },
+  {
+   "name": "sp-02833",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01948",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 15,
+   "exact": true
+  },
+  {
+   "name": "sp-01004",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 19,
+   "bestIndex": 19,
+   "exact": true
+  },
+  {
+   "name": "sp-00957",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 14,
+   "bestIndex": 14,
+   "exact": true
+  },
+  {
+   "name": "sp-02888",
+   "phase": "bar",
+   "loss": 0.024,
+   "modelIndex": 24,
+   "bestIndex": 20,
+   "exact": false
+  },
+  {
+   "name": "sp-01041",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 11,
+   "exact": true
+  },
+  {
+   "name": "sp-02146",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-01477",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-02286",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00051",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02801",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 32,
+   "bestIndex": 32,
+   "exact": true
+  },
+  {
+   "name": "sp-02437",
+   "phase": "contact",
+   "loss": 0.03,
+   "modelIndex": 24,
+   "bestIndex": 19,
+   "exact": false
+  },
+  {
+   "name": "sp-01195",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-02749",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01115",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 24,
+   "bestIndex": 24,
+   "exact": true
+  },
+  {
+   "name": "sp-01403",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00702",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-00413",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02336",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00351",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-00507",
+   "phase": "bar",
+   "loss": 0.034,
+   "modelIndex": 7,
+   "bestIndex": 41,
+   "exact": false
+  },
+  {
+   "name": "sp-02361",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 44,
+   "bestIndex": 12,
+   "exact": false
+  },
+  {
+   "name": "sp-01895",
+   "phase": "bar",
+   "loss": 0.021,
+   "modelIndex": 27,
+   "bestIndex": 24,
+   "exact": false
+  },
+  {
+   "name": "sp-01763",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 147,
+   "bestIndex": 147,
+   "exact": true
+  },
+  {
+   "name": "sp-00068",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-02492",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 24,
+   "bestIndex": 24,
+   "exact": true
+  },
+  {
+   "name": "sp-02739",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-00598",
+   "phase": "race",
+   "loss": 0.003,
+   "modelIndex": 29,
+   "bestIndex": 32,
+   "exact": false
+  },
+  {
+   "name": "sp-01423",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00857",
+   "phase": "bar",
+   "loss": 0.047,
+   "modelIndex": 7,
+   "bestIndex": 8,
+   "exact": false
+  },
+  {
+   "name": "sp-00268",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-00878",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 18,
+   "bestIndex": 18,
+   "exact": true
+  },
+  {
+   "name": "sp-00157",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 15,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-02705",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02299",
+   "phase": "bar",
+   "loss": 0.099,
+   "modelIndex": 0,
+   "bestIndex": 23,
+   "exact": false
+  },
+  {
+   "name": "sp-02021",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-00610",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-02842",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 36,
+   "bestIndex": 36,
+   "exact": true
+  },
+  {
+   "name": "sp-02440",
+   "phase": "contact",
+   "loss": 0.016,
+   "modelIndex": 6,
+   "bestIndex": 11,
+   "exact": false
+  },
+  {
+   "name": "sp-02034",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02533",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02330",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-00692",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 22,
+   "bestIndex": 22,
+   "exact": true
+  },
+  {
+   "name": "sp-00323",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-02692",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-01058",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-00654",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-02379",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 17,
+   "bestIndex": 17,
+   "exact": true
+  },
+  {
+   "name": "sp-00862",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 8,
+   "exact": true
+  },
+  {
+   "name": "sp-00039",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-01395",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 6,
+   "bestIndex": 6,
+   "exact": true
+  },
+  {
+   "name": "sp-01445",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 28,
+   "bestIndex": 28,
+   "exact": true
+  },
+  {
+   "name": "sp-02542",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 21,
+   "bestIndex": 21,
+   "exact": true
+  },
+  {
+   "name": "sp-02514",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 16,
+   "bestIndex": 9,
+   "exact": false
+  },
+  {
+   "name": "sp-01486",
+   "phase": "race",
+   "loss": 0.005,
+   "modelIndex": 1,
+   "bestIndex": 3,
+   "exact": false
+  },
+  {
+   "name": "sp-01870",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 37,
+   "bestIndex": 32,
+   "exact": false
+  },
+  {
+   "name": "sp-01954",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-00361",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 23,
+   "bestIndex": 23,
+   "exact": true
+  },
+  {
+   "name": "sp-01304",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 17,
+   "bestIndex": 15,
+   "exact": false
+  },
+  {
+   "name": "sp-02584",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-00472",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-02007",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 30,
+   "bestIndex": 30,
+   "exact": true
+  },
+  {
+   "name": "sp-02029",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-00698",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-02357",
+   "phase": "contact",
+   "loss": 0.022,
+   "modelIndex": 336,
+   "bestIndex": 153,
+   "exact": false
+  },
+  {
+   "name": "sp-01313",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-02534",
+   "phase": "contact",
+   "loss": 0.001,
+   "modelIndex": 2,
+   "bestIndex": 10,
+   "exact": false
+  },
+  {
+   "name": "sp-02051",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 8,
+   "bestIndex": 0,
+   "exact": false
+  },
+  {
+   "name": "sp-00087",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-03001",
+   "phase": "contact",
+   "loss": 0.108,
+   "modelIndex": 16,
+   "bestIndex": 19,
+   "exact": false
+  },
+  {
+   "name": "sp-00217",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-01234",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 18,
+   "bestIndex": 18,
+   "exact": true
+  },
+  {
+   "name": "sp-01467",
+   "phase": "bar",
+   "loss": 0.022,
+   "modelIndex": 18,
+   "bestIndex": 1,
+   "exact": false
+  },
+  {
+   "name": "sp-01707",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 91,
+   "bestIndex": 91,
+   "exact": true
+  },
+  {
+   "name": "sp-02108",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-02510",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01123",
+   "phase": "contact",
+   "loss": 0.023,
+   "modelIndex": 5,
+   "bestIndex": 2,
+   "exact": false
+  },
+  {
+   "name": "sp-01512",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 12,
+   "bestIndex": 12,
+   "exact": true
+  },
+  {
+   "name": "sp-00897",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-00429",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 29,
+   "bestIndex": 29,
+   "exact": true
+  },
+  {
+   "name": "sp-01306",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 44,
+   "bestIndex": 44,
+   "exact": true
+  },
+  {
+   "name": "sp-01010",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-01563",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 39,
+   "bestIndex": 39,
+   "exact": true
+  },
+  {
+   "name": "sp-02275",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02037",
+   "phase": "contact",
+   "loss": 0.002,
+   "modelIndex": 15,
+   "bestIndex": 16,
+   "exact": false
+  },
+  {
+   "name": "sp-02965",
+   "phase": "contact",
+   "loss": 0.032,
+   "modelIndex": 0,
+   "bestIndex": 8,
+   "exact": false
+  },
+  {
+   "name": "sp-02168",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01329",
+   "phase": "contact",
+   "loss": 0.032,
+   "modelIndex": 3,
+   "bestIndex": 11,
+   "exact": false
+  },
+  {
+   "name": "sp-01179",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02587",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 9,
+   "bestIndex": 9,
+   "exact": true
+  },
+  {
+   "name": "sp-02064",
+   "phase": "contact",
+   "loss": 0.181,
+   "modelIndex": 1,
+   "bestIndex": 23,
+   "exact": false
+  },
+  {
+   "name": "sp-01665",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 7,
+   "bestIndex": 7,
+   "exact": true
+  },
+  {
+   "name": "sp-02908",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 0,
+   "bestIndex": 0,
+   "exact": true
+  },
+  {
+   "name": "sp-02280",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-02314",
+   "phase": "contact",
+   "loss": 0.004,
+   "modelIndex": 32,
+   "bestIndex": 21,
+   "exact": false
+  },
+  {
+   "name": "sp-00491",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 16,
+   "bestIndex": 16,
+   "exact": true
+  },
+  {
+   "name": "sp-00899",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  },
+  {
+   "name": "sp-00208",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 11,
+   "bestIndex": 11,
+   "exact": true
+  },
+  {
+   "name": "sp-00186",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 5,
+   "bestIndex": 5,
+   "exact": true
+  },
+  {
+   "name": "sp-01172",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 3,
+   "bestIndex": 3,
+   "exact": true
+  },
+  {
+   "name": "sp-02535",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 39,
+   "bestIndex": 39,
+   "exact": true
+  },
+  {
+   "name": "sp-00479",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 7,
+   "exact": false
+  },
+  {
+   "name": "sp-02940",
+   "phase": "race",
+   "loss": 0.0,
+   "modelIndex": 10,
+   "bestIndex": 10,
+   "exact": true
+  },
+  {
+   "name": "sp-00580",
+   "phase": "contact",
+   "loss": 0.075,
+   "modelIndex": 1,
+   "bestIndex": 5,
+   "exact": false
+  },
+  {
+   "name": "sp-01830",
+   "phase": "contact",
+   "loss": 0.015,
+   "modelIndex": 7,
+   "bestIndex": 6,
+   "exact": false
+  },
+  {
+   "name": "sp-02549",
+   "phase": "bar",
+   "loss": 0.02,
+   "modelIndex": 7,
+   "bestIndex": 22,
+   "exact": false
+  },
+  {
+   "name": "sp-02854",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 2,
+   "bestIndex": 2,
+   "exact": true
+  },
+  {
+   "name": "sp-02931",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 1,
+   "bestIndex": 1,
+   "exact": true
+  },
+  {
+   "name": "sp-01936",
+   "phase": "bar",
+   "loss": 0.0,
+   "modelIndex": 14,
+   "bestIndex": 14,
+   "exact": true
+  },
+  {
+   "name": "sp-01692",
+   "phase": "contact",
+   "loss": 0.0,
+   "modelIndex": 4,
+   "bestIndex": 4,
+   "exact": true
+  }
+ ],
+ "phaseCounts": {
+  "bar": 250,
+  "contact": 600,
+  "race": 150
+ },
+ "bearoffShare": 0.0,
+ "model": "ml/runs/f842/dw10/model.onnx",
+ "selfplay": "ml/runs/f840/selfplay_eval.json"
+}

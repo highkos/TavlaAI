@@ -1,0 +1,317 @@
+{
+  "bearoff": {
+    "N": {
+      "bearoffExcluded": {
+        "gnubg0": 0.0034545000000000005,
+        "policy": 0.0095641,
+        "ratio": 2.768591691995947
+      },
+      "bearoffShare": 0.14,
+      "caseCount": 1000,
+      "contribution": {
+        "bar": 0.001792025,
+        "bearoff": 0.00023604,
+        "contact": 0.0057420480000000005,
+        "race": 0.000691053
+      },
+      "file": "ml/runs/f842/control_N_bearoff.json",
+      "gnubg0": {
+        "mean": 0.0030470000000000015,
+        "phaseMeans": {
+          "bar": 0.002865,
+          "bearoff": 0.000543,
+          "contact": 0.004496,
+          "race": 0.000271
+        }
+      },
+      "paired": {
+        "better": "b",
+        "caseCount": 1000,
+        "ciHigh": 0.007145,
+        "ciLow": 0.0038,
+        "mean": 0.005414
+      },
+      "phaseCounts": {
+        "bar": 215,
+        "bearoff": 140,
+        "contact": 516,
+        "race": 129
+      },
+      "policy": {
+        "exactMatchRate": 0.743,
+        "mean": 0.008460999999999996,
+        "phaseMeans": {
+          "bar": 0.008335,
+          "bearoff": 0.001686,
+          "contact": 0.011128,
+          "race": 0.005357
+        }
+      },
+      "ratio": 2.7768296685264167
+    },
+    "P": {
+      "bearoffExcluded": {
+        "gnubg0": 0.0034545000000000005,
+        "policy": 0.006378699999999999,
+        "ratio": 1.84649008539586
+      },
+      "bearoffShare": 0.14,
+      "caseCount": 1000,
+      "contribution": {
+        "bar": 0.0010199599999999999,
+        "bearoff": 0.00027398,
+        "contact": 0.00410478,
+        "race": 0.00036094200000000006
+      },
+      "file": "ml/runs/f842/control_P_bearoff.json",
+      "gnubg0": {
+        "mean": 0.0030470000000000015,
+        "phaseMeans": {
+          "bar": 0.002865,
+          "bearoff": 0.000543,
+          "contact": 0.004496,
+          "race": 0.000271
+        }
+      },
+      "paired": {
+        "better": "b",
+        "caseCount": 1000,
+        "ciHigh": 0.003936,
+        "ciLow": 0.001617,
+        "mean": 0.002713
+      },
+      "phaseCounts": {
+        "bar": 215,
+        "bearoff": 140,
+        "contact": 516,
+        "race": 129
+      },
+      "policy": {
+        "exactMatchRate": 0.777,
+        "mean": 0.005759999999999998,
+        "phaseMeans": {
+          "bar": 0.004744,
+          "bearoff": 0.001957,
+          "contact": 0.007955,
+          "race": 0.002798
+        }
+      },
+      "ratio": 1.8903839842467984
+    },
+    "P2": {
+      "bearoffExcluded": {
+        "gnubg0": 0.0034545000000000005,
+        "policy": 0.004651399999999999,
+        "ratio": 1.3464756115212038
+      },
+      "bearoffShare": 0.14,
+      "caseCount": 1000,
+      "contribution": {
+        "bar": 0.0007079949999999999,
+        "bearoff": 0.0007680400000000001,
+        "contact": 0.003053172,
+        "race": 0.000239037
+      },
+      "file": "ml/runs/f842/control_P2_bearoff.json",
+      "gnubg0": {
+        "mean": 0.0030470000000000015,
+        "phaseMeans": {
+          "bar": 0.002865,
+          "bearoff": 0.000543,
+          "contact": 0.004496,
+          "race": 0.000271
+        }
+      },
+      "paired": {
+        "better": "b",
+        "caseCount": 1000,
+        "ciHigh": 0.002837,
+        "ciLow": 0.000712,
+        "mean": 0.001721
+      },
+      "phaseCounts": {
+        "bar": 215,
+        "bearoff": 140,
+        "contact": 516,
+        "race": 129
+      },
+      "policy": {
+        "exactMatchRate": 0.787,
+        "mean": 0.004767999999999999,
+        "phaseMeans": {
+          "bar": 0.003293,
+          "bearoff": 0.005486,
+          "contact": 0.005917,
+          "race": 0.001853
+        }
+      },
+      "ratio": 1.5648178536265167
+    }
+  },
+  "distWeight": {
+    "P2": {
+      "caseCount": 1000,
+      "ciHigh": 0.006682999999999995,
+      "ciLow": 0.004413999999999995,
+      "exactMatchRate": 0.698,
+      "file": "ml/runs/f841/er_P2_1000.json",
+      "max": 0.32699999999999996,
+      "mean": 0.005468000000000001,
+      "median": 0.0,
+      "phaseCounts": {
+        "bar": 250,
+        "contact": 600,
+        "race": 150
+      },
+      "phaseMeans": {
+        "bar": 0.004444000000000001,
+        "contact": 0.006823333333333328,
+        "race": 0.001753333333333333
+      }
+    },
+    "dw10": {
+      "caseCount": 1000,
+      "ciHigh": 0.006591999999999995,
+      "ciLow": 0.004448999999999992,
+      "exactMatchRate": 0.705,
+      "file": "ml/runs/f842/er_dw10_1000.json",
+      "max": 0.21499999999999986,
+      "mean": 0.0054540000000000005,
+      "median": 0.0,
+      "phaseCounts": {
+        "bar": 250,
+        "contact": 600,
+        "race": 150
+      },
+      "phaseMeans": {
+        "bar": 0.005888000000000002,
+        "contact": 0.005759999999999993,
+        "race": 0.0035066666666666666
+      }
+    },
+    "dw30": {
+      "caseCount": 1000,
+      "ciHigh": 0.006345999999999993,
+      "ciLow": 0.004112999999999993,
+      "exactMatchRate": 0.72,
+      "file": "ml/runs/f842/er_dw30_1000.json",
+      "max": 0.256,
+      "mean": 0.00517,
+      "median": 0.0,
+      "phaseCounts": {
+        "bar": 250,
+        "contact": 600,
+        "race": 150
+      },
+      "phaseMeans": {
+        "bar": 0.004584000000000001,
+        "contact": 0.006104999999999997,
+        "race": 0.0024066666666666668
+      }
+    }
+  },
+  "phasePaired": {
+    "bar": {
+      "P2_vs_N": {
+        "better": "a",
+        "caseCount": 215,
+        "ciHigh": -0.0015209302325581396,
+        "ciLow": -0.009409302325581397,
+        "mean": -0.005041860465116282
+      },
+      "P2_vs_P": {
+        "better": "a",
+        "caseCount": 215,
+        "ciHigh": -3.255813953488384e-05,
+        "ciLow": -0.00318139534883721,
+        "mean": -0.0014511627906976746
+      },
+      "P_vs_N": {
+        "better": "a",
+        "caseCount": 215,
+        "ciHigh": -1.3953488372093036e-05,
+        "ciLow": -0.007888372093023257,
+        "mean": -0.003590697674418605
+      }
+    },
+    "bearoff": {
+      "P2_vs_N": {
+        "better": "b",
+        "caseCount": 140,
+        "ciHigh": 0.008192857142857142,
+        "ciLow": 0.0003499999999999999,
+        "mean": 0.0038
+      },
+      "P2_vs_P": {
+        "better": "b",
+        "caseCount": 140,
+        "ciHigh": 0.007864285714285713,
+        "ciLow": 8.571428571428567e-05,
+        "mean": 0.0035285714285714287
+      },
+      "P_vs_N": {
+        "better": "tie",
+        "caseCount": 140,
+        "ciHigh": 0.0014,
+        "ciLow": -0.0006642857142857143,
+        "mean": 0.00027142857142857144
+      }
+    },
+    "contact": {
+      "P2_vs_N": {
+        "better": "a",
+        "caseCount": 516,
+        "ciHigh": -0.00285658914728682,
+        "ciLow": -0.007651162790697668,
+        "mean": -0.005211240310077519
+      },
+      "P2_vs_P": {
+        "better": "a",
+        "caseCount": 516,
+        "ciHigh": -0.0005406976744186048,
+        "ciLow": -0.0036841085271317846,
+        "mean": -0.0020387596899224814
+      },
+      "P_vs_N": {
+        "better": "a",
+        "caseCount": 516,
+        "ciHigh": -0.00113953488372093,
+        "ciLow": -0.005343023255813952,
+        "mean": -0.003172480620155039
+      }
+    },
+    "race": {
+      "P2_vs_N": {
+        "better": "a",
+        "caseCount": 129,
+        "ciHigh": -0.00032558139534883724,
+        "ciLow": -0.0082015503875969,
+        "mean": -0.003503875968992248
+      },
+      "P2_vs_P": {
+        "better": "tie",
+        "caseCount": 129,
+        "ciHigh": 0.0005503875968992249,
+        "ciLow": -0.0034341085271317835,
+        "mean": -0.0009457364341085273
+      },
+      "P_vs_N": {
+        "better": "a",
+        "caseCount": 129,
+        "ciHigh": -0.00024806201550387597,
+        "ciLow": -0.00651937984496124,
+        "mean": -0.002558139534883721
+      }
+    }
+  },
+  "plain": {
+    "N": null,
+    "P": null,
+    "P2": null
+  },
+  "ppg": {
+    "N": null,
+    "P2": null,
+    "compare": null
+  }
+}
