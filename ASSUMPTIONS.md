@@ -11942,3 +11942,31 @@ varsayim dogrulanir ve P3d sampiyon olur.
 icinde olabilir. Bearoff ornegi n = 140. Sentetik pozisyonlar uretilmis,
 orneklenmemis; contact, bar ve kup yok. Yakin bant da yalnizca 2000
 pozisyon. gnubg 0-ply taban, hedef degil.
+
+### F8-43.3 The control gate is not a selection criterion
+
+**Assumption.** Model selection is on ppg against gnubg 0-ply, not on the
+bearoff-inclusive control ratio.
+
+**Evidence.** Across the three arms measured on both gates, the orderings are
+exact inverses. P3d: control 1.51x (best), bearoff 2.45x (best), ppg -0.0765
+(worst, CI excludes zero). P2: control 1.56x, bearoff 10.10x (worst), ppg
+-0.0245. P3c: control 1.61x, bearoff 3.85x, ppg -0.0135 (best). F8-42 had
+already shown the ER-to-ppg slope breaks below ER 0.02 (implied 49.0 ppg/ER
+against the F7-104 fit of 14.30); F8-43 shows the same breakdown as a ranking
+inversion.
+
+**Why it is plausible.** The control gate weights every position equally. The
+sample is 14% bearoff, and P3d's bearoff gain is concentrated in 3 of 140
+cases worth 1.5-2.0 equity each, while its contact and bar ratios are worse
+than P2's. Equal weighting rewards the rare expensive fix over the common
+cheap one.
+
+**Consequence.** P3c is promoted to `ml/artifacts/f843/champion_P3c.onnx`.
+The control ratio is retained as a per-phase diagnostic. The control sample's
+phase weights are now the cheapest open question: if 14% bearoff is wrong,
+every control number in F8-42 and F8-43 is mis-weighted.
+
+**Risk.** The ppg sample is 2000 games with SE 0.030, so arms 0.05 ppg apart
+are separable but arms 0.01 ppg apart are not. P3c's advantage over P2 is a
+ranking, not a proven separation.

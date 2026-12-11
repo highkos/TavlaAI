@@ -12048,3 +12048,58 @@ korpus policy ER'de bes kolun en kotusu. Bearoff kuyrugunu biraz
 bearoff-disi dogrulukla satin aliyor ve takas temsili ornekte lehine.
 
 **Sampiyon adayi artik P3d.** Karar sayisi ppg olcumu.
+
+
+### 97.12 The ppg gate: P3c is the champion, and the control gate is inverted
+
+Gate 3 is the only gate that measures the objective. 2000 games, paired dice,
+colour swap, gnubg 0-ply, seed 2026.
+
+| arm | ppg | 95% CI | wins | matched diff |
+|---|---|---|---|---|
+| N (F8-39) | -0.1150 | [-0.1755, -0.0550] | -- | -- |
+| P2 (F8-41) | -0.0245 | [-0.0860, +0.0365] | -- | -- |
+| **P3c (far + near)** | **-0.0135** | **[-0.0735, +0.0465]** | 1001/2000 (0.5005) | -0.0270 [-0.1350, +0.0790] |
+| P3d (near only) | -0.0765 | [-0.1350, -0.0170] | 941/2000 (0.4705) | -0.1530 [-0.2600, -0.0470] |
+
+P3d loses. Its CI excludes zero: it is significantly worse than gnubg 0-ply,
+0.052 ppg worse than P2 and 0.063 ppg worse than P3c. The arm that wins every
+ER-based measure is the arm that plays the worst backgammon.
+
+P3c wins. Best ppg of any arm measured, level with gnubg 0-ply, 0.011 ppg
+better than P2 -- but the CIs overlap heavily, so this is a ranking, not a
+separation.
+
+The ordering is the exact inverse of the control gate:
+
+| | control ratio | bearoff ratio | ppg |
+|---|---|---|---|
+| P3d | **1.51x** (best) | **2.45x** (best) | -0.0765 (worst) |
+| P2 | 1.56x | 10.10x (worst) | -0.0245 |
+| P3c | 1.61x | 3.85x | **-0.0135** (best) |
+
+**This is the third independent confirmation that the ER-to-ppg mapping breaks
+below ER 0.02.** F8-42 found the implied local slope is 49.0 ppg/ER against the
+F7-104 fit of 14.30. F8-43 confirms it from the other direction: the arm with
+the best ER has the worst ppg. The control gate is a diagnostic, not a
+selection criterion.
+
+Best available explanation, and it is a hypothesis: the control gate weights
+every position equally, so the 140 bearoff cases are 14% of the score. P3d's
+bearoff win is concentrated in 3 cases out of 140 -- extreme gammon positions
+worth 1.5-2.0 equity each -- which move the bearoff mean a great deal but
+occur rarely in real play. Meanwhile P3d's contact and bar ratios (1.38x,
+1.37x) are worse than P2's (1.32x, 1.15x), and those phases are 73% of
+positions and most of the game. The gate rewards fixing a rare expensive
+mistake; the game rewards not making a common cheap one. The control sample's
+phase weights were never validated against real play, and that is now the
+cheapest open question in the project.
+
+**P3c is promoted** to `ml/artifacts/f843/champion_P3c.onnx` (output version 2,
+parity max abs delta value 1.49e-06, policy logit 3.43e-05, C# probe loads and
+returns start equity 0.145634 against champion_N's 0.146029). Its one flaw is
+reintroducing sp-01721 at 0.1320.
+
+**Selection rule from here on: ppg only.** The control ratio ranked the arms in
+the exact inverse order of ppg. Use it to diagnose a phase, never to choose a
+model.

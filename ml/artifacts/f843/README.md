@@ -257,6 +257,35 @@ P2's 1.35x, and its corpus policy ER is the worst of the five arms. It buys
 the bearoff tail with a little non-bearoff accuracy, and the trade is
 favourable on the representative sample.
 
+### 3.7 The ppg gate -- and it disagrees with the control gate
+
+Gate 3 is the only gate that measures the thing we actually care about:
+money per game against gnubg 0-ply, 2000 games, paired dice, colour swap,
+seed 2026.
+
+| arm | ppg | 95% CI | wins | matched diff |
+|---|---|---|---|---|
+| N (F8-39) | -0.1150 | [-0.1755, -0.0550] | -- | -- |
+| P2 (F8-41) | -0.0245 | [-0.0860, +0.0365] | -- | -- |
+| **P3c (far + near)** | **-0.0135** | **[-0.0735, +0.0465]** | 1001/2000 (0.5005) | -0.0270 [-0.1350, +0.0790] |
+| P3d (near only) | -0.0765 | [-0.1350, -0.0170] | 941/2000 (0.4705) | -0.1530 [-0.2600, -0.0470] |
+
+**P3d loses.** Its CI excludes zero: it is significantly worse than gnubg
+0-ply, and 0.052 ppg worse than P2 and 0.063 ppg worse than P3c. The arm
+that wins every ER-based measure is the arm that plays the worst backgammon.
+
+**P3c wins.** It is the best ppg of any arm measured, level with gnubg 0-ply
+(CI contains zero), and 0.011 ppg better than P2 -- though the two CIs
+overlap heavily, so this is a ranking, not a separation.
+
+The ordering is the exact inverse of the control gate:
+
+| | control ratio | bearoff ratio | ppg |
+|---|---|---|---|
+| P3d | **1.51x** (best) | **2.45x** (best) | -0.0765 (worst) |
+| P2 | 1.56x | 10.10x (worst) | -0.0245 |
+| P3c | 1.61x | 3.85x | **-0.0135** (best) |
+
 ## 4. Interpretation
 
 1. **The doubles bug was real and it was silent.** 16.5% of every doubles
@@ -291,27 +320,64 @@ favourable on the representative sample.
    self-play ER (0.004993) and contact (0.005895). P2 still wins the
    reference corpus (0.006107) and the bearoff-excluded ratio (1.35x).
 
-6. **Single seed.** Every arm is one training run. The differences between
+6. **The control gate does not predict ppg, and this is now the third
+   independent confirmation.** P3d is the best arm on every ER-based measure
+   and the worst on ppg, by a margin that is statistically significant. P3c
+   is mid-pack on the control gate and the best on ppg. F8-42 found the
+   ER-to-ppg slope breaks below ER 0.02 (implied 49.0 ppg/ER against the
+   F7-104 fit of 14.30); F8-43 confirms it from the other direction. **The
+   control gate is a diagnostic, not a selection criterion.** Selection must
+   be on ppg.
+
+7. **Why the gates disagree, best explanation available.** The control gate
+   weights every position equally, so the 140 bearoff cases are 14% of the
+   score. P3d's bearoff win is concentrated in 3 cases out of 140 -- extreme
+   gammon positions worth 1.5-2.0 equity each -- which move the bearoff mean
+   a great deal but occur rarely in real play. Meanwhile P3d's contact and
+   bar ratios (1.38x, 1.37x) are worse than P2's (1.32x, 1.15x), and those
+   phases are 73% of positions and most of the game. The gate rewards fixing
+   a rare expensive mistake; the game rewards not making a common cheap one.
+   This is a hypothesis, not a measurement -- the control sample's phase
+   weights were never validated against real play.
+
+8. **Single seed.** Every arm is one training run. The differences between
    P3, P3b and P3c are within what training variance could produce; only the
    bearoff-vs-P2 difference survives a paired test.
 
 ## 5. Next steps
 
-1. **Promote on ppg, not on ER.** P3d is the leading candidate on every
-   control measure; its ppg against gnubg 0-ply is the deciding number. If
-   it is level with or better than P2's -0.0245 it is the better champion,
-   because it removes the bearoff tail at no significant cost elsewhere.
-2. **Do not build another far-band corpus.** The near band is the signal and
+1. **P3c is the champion.** It is the best ppg of any arm measured
+   (-0.0135, level with gnubg 0-ply), the best self-play ER (0.004993), the
+   best contact (0.005895), and it removes most of the bearoff tail
+   (3.85x against P2's 10.10x). Promoted to
+   `ml/artifacts/f843/champion_P3c.onnx`. Its one flaw is reintroducing
+   sp-01721 at 0.1320.
+2. **Never select on the control ratio again.** It ranked the arms in the
+   exact inverse order of ppg. Use it to diagnose a phase, not to choose a
+   model.
+3. **Do not build another far-band corpus.** The near band is the signal and
    the far band is measurably harmful. If more gammon-race data is wanted,
    generate it at 80-175 pips.
-3. **Re-label any corpus built with `label-policy` before F8-43** if it
+4. **Re-label any corpus built with `label-policy` before F8-43** if it
    contains doubles positions. The bug is fixed but old corpora are not.
-4. **Third DAgger round** -- only now that the bearoff tail is closed.
-5. **Search-depth-labelled value head** -- the corrected F8-35/F8-36
+5. **Third DAgger round** -- only now that the bearoff tail is closed.
+6. **Search-depth-labelled value head** -- the corrected F8-35/F8-36
    conclusion, still the prerequisite for search to help.
+7. **Validate the control sample's phase weights against real play.** The
+   gates disagree because the sample is 14% bearoff and 73% contact/bar; if
+   that mix is wrong, every control number in F8-42 and F8-43 is
+   mis-weighted. This is the cheapest way to make the gate trustworthy.
 
 ## 6. Residual risks
 
+- **The control gate and ppg disagree, and the explanation is a
+  hypothesis.** P3d is the best arm on every ER-based measure and the worst
+  on ppg. Either the control sample is unrepresentative, or ER is the wrong
+  objective, or the ppg sample (2000 games, SE 0.030) is too small to
+  separate arms 0.05 ppg apart. All three could be true.
+- **P3c's ppg advantage over P2 is not significant.** -0.0135 against
+  -0.0245, with CIs that overlap almost entirely. P3c is the ranking winner,
+  not a proven better player.
 - **The ablation is still single-seed.** P3d beats P3b and P3c on every
   bearoff measure, but each arm is one training run and the gaps are small
   enough that variance could reorder them.
@@ -357,4 +423,9 @@ favourable on the representative sample.
 | `control_*_bearoff.json` | bearoff-inclusive control per arm |
 | `er_*_1000.json` | self-play ER per arm |
 | `value_diag_*.json` | corpus diagnostics per arm |
-| `ppg_P3c.json` | ppg against gnubg 0-ply |
+| `ppg_P3c.json` | ppg against gnubg 0-ply, P3c |
+| `ppg_P3c.md` | ppg report, P3c |
+| `ppg_P3d.json` | ppg against gnubg 0-ply, P3d |
+| `ppg_P3d.md` | ppg report, P3d |
+| `champion_P3c.onnx` | **the promoted champion** (P3c, output version 2) |
+| `champion_P3c.onnx.parity.json` | PyTorch/ORT parity record for the champion |

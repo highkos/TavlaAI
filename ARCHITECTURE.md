@@ -7939,3 +7939,31 @@ korpus policy ER'de bes kolun en kotusu. Bearoff kuyrugunu biraz
 bearoff-disi dogrulukla satin aliyor ve takas temsili ornekte lehine.
 
 **Sampiyon adayi artik P3d.** Karar sayisi ppg olcumu.
+
+
+### 102.8 The ppg gate and the champion
+
+Gate 3 (2000 games, paired dice, gnubg 0-ply, seed 2026):
+
+| arm | ppg | 95% CI |
+|---|---|---|
+| N | -0.1150 | [-0.1755, -0.0550] |
+| P2 | -0.0245 | [-0.0860, +0.0365] |
+| **P3c** | **-0.0135** | **[-0.0735, +0.0465]** |
+| P3d | -0.0765 | [-0.1350, -0.0170] |
+
+P3d is significantly worse than gnubg 0-ply and is the worst arm on ppg while
+being the best on every ER-based measure. P3c is the best on ppg and mid-pack
+on the control gate. **The control ratio and ppg are inversely ordered across
+these three arms**, which is the third independent confirmation that the
+ER-to-ppg mapping is not valid below ER 0.02.
+
+The mechanism, as a hypothesis: the control sample is 14% bearoff and 73%
+contact/bar, and P3d's bearoff gain is concentrated in 3 of 140 cases worth
+1.5-2.0 equity each, while its contact and bar ratios are worse than P2's.
+Equal weighting per position therefore rewards the rare expensive fix over the
+common cheap one.
+
+**P3c is the champion**, at `ml/artifacts/f843/champion_P3c.onnx` with its
+parity record. Selection is on ppg from here on; the control gate is a
+diagnostic only.
