@@ -11864,3 +11864,46 @@ equity) bu pozisyonlarda gurultulu olmasidir.
 test anlamli ama etki buyuklugu kirilgan. Bearoff pip dagilimi cok genis
 (medyan 31, en buyuk 80); F7-105 tam cozucusu 6 nokta ile yalnizca
 %4,1'ini kapsiyor. Tek tohum. gnubg 0-ply taban, hedef degil.
+
+### F8-43.1 Cift zar dort eleman ister; F8-42'nin rakip-pip sutunu yanlisti
+
+**Varsayim.** (a) `tools.reference_gen.legal_after_states` cift zarda dort
+elemanli zar listesi bekler; iki elemanli liste pozisyonu sessizce iki
+adimda birakir. (b) F8-42'nin uc vaka tablosundaki "rakip pip" sutunu
+270-275 pip diyordu ve F8-43'un uzak bandi bu sayidan secildi.
+
+**Olculen.** (a) Baslangic tahtasi, `[6,6]` -> 2 adim / 6 afterstate;
+`[6,6,6,6]` -> 4 adim / 11 afterstate. `afterstate_case` cift zari
+acmadigi icin F8-43 korpusunun **661/4000 = %16,5**'i atlandi.
+`ml/luck_adjust.py::_dice_list`, `ml/corpus2.py::_random_dice` ve
+`ml/vs_gnubg.py::_case` cift zari zaten aciyordu; `afterstate_case` tek
+istisnaydi. (b) `pip_count(board, 1 - turn)` ifadesi `turn = -1` icin
+`pip_count(board, 2)` olur; `pip_count` `1` disindaki her oyuncunun
+taslarini siyah sayip mesafesini de siyaha gore olctugu icin anlamsiz
+deger dondurur. Gercek rakip pipileri: sp-01721 **104**, sp-01949 **105**,
+sp-01951 **100** (F8-42: 271 / 270 / 275). `sirada pip` sutunu
+`pip_count(board, turn)` kullandigi icin dogru.
+
+**Yorum.** (a) Hata gercekti ve sessizdi: `afterstate_case` gecerli bir
+vaka ve gecerli bir aday listesi donduruyordu, yalnizca iki adimli bir
+tane. F8-43 oncesi `label-policy` ile kurulmus her korpus cift-zar
+pozisyonlarini eksik tasiyor; `all_dagger2.npz` (F8-41) bunlardan biri ve
+eksik oran olculmedi. (b) Uc vaka bearoff degil **iki tarafli race**:
+rakip ~100 pip'te, biz 14-39 pip'te. Uzak bant (150-300) yanlis bantti;
+onu kapsayan bant yakin banttir (80-175). Uzak bandin %86'si zorunlu
+hamle (medyan sacilim 0,0000), yakin bandin medyani 0,0310 ve %58,6'si
+0,02'nin uzerinde -- **20 kat sinyal**.
+
+**Kirilma kosulu.** (a) Duzeltmeden sonra ayni pozisyon dort adim ve 11
+afterstate uretiyorsa ve iki test geciyorsa varsayim dogrulanir. (b)
+Yakin bantla egitilen kol uc vakayi da duzeltirse varsayim dogrulanir.
+P3c (uzak + yakin) uc vakadan ikisini duzeltip sp-01721'i 0,1320 ile geri
+getirdi; P3b (yalnizca uzak bant) ucunu de duzeltip bearoff'u 3,20x'e
+indirdi. **Kirilma kosulu saglanmadi** -- nedensel hikaye kurulmus degil.
+
+**Risk.** Tek tohum; P3, P3b ve P3c arasindaki farklar egitim varyansinin
+icinde. Bearoff ornegi n = 140 ve fazlaligin cogu birkac vakadan geliyor.
+Sentetik pozisyonlar orneklenmis degil uretilmis; contact, bar ve kup
+yok. Uzak bant her korpusta 4000 neredeyse-gurultu pozisyonu olarak
+duruyor. F8-42'nin rakip-pip sutununu kullanan baska sonuc varsa
+yeniden kontrol edilmeli.

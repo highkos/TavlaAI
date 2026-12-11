@@ -278,7 +278,7 @@ Yeni testler:
 * `test_artifact_roundtrip.py` (3) — `settings_table.md`, `stage_d_er.md` ve
   `stage_d_eval.md` dosyalarının kendi `.json` çıktılarından bayt bayt yeniden üretimi.
 * `test_docs_consistency.py` (21) — belgelerdeki ters-tırnaklı yolların varlığı, üç
-  belgede test sayılarının tutarlılığı (`2334/2335`, `120/120`, `349/349`, `94/94`), `PHASES.md` §6
+  belgede test sayılarının tutarlılığı (`2336/2337`, `120/120`, `349/349`, `94/94`), `PHASES.md` §6
   başlığının test durumu olması, `ARCHITECTURE.md` bölüm numaralarının tekrar etmemesi ve
   artan sırada olması, sahipsiz `### N.M` alt bölümü bulunmaması, `ASSUMPTIONS.md` karar
   kimliklerinin benzersiz ve F4 sırasının artan olması, F4-24'ün güncel gnubg ifadesi,

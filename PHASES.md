@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **349** | ~30 dk | ✅ 349/349 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **94** | ~12 s | ✅ 94/94 |
-| Python | `ml/tests` | **2335** | ~32 dk | ✅ 2334/2335 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2898** | | **✅ 1 bilinen hata** |
+| Python | `ml/tests` | **2337** | ~32 dk | ✅ 2336/2337 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2900** | | **✅ 1 bilinen hata** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -11765,3 +11765,251 @@ ayar emegi hakli degil.
 5. **Arama-derinligi etiketli deger kafasi** -- F8-41'den degismedi.
 
 Ayrinti: `ARCHITECTURE.md` §101, `ASSUMPTIONS.md` F8-42.1.
+
+
+## 97. F8-43 -- Gammon-yarisi bearoff korpusu, cift-zar hatasi ve yakin bant
+
+F8-42 bearoff regresyonunu olctu: temsili ornekte P2 bearoff'ta **10,10x**
+gnubg 0-ply, geri kalaninda 1,35x. Fazlaligin %91'i uc vakada. F8-43 tam
+olarak o pozisyonlari kapsayan bir korpus kurmak icin basladi. Kurdu ve
+bunu yaparken etiketleme yolunda **gercek bir hata** buldu: her cift-zar
+pozisyonunun %16,5'i sessizce atiliyordu.
+
+### 97.1 Yontem: iki bant
+
+Ilk uretici (`gen_gammon_race.py`) sentetik gammon-yarisi pozisyonlari
+uretti: **rakip** 150-300 pip, sirada olan 60 pip veya alti. 4000 pozisyon
+uretilip etiketlendi.
+
+Bu bant F8-42'nin uc vaka tablosundan secildi; o tablo rakibi 270-275 pip
+olarak veriyordu. **O tablo yanlisti.** F8-42'nin `bo_detail.py` dosyasi
+rakip pipini `pip_count(board, 1 - turn)` ile hesapliyordu; `turn = -1` icin
+bu `pip_count(board, 2)` olur ve `pip_count` `1` disindaki her oyuncunun
+taslarini siyah sayip mesafesini de siyaha gore olctugu icin anlamsiz bir
+275 dondurur. Gercek rakip pipileri:
+
+| vaka | sirada pip | rakip pip (F8-42) | rakip pip (gercek) |
+|---|---|---|---|
+| sp-01721 | 39 | 271 | **104** |
+| sp-01949 | 19 | 270 | **105** |
+| sp-01951 | 14 | 275 | **100** |
+
+Rakip ~270 pip'te degil, ~100 pip'te. Uzak bant yanlis bir olcum uzerine
+kuruldu. Bu pozisyonlari gercekten kapsayan bant yakin banttir (80-175).
+
+Korpus neredeyse tamamen **zorunlu hamlelerden** olusuyordu. Aday equity
+sacilimi (pozisyon basina en iyi eksi en kotu aday equity):
+
+| korpus | n | medyan | p75 | p90 | max | pay < 0,001 | pay >= 0,02 |
+|---|---|---|---|---|---|---|---|
+| `gammon_race2.npz` (uzak, 150-300) | 4000 | 0,0000 | 0,0000 | 0,0020 | 0,0820 | %86,0 | %2,3 |
+| `gammon_race_near.npz` (yakin, 80-175) | 2000 | 0,0310 | 0,0900 | 0,1550 | 0,4370 | %9,9 | %58,6 |
+
+Uzak bandin %86'sinin sacilimi 0,001'in altinda. Orada ogrenilecek bir sey
+yok: her yasal hamle ayni degerde. Yakin bant **20 kat sinyal** tasiyor --
+pozisyonlarin %58,6'sinin sacilimi en az 0,02.
+
+Nedeni yapisal. Rakip 200+ pip gerideyken sirada olan zarina karsi
+yarisiyor, rakibine karsi degil; neredeyse her hamle esdeger. Rakip 80-175
+pip gerideyken hala bir yaris var ama **zamanlama** onemli ve hamle secimi
+yeniden onem kazaniyor.
+
+### 97.2 Cift-zar hatasi
+
+Ilk etiketleme kosusu 4000 pozisyonun **3339**'unu uretti. 661 atlandi.
+`afterstate_case` hicbiri icin `None` dondurmedi ve aday sayilari
+saglikliydi (min 1, ortalama 6,9, max 26); yani atlama "yasal hamle yok"
+vakasi degildi.
+
+Atlanan bir pozisyon icin ham gnubg `hint` ciktisi dokuldugunde gnubg'nin
+**dort adimli** hamleler dondurdugu goruldu (`4/off 2/off(2)`,
+`5/3(2) 2/off(2)`) ama `afterstate_case` yalnizca **iki adimli**
+afterstate'ler uretiyordu. Atlanan pozisyonlarin hepsinde zarda **cift**
+vardi.
+
+Kok neden: `tools.reference_gen.legal_after_states` cift zarda **dort** zar
+bekler (`[d, d, d, d]`). Iki elemanli `[d, d]` listesi verilirse dort adim
+yerine yalnizca iki adim oynanir; gnubg'nin dort adimli hint'leri
+afterstate kumesine eslesmez ve pozisyon dusurulur. Baslangic tahtasinda
+6-6 icin:
+
+| verilen zar | azami adim | afterstate |
+|---|---|---|
+| `[6, 6]` | 2 | 6 |
+| `[6, 6, 6, 6]` | 4 | 11 |
+
+`ml/luck_adjust.py::_dice_list`, `ml/corpus2.py::_random_dice` ve
+`ml/vs_gnubg.py::_case` cift zari zaten dort elemana aciyordu.
+`gnubg_distill.afterstate_case` bunu yapmayan tek cagirandi. **Duzeltildi**:
+zar cagridan once dort elemana aciliyor, vaka meta verisi ise verilen zari
+aynen yansitiyor. Iki test kapsiyor
+(`test_127j_afterstate_case_expands_doubles`,
+`test_127j_afterstate_case_doubles_matches_legal_after_states`).
+
+Eksik 661 pozisyon ayrica yeniden etiketlenip geri birlestirildi; uzak bant
+4000 pozisyonda tamamlandi.
+
+### 97.3 Korpular
+
+| dosya | pozisyon | aday | ort. aday | icerik |
+|---|---|---|---|---|
+| `gammon_race.npz` | 3339 | 24093 | 7,22 | uzak bant, cift zar eksik |
+| `gammon_race_dbl.npz` | 661 | 8856 | 13,40 | eksik cift zarlar |
+| `gammon_race2.npz` | 4000 | 32949 | 8,24 | uzak bant, tam |
+| `gammon_race_near.npz` | 2000 | 16943 | 8,47 | yakin bant |
+| `gammon_race3.npz` | 6000 | 49892 | 8,32 | uzak + yakin |
+| `all_dagger3.npz` | 161709 | 3655852 | 22,61 | `all_dagger2` + hatali uzak |
+| `all_dagger3b.npz` | 162370 | 3664708 | 22,57 | `all_dagger2` + uzak (duzeltilmis) |
+| `all_dagger3c.npz` | 164370 | 3681651 | 22,40 | `all_dagger2` + uzak + yakin |
+
+### 97.4 Kollar
+
+Uc kol, hepsi F8-41 recetesiyle birebir (`large`, `higgins-value`, 40000
+adim, lr 0,001, batch 32, `dist_weight` 2,0, `value_target cand`, listwise
+0,5 @ 0,05, kosinus 0,1'e, seed 0):
+
+| kol | korpus | pozisyon | degisen |
+|---|---|---|---|
+| P2 | `all_dagger2.npz` | 158370 | F8-41 referansi |
+| P3 | `all_dagger3.npz` | 161709 | + uzak bant, cift zar hala eksik |
+| P3b | `all_dagger3b.npz` | 162370 | + uzak bant, cift zar duzeltilmis |
+| P3c | `all_dagger3c.npz` | 164370 | + uzak bant + yakin bant, cift zar duzeltilmis |
+
+### 97.5 Korpus ve self-play ER
+
+| kol | korpus policy | korpus value | self-play ER | ER exact |
+|---|---|---|---|---|
+| P2 | **0,006107** | -- | 0,005468 | 0,698 |
+| P3 | 0,006310 | **0,006847** | 0,005368 | 0,712 |
+| P3b | 0,006436 | 0,008333 | 0,005595 | 0,693 |
+| P3c | 0,006351 | 0,008156 | **0,004993** | 0,710 |
+
+Self-play ER, faz bazinda:
+
+| kol | bar | contact | race |
+|---|---|---|---|
+| P2 | 0,004444 | 0,006823 | **0,001753** |
+| P3 | 0,004456 | 0,006290 | 0,003200 |
+| P3b | 0,005580 | 0,006392 | 0,002433 |
+| P3c | 0,004464 | **0,005895** | 0,002267 |
+
+P3c self-play ER'de ve contact'ta en iyi kol. Race'te P2'nin gerisinde.
+Gammon-yarisi kollarinin hepsi referans korpus policy'sinde P2'nin gerisinde
+-- eklenen pozisyonlar cekildikleri korpusta kucuk bir maliyet getiriyor.
+
+### 97.6 Bearoff dahil kapi
+
+n=1000, seed 20261210, contact 516 / bar 215 / race 129 / bearoff 140.
+Bu ornekte gnubg 0-ply ER 0,003047.
+
+| kol | policy ER | oran | bearoff haric oran | eslesmis (gnubg0'a karsi) |
+|---|---|---|---|---|
+| N | 0,008461 | 2,78x | 2,77x | +0,005414 [+0,003800, +0,007145] |
+| P | 0,005760 | 1,89x | 1,85x | +0,002713 [+0,001617, +0,003936] |
+| P2 | **0,004768** | **1,56x** | **1,35x** | +0,001721 [+0,000712, +0,002837] |
+| P3 | 0,005152 | 1,69x | 1,60x | +0,002105 [+0,000949, +0,003387] |
+| P3b | 0,005113 | 1,68x | 1,64x | +0,002066 [+0,001131, +0,003111] |
+| P3c | 0,004893 | 1,61x | 1,55x | +0,001846 [+0,000802, +0,002992] |
+
+Faz ayrisimi:
+
+| kol | bar | contact | race | bearoff |
+|---|---|---|---|---|
+| N | 2,91x | 2,48x | 19,77x | 3,10x |
+| P | 1,66x | 1,77x | 10,32x | 3,60x |
+| P2 | **1,15x** | **1,32x** | **6,84x** | 10,10x |
+| P3 | 1,20x | 1,54x | 12,85x | 5,08x |
+| P3b | 1,45x | 1,57x | 9,70x | **3,20x** |
+| P3c | 1,23x | 1,53x | 8,38x | 3,85x |
+
+Bearoff regresyonu **her gammon-yarisi kolu tarafindan duzeltildi**. P3b en
+dusuk bearoff oranini (3,20x), P3c ikinci en dusugu (3,85x) aliyor. Ama
+duzeltme bedava degil: P3c icin contact 1,32x -> 1,53x, race 6,84x -> 8,38x.
+
+### 97.7 Eslesmis faz testleri (P2'ye karsi)
+
+Bootstrap, 10000 yeniden ornekleme, seed 20261211. `a` birinci kolun daha
+iyi oldugunu, `berabere` araligin sifiri icerdigini soyler.
+
+| faz | P3 - P2 | P3b - P2 | P3c - P2 |
+|---|---|---|---|
+| bar | +0,000158 berabere | +0,000851 berabere | +0,000219 berabere |
+| contact | +0,001012 berabere | +0,001138 berabere | +0,000967 berabere |
+| race | +0,001628 berabere | +0,000775 berabere | +0,000419 berabere |
+| bearoff | **-0,002729 a** | **-0,003750 a** | **-0,003393 a** |
+
+Her kol bar, contact ve race'te P2'den **istatistiksel olarak ayirt
+edilemiyor**, bearoff'ta ise **anlamli derecede daha iyi**. Oran tablosunda
+gorunen contact ve race bozulmasi n=1000'de anlamli degil.
+
+### 97.8 Izlenen uc vaka
+
+| vaka | P2 | P3 | P3b | P3c |
+|---|---|---|---|---|
+| sp-01721 | 0,1320 | 0,0000 | 0,0000 | 0,1320 |
+| sp-01949 | 0,1850 | 0,0000 | 0,0000 | 0,0000 |
+| sp-01951 | 0,1660 | 0,1660 | 0,0000 | 0,0000 |
+
+140 bearoff vakasi uzerinde sifir-disi vaka sayisi ve toplam kayip:
+
+| kol | sifir-disi | toplam |
+|---|---|---|
+| P2 | 18 / 140 | 0,7680 |
+| P3 | 9 / 140 | 0,3860 |
+| P3b | 10 / 140 | **0,2430** |
+| P3c | **7 / 140** | 0,2930 |
+
+P3b uc vakayi da duzeltiyor. P3c ikisini duzeltip **sp-01721'i 0,1320 ile
+geri getiriyor**. P3c en az sifir-disi vakaya sahip ama en buyuk tek kayba.
+
+sp-01951 yakin bandi motive eden vaka. Tahtasi
+`[0,0,-2,-2,-1,0,0,0,0,0,0,0,0,1,1,1,0,1,0,6,3,2,0,0,0,0]`, sira -1, zar
+[2,4], beyaz disarida 0, siyah disarida 10. **Beyaz pip 100, siyah pip 14.**
+Rakip 100 pip'te -- yakin bandin (80-175) icinde, uzak bandin (150-300)
+disinda. gnubg 2-ply equity'leri 1,8600 / 1,7180 / 1,8840; P2'nin logitleri
+5,6198 / 6,0706 / 5,9438, yani 1. indeksi seciyor ve 0,1660 kaybediyor.
+
+### 97.9 Yorum
+
+1. **Cift-zar hatasi gercekti ve sessizdi.** `label-policy` ile etiketlenen
+   her cift-zar pozisyonunun %16,5'i dusuruluyordu ve dusme gorunmezdi:
+   `afterstate_case` gecerli bir vaka ve gecerli bir aday listesi
+   donduruyordu, yalnizca **iki adimli** bir tane. F8-43 oncesi
+   `label-policy` ile kurulmus her korpus cift-zar pozisyonlarini eksik
+   tasiyor. Duzeltme tek satir arti bir koruma; onemli olan testler.
+2. **Uzak bant yanlis bantti ve yanlis bir sayidan secilmisti.** 4000
+   pozisyon, %86'si zorunlu hamle. Tam bir etiketleme kosusuna mal oldu ve
+   neredeyse hicbir sey ogretmedi. Yakin bantta 20 kat sacilim var ve gercek
+   karar orada. Uzak bant F8-42'nin "rakip 270 pip" sutunundan secilmisti; o
+   sutun bir `pip_count` yapayligiydi, gercek rakip ~100 pip.
+3. **Bearoff regresyonu duzeldi ama onu duzeltmek icin kurulan bant
+   tarafindan degil.** P3b (yalnizca uzak bant, cift zar duzeltilmis)
+   bearoff'u 3,20x'e indiriyor ve uc vakayi da duzeltiyor. P3c (uzak + yakin)
+   3,85x aliyor ve bir vakayi geri getiriyor. Bu pozisyonlari gercekten
+   kapsayan bant yakin bant oldugu icin ucunu de P3c'nin duzeltmesi
+   gerekirdi; duzeltmedi. **Nedensel hikaye kurulmus degil** -- P3, P3b ve
+   P3c arasindaki farklar tek-seed egitim varyansinin icinde.
+4. **Duzeltme bedava degil ama bedel anlamli degil.** Contact ve race
+   oranlari yukseliyor, ama eslesmis testler her kolu bu fazlarda P2 ile
+   berabere buluyor. Tek anlamli hareket bearoff iyilesmesi.
+5. **P3c self-play ER'de (0,004993), P3b bearoff'ta (3,20x) en iyi.**
+   Ikisi de digerine ustunluk kurmuyor. P2 hala referans korpusta ve genel
+   kontrol oraninda (1,56x) en iyi.
+6. **Tek seed.** Her kol tek bir egitim kosusu. P3, P3b ve P3c arasindaki
+   farklar egitim varyansinin uretebilecegi mertebede; yalnizca
+   bearoff-vs-P2 farki eslesmis bir testten geciyor.
+
+### 97.10 Sonraki adimlar
+
+1. **Sampiyonu ER'e gore degil ppg'ye gore sec.** P3c'nin ppg olcumu karar
+   sayisi. P2'nin -0,0245'ine esit veya daha iyiyse, bearoff kuyrugunu
+   kapattigi icin daha iyi sampiyon.
+2. **Bir daha uzak bant korpusu kurma.** Sinyal yakin bantta. Daha fazla
+   gammon-yarisi verisi isteniyorsa 80-175 pip'te uret.
+3. **F8-43 oncesi `label-policy` ile kurulmus korpuslari yeniden etiketle**
+   eger cift-zar pozisyonu iceriyorlarsa. Hata duzeltildi ama eski korpuslar
+   duzeltilmedi.
+4. **Ucuncu DAgger turu** -- ancak bearoff kuyrugu kapandiktan sonra.
+5. **Arama-derinligi etiketli deger kafasi** -- F8-41'den degismedi.
+
+Ayrinti: `ARCHITECTURE.md` 102. bolum, `ASSUMPTIONS.md` F8-43.1.

@@ -589,10 +589,17 @@ def afterstate_case(
     ``tools.reference_gen.legal_after_states`` bir **kume** dondurur; siralama
     kosular arasi degisecegi icin burada siralanir. Aksi halde ``best_index``
     etiketleri kosudan kosuya kayar ve egitim sessizce bozulur.
+
+    Cift zarda ``legal_after_states`` **dort** zar bekler (F8-43). Iki elemanli
+    bir cift listesi verilirse dort adima acilir; aksi halde yalnizca iki adim
+    oynanir ve gnubg'nin dort adimli ``hint`` hamleleri afterstate kumesine
+    eslesmez (pozisyon sessizce atlanir).
     """
     import tools.reference_gen as refgen  # noqa: PLC0415
 
-    _max_steps, keys = refgen.legal_after_states(board, turn, dice, white_off, black_off)
+    dice = [int(d) for d in dice]
+    play_dice = [dice[0]] * 4 if len(dice) == 2 and dice[0] == dice[1] else dice
+    _max_steps, keys = refgen.legal_after_states(board, turn, play_dice, white_off, black_off)
     if not keys:
         return None
     ordered = sorted(keys)

@@ -936,6 +936,39 @@ def test_127j_afterstate_case_carries_metadata() -> None:
     assert case["blackOff"] == 3
 
 
+def test_127j_afterstate_case_expands_doubles() -> None:
+    """Cift zar dort adima acilmali (F8-43).
+
+    ``legal_after_states`` cift zarda **dort** zar bekler. Iki elemanli bir
+    cift listesi verilirse yalnizca iki adim oynanir; gnubg'nin dort adimli
+    ``hint`` hamleleri afterstate kumesine eslesmez ve pozisyon sessizce
+    atlanir. Baslangic tahtasinda 6-6 icin dogru sayi 11, hatali sayi 6.
+    """
+    import tools.reference_gen as refgen
+
+    board = list(refgen.START_BOARD)
+    two = gd.afterstate_case(board, 1, [6, 6], 0, 0)
+    four = gd.afterstate_case(board, 1, [6, 6, 6, 6], 0, 0)
+    assert two is not None and four is not None
+    assert len(two["afterStates"]) == 11
+    assert two["afterStates"] == four["afterStates"]
+    # Girdi zari aynen yansitilir; yalnizca oynanis dort zara acilir.
+    assert two["dice"] == [6, 6]
+    assert four["dice"] == [6, 6, 6, 6]
+
+
+def test_127j_afterstate_case_doubles_matches_legal_after_states() -> None:
+    """Cift zarda afterstate kumesi ``legal_after_states`` ile birebir ayni."""
+    import tools.reference_gen as refgen
+
+    board = list(refgen.START_BOARD)
+    _steps, keys = refgen.legal_after_states(board, 1, [4, 4, 4, 4], 0, 0)
+    case = gd.afterstate_case(board, 1, [4, 4], 0, 0)
+    assert case is not None
+    got = {(tuple(a["board"]), a["whiteOff"], a["blackOff"]) for a in case["afterStates"]}
+    assert got == set(keys)
+
+
 def test_127j_label_policy_basic() -> None:
     import tools.reference_gen as refgen
 

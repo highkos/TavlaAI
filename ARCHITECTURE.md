@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     2334/2335  (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır)
+ml/tests                     2336/2337  (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır)
 Backgammon.Tests             349/349
 Backgammon.Inference.Tests   120/120
 Backgammon.UI.Tests           94/94
 ```
 
-Toplam **2898**.
+Toplam **2900**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -7767,3 +7767,140 @@ hassas degil; F8-38'in 2,0'si makul ama ozel degil.
 
 Ayrinti: `PHASES.md` §96, `ASSUMPTIONS.md` F8-42.1,
 `ml/artifacts/f842/README.md`.
+
+
+## 102. F8-43 -- Gammon-yarisi korpusu, cift-zar hatasi ve yakin bant
+
+F8-42 (101. bolum) bearoff regresyonunu uc vakaya indirgedi. F8-43 o
+pozisyonlari kapsayan bir korpus kurar, bu sirada etiketleme yolunda
+**gercek bir hata** bulur ve F8-42'nin vaka tablosundaki bir olcum hatasini
+duzeltir.
+
+### 102.1 Cift-zar hatasi: `afterstate_case`
+
+`tools.reference_gen.legal_after_states` cift zarda **dort** zar bekler
+(`[d, d, d, d]`). Iki elemanli `[d, d]` listesi verilirse dort adim yerine
+yalnizca iki adim oynanir. `gnubg_distill.afterstate_case` cift zari
+acmiyordu; sonuc, gnubg'nin dort adimli `hint` hamlelerinin afterstate
+kumesine eslesmemesi ve pozisyonun **sessizce atlanmasi**.
+
+| verilen zar | azami adim | afterstate (baslangic, 6-6) |
+|---|---|---|
+| `[6, 6]` | 2 | 6 |
+| `[6, 6, 6, 6]` | 4 | 11 |
+
+`ml/luck_adjust.py::_dice_list`, `ml/corpus2.py::_random_dice` ve
+`ml/vs_gnubg.py::_case` cift zari zaten dort elemana aciyordu; `afterstate_case`
+tek istisnaydi. F8-43 korpusunda maliyet **661/4000 = %16,5**.
+
+Duzeltme: zar cagridan once dort elemana acilir, vaka meta verisi verilen
+zari aynen yansitir. Iki test kapsiyor:
+`test_127j_afterstate_case_expands_doubles` ve
+`test_127j_afterstate_case_doubles_matches_legal_after_states`.
+
+**Sonuc:** F8-43 oncesi `label-policy` ile kurulmus her korpus cift-zar
+pozisyonlarini eksik tasiyor. `all_dagger2.npz` (F8-41) bu korpulardan
+biridir; eksik oran olculmedi.
+
+### 102.2 F8-42'nin rakip-pip sutunu yanlisti
+
+F8-42'nin uc vaka tablosu rakibi 270-275 pip olarak veriyordu ve F8-43'un
+uzak bandi (150-300) bu sayidan secildi. Sayi yanlisti: `bo_detail.py`
+rakip pipini `pip_count(board, 1 - turn)` ile hesapliyordu; `turn = -1` icin
+bu `pip_count(board, 2)` olur ve `pip_count` `1` disindaki her oyuncunun
+taslarini siyah sayip mesafesini de siyaha gore olctugu icin anlamsiz bir
+deger dondurur.
+
+| vaka | sirada pip | rakip pip (F8-42) | rakip pip (gercek) |
+|---|---|---|---|
+| sp-01721 | 39 | 271 | **104** |
+| sp-01949 | 19 | 270 | **105** |
+| sp-01951 | 14 | 275 | **100** |
+
+`sirada pip` sutunu `pip_count(board, turn)` kullandigi icin **dogru**.
+Yalnizca rakip sutunu bozuk. Rakip ~100 pip'te, yani bearoff'ta degil
+**race**'te; uc vaka bir "gammon-yarisi bearoff" degil, **iki tarafli bir
+race** vakasidir.
+
+### 102.3 Bant sinyali
+
+Aday equity sacilimi (pozisyon basina en iyi eksi en kotu aday equity):
+
+| korpus | n | medyan | p90 | max | pay < 0,001 | pay >= 0,02 |
+|---|---|---|---|---|---|---|
+| uzak bant (150-300) | 4000 | 0,0000 | 0,0020 | 0,0820 | %86,0 | %2,3 |
+| yakin bant (80-175) | 2000 | 0,0310 | 0,1550 | 0,4370 | %9,9 | %58,6 |
+
+Uzak bandin %86'si zorunlu hamle. Yakin bant **20 kat sinyal** tasiyor.
+Nedeni yapisal: rakip 200+ pip gerideyken sirada olan zarina karsi yarisiyor
+ve neredeyse her hamle esdeger; rakip 80-175 pip gerideyken **zamanlama**
+onemli ve hamle secimi yeniden onem kazaniyor.
+
+### 102.4 Kollar ve sonuclar
+
+Uc kol, F8-41 recetesiyle birebir:
+
+| kol | korpus | pozisyon | korpus policy | self-play ER | bearoff orani | genel oran |
+|---|---|---|---|---|---|---|
+| P2 | `all_dagger2.npz` | 158370 | **0,006107** | 0,005468 | 10,10x | **1,56x** |
+| P3 | `all_dagger3.npz` | 161709 | 0,006310 | 0,005368 | 5,08x | 1,69x |
+| P3b | `all_dagger3b.npz` | 162370 | 0,006436 | 0,005595 | **3,20x** | 1,68x |
+| P3c | `all_dagger3c.npz` | 164370 | 0,006351 | **0,004993** | 3,85x | 1,61x |
+
+Faz ayrisimi (bearoff dahil kontrol, n=1000, seed 20261210):
+
+| kol | bar | contact | race | bearoff |
+|---|---|---|---|---|
+| P2 | **1,15x** | **1,32x** | **6,84x** | 10,10x |
+| P3 | 1,20x | 1,54x | 12,85x | 5,08x |
+| P3b | 1,45x | 1,57x | 9,70x | **3,20x** |
+| P3c | 1,23x | 1,53x | 8,38x | 3,85x |
+
+Eslesmis faz testleri (P2'ye karsi, 10000 bootstrap, seed 20261211):
+
+| faz | P3 - P2 | P3b - P2 | P3c - P2 |
+|---|---|---|---|
+| bar | +0,000158 berabere | +0,000851 berabere | +0,000219 berabere |
+| contact | +0,001012 berabere | +0,001138 berabere | +0,000967 berabere |
+| race | +0,001628 berabere | +0,000775 berabere | +0,000419 berabere |
+| bearoff | **-0,002729 a** | **-0,003750 a** | **-0,003393 a** |
+
+Her kol bar/contact/race'te P2'den ayirt edilemiyor, bearoff'ta anlamli
+derecede daha iyi. Oran tablosundaki contact ve race bozulmasi n=1000'de
+anlamli degil.
+
+### 102.5 Izlenen uc vaka
+
+| vaka | P2 | P3 | P3b | P3c |
+|---|---|---|---|---|
+| sp-01721 | 0,1320 | 0,0000 | 0,0000 | 0,1320 |
+| sp-01949 | 0,1850 | 0,0000 | 0,0000 | 0,0000 |
+| sp-01951 | 0,1660 | 0,1660 | 0,0000 | 0,0000 |
+
+140 bearoff vakasi uzerinde sifir-disi vaka ve toplam kayip: P2 18/140
+0,7680; P3 9/140 0,3860; P3b 10/140 **0,2430**; P3c **7/140** 0,2930.
+
+P3b ucunu de duzeltiyor. P3c ikisini duzeltip sp-01721'i geri getiriyor.
+Bu pozisyonlari gercekten kapsayan bant yakin bant oldugu icin ucunu de
+P3c'nin duzeltmesi gerekirdi; duzeltmedi.
+
+### 102.6 Yorum
+
+1. **Cift-zar hatasi gercekti ve sessizdi.** `afterstate_case` gecerli bir
+   vaka ve gecerli bir aday listesi donduruyordu, yalnizca iki adimli bir
+   tane. Hata gorunmez oldugu icin aylarca fark edilmedi.
+2. **Uzak bant yanlis bantti ve yanlis bir sayidan secilmisti.** 4000
+   pozisyonun %86'si zorunlu hamle. Yakin bant 20 kat sinyal tasiyor.
+3. **Bearoff regresyonu duzeldi ama onu duzeltmek icin kurulan bant
+   tarafindan degil.** P3b (yalnizca uzak bant) 3,20x ve uc vaka temiz;
+   P3c (uzak + yakin) 3,85x ve bir vaka geri. Nedensel hikaye kurulmus
+   degil; farklar tek-seed varyansinin icinde.
+4. **Duzeltmenin bedeli anlamli degil.** Contact ve race oranlari yukseliyor
+   ama eslesmis testler her kolu bu fazlarda P2 ile berabere buluyor.
+5. **P3c self-play ER'de, P3b bearoff'ta en iyi.** Ikisi de digerine
+   ustunluk kurmuyor. P2 hala referans korpusta ve genel oranda en iyi.
+6. **Sampiyon secimi ppg'ye birakildi.** ER ve kontrol orani celisiyor;
+   karar sayisi P3c'nin gnubg 0-ply'e karsi ppg olcumu.
+
+Ayrinti: `PHASES.md` 97. bolum, `ASSUMPTIONS.md` F8-43.1,
+`ml/artifacts/f843/README.md`.
