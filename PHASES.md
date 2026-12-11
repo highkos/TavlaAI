@@ -12013,3 +12013,38 @@ disinda. gnubg 2-ply equity'leri 1,8600 / 1,7180 / 1,8840; P2'nin logitleri
 5. **Arama-derinligi etiketli deger kafasi** -- F8-41'den degismedi.
 
 Ayrinti: `ARCHITECTURE.md` 102. bolum, `ASSUMPTIONS.md` F8-43.1.
+
+
+### 97.11 P3d: yakin bant ablasyonu
+
+P3, P3b ve P3c hangi bandin bearoff'u duzelttigini ayiramiyordu. P3d bu
+soruyu temiz bir ablasyonla cevaplar: `all_dagger2` + **yalnizca yakin
+bant** (2000 pozisyon, 80-175 pip), uzak bant tamamen cikarilmis.
+`all_dagger3d.npz` = 160370 pozisyon / 3648702 aday.
+
+| | P2 | P3b (uzak) | P3c (uzak + yakin) | P3d (yakin) |
+|---|---|---|---|---|
+| genel oran | 1,56x | 1,68x | 1,61x | **1,51x** |
+| bearoff orani | 10,10x | 3,20x | 3,85x | **2,45x** |
+| bearoff toplam kayip | 0,7680 | 0,2430 | 0,2930 | **0,1860** |
+| duzelen izlenen vaka | 0 / 3 | 3 / 3 | 2 / 3 | **3 / 3** |
+| self-play ER | 0,005468 | 0,005595 | **0,004993** | 0,005453 |
+| korpus policy ER | **0,006107** | 0,006436 | 0,006351 | 0,006481 |
+
+Faz ayrisimi: bar 1,37x, contact 1,38x, race 10,87x, bearoff **2,45x**.
+Bearoff haric oran 1,49x (P2 1,35x). Eslesmis fark gnubg 0-ply'e karsi
+**+0,001566 [+0,000604, +0,002638]** -- bes kolun en kucugu. Eslesmis faz
+testleri P2'ye karsi: bar +0,000637 berabere, contact +0,000289 berabere,
+race +0,001093 berabere, bearoff **-0,004157 [-0,008471, -0,000671] a**.
+
+**Yakin bant tek basina duzeltmedir.** Uzak bandi her bearoff olcumunde
+yeniyor, ikisinin bilesimini de yeniyor ve P2'yi genel oranda gecen tek
+kol. Uzak bant hicbir sey katmiyor, bir sey eksiltiyor: P3c (uzak + yakin)
+bearoff oraninda, bearoff toplaminda, izlenen vakalarda ve genel oranda
+P3d'nin gerisinde.
+
+Bedel gercek ama sinirli: P3d bearoff haric oranda 1,49x (P2 1,35x) ve
+korpus policy ER'de bes kolun en kotusu. Bearoff kuyrugunu biraz
+bearoff-disi dogrulukla satin aliyor ve takas temsili ornekte lehine.
+
+**Sampiyon adayi artik P3d.** Karar sayisi ppg olcumu.

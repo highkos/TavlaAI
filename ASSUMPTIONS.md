@@ -11907,3 +11907,38 @@ Sentetik pozisyonlar orneklenmis degil uretilmis; contact, bar ve kup
 yok. Uzak bant her korpusta 4000 neredeyse-gurultu pozisyonu olarak
 duruyor. F8-42'nin rakip-pip sutununu kullanan baska sonuc varsa
 yeniden kontrol edilmeli.
+
+### F8-43.2 Bearoff kuyrugunu duzelten sey yakin banttir, uzak bant degil
+
+**Varsayim.** F8-42'nin uc bearoff vakasini duzeltecek korpus, rakibin
+80-175 pip'te oldugu **yakin banttir**; 150-300 pip'teki uzak bant
+gereksiz, hatta zararlidir.
+
+**Olculen.** P3d = `all_dagger2` + yalnizca yakin bant (2000 pozisyon,
+`all_dagger3d.npz`, 160370 pozisyon). Kapi 2c (n=1000, seed 20261210,
+bearoff payi 0,14): policy ER **0,004613**, oran **1,51x**, bearoff haric
+1,49x; bar 1,37x, contact 1,38x, race 10,87x, bearoff **2,45x**. Eslesmis
+fark gnubg 0-ply'e karsi **+0,001566 [+0,000604, +0,002638]** -- bes kolun
+en kucugu. Eslesmis faz testleri P2'ye karsi: bar +0,000637 berabere,
+contact +0,000289 berabere, race +0,001093 berabere, bearoff **-0,004157
+[-0,008471, -0,000671] a**. Izlenen uc vaka da sifir. 140 bearoff
+vakasinda sifir-disi 10/140, toplam **0,1860** (P2 0,7680; P3b 0,2430;
+P3c 0,2930). Self-play ER 0,005453; korpus policy ER 0,006481.
+
+**Yorum.** Yakin bant tek basina duzeltmedir. Uzak bandi her bearoff
+olcumunde yeniyor (oran 2,45x vs 3,20x, toplam 0,1860 vs 0,2430), ikisinin
+bilesimini de yeniyor (P3c 3,85x / 0,2930 / 2-3 vaka) ve P2'yi genel
+oranda gecen tek kol (1,51x vs 1,56x). Uzak bant hicbir sey katmiyor, bir
+sey eksiltiyor. Bedel sinirli: bearoff haric oran 1,49x (P2 1,35x) ve
+korpus policy ER bes kolun en kotusu (0,006481). Takas temsili ornekte
+lehine.
+
+**Kirilma kosulu.** P3d'nin gnubg 0-ply'e karsi ppg'si P2'nin -0,0245'inin
+anlamli derecede altinda kalirsa (yani daha kotuyse) varsayim kirilir ve
+bearoff kazanci genel oyuna yansimiyor demektir. Esit veya daha iyiyse
+varsayim dogrulanir ve P3d sampiyon olur.
+
+**Risk.** Tek tohum; P3b, P3c ve P3d arasindaki farklar egitim varyansinin
+icinde olabilir. Bearoff ornegi n = 140. Sentetik pozisyonlar uretilmis,
+orneklenmemis; contact, bar ve kup yok. Yakin bant da yalnizca 2000
+pozisyon. gnubg 0-ply taban, hedef degil.
