@@ -13056,7 +13056,65 @@ Iki not:
 Yani race 103.5'in dedigi gibi olcum boslugu **degil**. Bosluk *dengeli*
 race pozisyonlari ve bu bir orneklem buyuklugu degil, korpus kurma sorunu.
 
-### 103.10 Dosyalar
+
+### 103.11 Kume duzeyi belirsizligin kaynagi
+
+103.7 sigma_set ~ 0,000262 olctu ama aciklamadi. `tail.py` acikliyor.
+
+**Kayip dagilimi neredeyse tamamen sifir.** `eval_v4` uzerinde P4 icin:
+
+| istatistik | deger |
+|---|---|
+| n | 1599 |
+| ortalama | 0,004840 |
+| medyan | 0,000000 |
+| maks | 0,475000 |
+| tam sifir | 1308 (%81,8) |
+
+Yani ortalamayi kucuk bir kuyruk tasiyor:
+
+| ilk k vaka | toplamin payi | cikarilinca ortalama |
+|---|---|---|
+| 1 | %6,1 | 0,004546 |
+| 5 | %18,7 | 0,003945 |
+| 10 | %26,4 | 0,003583 |
+| 25 | %40,6 | 0,002922 |
+| 50 | %57,0 | 0,002148 |
+| 100 | %77,1 | 0,001181 |
+
+| esik | vaka | n'nin payi | toplamin payi |
+|---|---|---|---|
+| >= 0,01 | 189 | %11,8 | %95,1 |
+| >= 0,02 | 119 | %7,4 | %82,3 |
+| >= 0,05 | 37 | %2,3 | %49,2 |
+| >= 0,10 | 9 | %0,6 | %25,2 |
+
+**Dokuz vaka ER'nin ceyregini tasiyor.** Kume duzeyi kararsizligin
+mekanizmasi bu: ortalama agir kuyruklu bir istatistik, yani ornege hangi
+dokuz vakanin dustugu sayiyi belirliyor. Ayni zamanda ER gercekte *en kotu
+%10 kararin ne kadar kotu oldugunu* olcuyor, ortalama oyunu degil -- bu
+savunulabilir bir olcut, ama kararli olmasi icin buyuk ornek gerekiyor.
+
+**Kume basitce buyutulemiyor.** Temsili tasarim %17,1 bearoff istiyor ve
+korpusta yalnizca 281 self-disi bearoff vakasi var:
+
+| faz | self-disi havuz | gercek pay |
+|---|---|---|
+| contact | 4113 | 0,433 |
+| bar | 3057 | 0,323 |
+| race | 560 | 0,072 |
+| bearoff | **281** | **0,171** |
+| closed | 0 | 0,000 |
+
+Mevcut korpusun destekleyebilecegi en buyuk temsili kume **N = 1643**
+(contact 712, bar 531, race 118, bearoff 281). `eval_v4` 1599 ile bu tavanin
+zaten %97'sinde.
+
+Yani standart degerlendirme kumesinin hassasiyeti **bearoff'a bagli**.
+sigma_set'i yariya indirmek icin bearoff havuzu 4x buyumeli ve bu, bearoff
+pozisyonlarini orneklemek degil **uretme**k demek.
+
+### 103.12 Dosyalar
 
 - `ml/artifacts/f848/README.md` -- bu fazin yazimi.
 - `ml/artifacts/f848/analyze_v4.py` -- kol basina `value_diag` ciktilarini
@@ -13078,3 +13136,5 @@ race pozisyonlari ve bu bir orneklem buyuklugu degil, korpus kurma sorunu.
 - `ml/artifacts/f848/value_diag_race_<kol>.json`,
   `ml/artifacts/f848/race_analyze.py`, `race_analysis.json` -- race
   olcumleri ve esli testi.
+- `ml/artifacts/f848/tail.py`, `tail.json` -- kayip kuyrugu analizi ve
+  havuz tavani.

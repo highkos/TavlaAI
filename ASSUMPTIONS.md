@@ -12489,3 +12489,52 @@ oynamadan 0,001 kotu olabilir.
 **Karar.** Race bir orneklem buyuklugu sorunu degil, **korpus kurma**
 sorunu: dengeli (pip farki ~0) race pozisyonlari kurulmak zorunda. O zamana
 kadar race ER'si kol secmek icin kullanilmaz.
+
+### F8-48.4 -- ER agir kuyruklu: dokuz vaka ceyregi tasiyor
+
+**Iddia.** F8-48.2 kume duzeyi belirsizligi sigma_set ~ 0,000262 olctu ama
+kaynagini aciklamadi.
+
+**Test.** `tail.py` `eval_v4` uzerinde P4'in kayip dagilimini ve korpus
+havuzunun tavanini cikardi.
+
+| istatistik | deger |
+|---|---|
+| n | 1599 |
+| ortalama | 0,004840 |
+| medyan | 0,000000 |
+| maks | 0,475000 |
+| tam sifir | 1308 (%81,8) |
+
+| ilk k vaka | toplamin payi | cikarilinca ortalama |
+|---|---|---|
+| 1 | %6,1 | 0,004546 |
+| 5 | %18,7 | 0,003945 |
+| 10 | %26,4 | 0,003583 |
+| 25 | %40,6 | 0,002922 |
+| 50 | %57,0 | 0,002148 |
+| 100 | %77,1 | 0,001181 |
+
+| esik | vaka | n'nin payi | toplamin payi |
+|---|---|---|---|
+| >= 0,01 | 189 | %11,8 | %95,1 |
+| >= 0,02 | 119 | %7,4 | %82,3 |
+| >= 0,05 | 37 | %2,3 | %49,2 |
+| >= 0,10 | 9 | %0,6 | %25,2 |
+
+**Sonuc 1 -- mekanizma.** Ortalama agir kuyruklu bir istatistik: ornege hangi
+dokuz vakanin dustugu sayiyi belirliyor. F8-48.2'nin kume duzeyi kaymasi
+(+0,000527) bunun sonucu. ER gercekte *en kotu %10 kararin ne kadar kotu
+oldugunu* olcuyor, ortalama oyunu degil.
+
+**Sonuc 2 -- tavan.** Temsili tasarim %17,1 bearoff istiyor; korpusta 281
+self-disi bearoff var (contact 4113, bar 3057, race 560). En buyuk temsili
+kume **N = 1643** (contact 712, bar 531, race 118, bearoff 281). `eval_v4`
+1599 ile tavanin %97'sinde.
+
+**Karar.** Standart degerlendirme kumesinin hassasiyeti **bearoff'a bagli**.
+sigma_set'i yariya indirmek bearoff havuzunu 4x buyutmeyi gerektirir, yani
+bearoff pozisyonlari orneklenmek degil **uretilmek** zorunda. O zamana kadar:
+(a) kol karsilastirmasi esli yapilir (kume duzeyi hata ortak moddur ve
+sadelesir), (b) mutlak ER +-0,0003 ile okunur, (c) tek kume ile siralama
+yapilmaz.

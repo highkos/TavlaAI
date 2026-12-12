@@ -205,6 +205,63 @@ So race is **not** the measurement gap section 5 claimed. The gap is
 *balanced* race positions, and that is a corpus-construction problem, not a
 sample-size problem.
 
+## 8. Why the set-level uncertainty is what it is
+
+Section 6 measured sigma_set ~ 0.000262 without explaining it. `tail.py` does.
+
+**The loss distribution is almost all zeros.** On `eval_v4` with P4:
+
+| statistic | value |
+|---|---|
+| n | 1599 |
+| mean | 0.004840 |
+| median | 0.000000 |
+| max | 0.475000 |
+| exactly zero | 1308 (81.8%) |
+
+So the mean is carried by a small tail:
+
+| top k cases | share of total loss | mean after removing them |
+|---|---|---|
+| 1 | 6.1% | 0.004546 |
+| 5 | 18.7% | 0.003945 |
+| 10 | 26.4% | 0.003583 |
+| 25 | 40.6% | 0.002922 |
+| 50 | 57.0% | 0.002148 |
+| 100 | 77.1% | 0.001181 |
+
+| threshold | cases | share of n | share of total loss |
+|---|---|---|---|
+| >= 0.01 | 189 | 11.8% | 95.1% |
+| >= 0.02 | 119 | 7.4% | 82.3% |
+| >= 0.05 | 37 | 2.3% | 49.2% |
+| >= 0.10 | 9 | 0.6% | 25.2% |
+
+**Nine cases carry a quarter of the ER.** That is the mechanism behind the
+set-level instability: the mean is a heavy-tail statistic, so which nine cases
+land in the sample decides the number. It also means ER is really measuring
+*how bad the worst 10% of decisions are*, not average play -- which is a
+defensible thing to measure, but it needs a large sample to be stable.
+
+**The set cannot simply be made bigger.** The representative design needs
+17.1% bearoff, and the corpus has only 281 non-`self` bearoff cases:
+
+| phase | non-`self` pool | real-play share |
+|---|---|---|
+| contact | 4113 | 0.433 |
+| bar | 3057 | 0.323 |
+| race | 560 | 0.072 |
+| bearoff | **281** | **0.171** |
+| closed | 0 | 0.000 |
+
+The largest representative set the current corpus can support is
+**N = 1643** (contact 712, bar 531, race 118, bearoff 281). `eval_v4` at 1599
+is already at 97% of that ceiling.
+
+So the precision of the standard evaluation set is **bearoff-bound**. To
+halve sigma_set the bearoff pool has to grow 4x, and that means generating
+bearoff positions rather than sampling them.
+
 ## Files
 
 * `analyze_v4.py` -- reads the per-arm `value_diag` outputs, writes the three
@@ -221,3 +278,4 @@ sample-size problem.
 * `race_block.py`, `race_block.json` -- the 560-case race block.
 * `value_diag_race_<arm>.json`, `race_analyze.py`, `race_analysis.json` --
   the race measurements and their paired test.
+* `tail.py`, `tail.json` -- the loss-tail analysis and the pool ceiling.

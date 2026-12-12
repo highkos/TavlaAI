@@ -8533,7 +8533,28 @@ yalnizca 29'u +-10 pip icinde; yani *kazanilmis yarislarda teknik* olcuyor.
 Yani race bir orneklem buyuklugu sorunu degil, **korpus kurma** sorunu:
 dengeli race pozisyonlari kurulmak zorunda.
 
-### 108.5 Dosyalar
+
+### 108.6 Kume duzeyi belirsizligin kaynagi
+
+`eval_v4` uzerinde P4'in kayip dagilimi: n=1599, ortalama 0,004840, medyan
+0,000000, maks 0,475000, **tam sifir 1308 (%81,8)**.
+
+Ortalamayi kucuk bir kuyruk tasiyor: ilk 1 vaka toplamin %6,1'i, ilk 10
+%26,4'u, ilk 25 %40,6'si, ilk 100 %77,1'i. Esik ustu: >=0,01 olan 189 vaka
+(%11,8) toplamin %95,1'i; >=0,10 olan **9 vaka (%0,6) toplamin %25,2'si**.
+
+Yani ortalama agir kuyruklu bir istatistik -- ornege hangi dokuz vakanin
+dustugu sayiyi belirliyor. ER gercekte *en kotu %10 kararin ne kadar kotu
+oldugunu* olcuyor.
+
+Kume buyutulemiyor: temsili tasarim %17,1 bearoff istiyor, korpusta 281
+self-disi bearoff var. En buyuk temsili kume **N = 1643** (contact 712, bar
+531, race 118, bearoff 281); `eval_v4` 1599 ile tavanin %97'sinde.
+
+**Hassasiyet bearoff'a bagli.** sigma_set'i yariya indirmek icin bearoff
+havuzu 4x buyumeli -- yani bearoff pozisyonlari uretilmeli.
+
+### 108.7 Dosyalar
 
 - `ml/artifacts/f848/README.md`, `ml/artifacts/f848/analyze_v4.py`
 - `ml/artifacts/f848/value_diag_v4_<kol>.json` (on kosu)
@@ -8546,3 +8567,5 @@ dengeli race pozisyonlari kurulmak zorunda.
   race blogu.
 - `ml/artifacts/f848/value_diag_race_<kol>.json`, `race_analyze.py`,
   `race_analysis.json` -- race olcumleri ve esli testi.
+- `ml/artifacts/f848/tail.py`, `tail.json` -- kayip kuyrugu ve havuz
+  tavani.
