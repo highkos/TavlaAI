@@ -8401,7 +8401,19 @@ Tasarim sonucu: **degerlendirme kumesi bir sabit varlik olarak tutulur**
 karsilastirmaya acik kalir. Kume degisirse sayilar karsilastirilamaz --
 F8-46.3'un valCe icin soyledigi kuralin ER karsiligi.
 
-### 107.7 Dosyalar
+### 107.8 Bar ER'sinin gurultusu
+
+v4'un bar ER'si (0,003598) referans korpusunkinden (0,006392) 1,8x kucuk.
+Tekduze bir 800'luk `diagnostic` bar ornegi 0,005246 [0,003964, 0,006670]
+verdi -- uc tahmin de ortusuyor. Sebep agir kuyruk (medyan 0, maksimum
+0,224): 517 vakada tek bir vaka ortalamayi 0,00043 kaydiriyor.
+
+Havuz ortalamasi 0,005340; diger fazlarla birlestirilince toplam 0,005368,
+yani agirlikli tahminin (0,005467) yaninda. Durust aralik **0,0048-0,0055**.
+
+Sonuc: bar ER'si tek basina kol secme olcutu olamaz.
+
+### 107.9 Dosyalar
 
 - `ml/artifacts/f847/README.md` -- yazili ozet.
 - `ml/artifacts/f847/phase_er.py`, `ml/artifacts/f847/ref_phase_er.py` --
@@ -8417,5 +8429,8 @@ F8-46.3'un valCe icin soyledigi kuralin ER karsiligi.
 - `ml/artifacts/f847/eval_v4.py`, `ml/artifacts/f847/eval_v4.json` --
   temsili degerlendirme kumesi (1599 vaka).
 - `ml/artifacts/f847/value_diag_P4_v4.json` -- P4'un v4 uzerindeki olcumu.
+- `ml/artifacts/f847/diagbar.py`,
+  `ml/artifacts/f847/value_diag_P4_diagbar.json` -- bar ER'sinin gurultu
+  kontrolu (800 vaka).
 - `ml/phase_experts.py` -- `evaluate_dataset` duzeltmesi.
 - `ml/tests/test_phase_experts.py` -- `test_evaluate_dataset_accepts_symmetric_model`.

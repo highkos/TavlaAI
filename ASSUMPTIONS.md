@@ -12336,3 +12336,27 @@ referans ER'si kucuk cikardi, yani 1,6-1,8x bir **alt sinirdir**.
 
 **Karar uzerindeki etkisi.** Bundan sonraki butun kol karsilastirmalari
 `ml/artifacts/f847/eval_v4.json` uzerinde, `--per-case` ile yapilir.
+
+### F8-47.5 -- Bar ER'si gurultulu, yanli degil
+
+**Iddia.** v4'un bar ER'si (0,003598) referans korpusunkinden (0,006392)
+1,8x kucuk; bu v4'u gecersiz kilar mi?
+
+**Test.** v3'un `diagnostic` blogundaki 2807 bar vakasindan (`self` disinda)
+800'luk tekduze ornek, ayni protokol (`ml/artifacts/f847/diagbar.py`).
+
+| ornek | n | bar ER |
+|---|---|---|
+| v3 `cases` bar | 250 | 0,006392 |
+| v3 `diagnostic` bar | 800 | 0,005246 [0,003964, 0,006670] |
+| v4 bar | 517 | 0,003598 [0,003867, 0,005950] |
+
+**Sonuc.** Uc tahmin de ortusuyor. Sebep agir kuyruk: medyan 0, maksimum
+0,224; 517 vakalik ornekte tek bir vaka ortalamayi 0,00043 kaydiriyor.
+Bar ER'si gurultulu, yanli degil.
+
+Havuz ortalamasi 0,005340; diger fazlarla birlestirilince toplam 0,005368
+-- agirlikli tahminin (0,005467) yaninda. Durust aralik **0,0048-0,0055**.
+
+**Karar.** Bar ER'si tek basina kol secme olcutu olamaz; toplam ER ve
+`--per-case` esli karsilastirma kullanilir.

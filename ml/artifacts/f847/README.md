@@ -175,6 +175,31 @@ understates it by **1.6-1.8x**.
 reference corpus was never actually filtered against the training set. A leak
 would make the reference ER *smaller*, so 1.6-1.8x is a **lower bound**.
 
+### Is v4's bar ER biased?
+
+v4's bar ER (0.003598) came out 1.8x below the reference corpus's (0.006392).
+To test whether that is a bias, `diagbar.py` drew a uniform 800-case sample
+from v3's `diagnostic` bar pool (2807 non-`self` cases) and P4 was measured on
+it with the same protocol.
+
+| sample | n | bar ER | 95% CI |
+|---|---|---|---|
+| v3 `cases` bar | 250 | 0.006392 | SE 0.001169 |
+| v3 `diagnostic` bar | 800 | 0.005246 | [0.003964, 0.006670] |
+| v4 bar | 517 | 0.003598 | [0.003867, 0.005950] |
+
+All three overlap. The cause is the heavy tail: the bar ER median is 0, the
+maximum 0.224, so in a 517-case sample a single case moves the mean by
+0.00043. Bar ER is **noisy, not biased**.
+
+The pool mean is (250 x 0.006392 + 2807 x 0.005246) / 3057 = 0.005340.
+Combining that with v4's other phases gives a total of 0.005368 -- right next
+to the weighted estimate (0.005467). So the honest number is **0.0048-0.0055**
+and v4's 0.004840 sits at the low end of that range.
+
+Consequence: bar ER alone cannot select an arm. Use the total ER and the
+`--per-case` paired comparison.
+
 ## Files (continued)
 
 * `bearoff_eval.py`, `bearoff_eval.json` -- the 508-case bearoff block.
@@ -182,3 +207,4 @@ would make the reference ER *smaller*, so 1.6-1.8x is a **lower bound**.
 * `value_diag_P4_bearoff.json` -- P4 on the bearoff block (2-ply).
 * `eval_v4.py`, `eval_v4.json` -- the representative evaluation set (1599 cases).
 * `value_diag_P4_v4.json` -- P4 on v4 (2-ply, `--per-case`).
+* `diagbar.py`, `value_diag_P4_diagbar.json` -- the bar-noise check (800 cases).

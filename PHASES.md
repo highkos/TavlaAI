@@ -12800,7 +12800,34 @@ referans korpus hicbir zaman egitim kumesine karsi filtrelenmedi. Bir
 sizinti olsaydi referans ER'si oldugundan **kucuk** cikardi; dolayisiyla
 1,6-1,8x'lik yanlilik bir **alt sinirdir**.
 
-### 102.7 Dosyalar
+### 102.8 Bar ER'si gurultulu, yanli degil
+
+v4'un bar ER'si (0,003598) referans korpusun bar ER'sinden (0,006392) 1,8x
+kucuk cikti. Bu bir yanlilik mi? Test: v3'un `diagnostic` blogundaki 2807
+bar vakasindan (`self` disinda) 800'luk tekduze bir ornek alinip P4 ayni
+protokolle olculdu (`ml/artifacts/f847/diagbar.py`,
+`value_diag_P4_diagbar.json`).
+
+| ornek | n | bar ER | %95 GA |
+|---|---|---|---|
+| v3 `cases` bar | 250 | 0,006392 | SE 0,001169 |
+| v3 `diagnostic` bar (yeni) | 800 | 0,005246 | [0,003964, 0,006670] |
+| v4 bar | 517 | 0,003598 | [0,003867, 0,005950] |
+
+Uc tahmin de genis araliklarla ortusuyor. Sebep dagilimin agir kuyrugu:
+bar ER'sinin medyani 0, maksimumu 0,224 -- 517 vakalik bir ornekte tek bir
+vaka ortalamayi 0,00043 kaydiriyor. Yani bar ER'si **gurultulu**, yanli
+degil.
+
+Havuz ortalamasi (250 x 0,006392 + 2807 x 0,005246) / 3057 = 0,005340.
+Bunu v4'un diger fazlariyla birlestirince toplam ER 0,005368 -- agirlikli
+tahminin (0,005467) yaninda. Yani durust sayi **0,0048-0,0055** araliginda
+ve v4'un 0,004840'i bu araligin alt ucunda.
+
+Ders: bar ER'si tek basina bir kol secme olcutu olamaz. Toplam ER ve
+`--per-case` esli karsilastirma kullanilir.
+
+### 102.9 Dosyalar
 
 - `ml/artifacts/f847/README.md` -- yazili ozet.
 - `ml/artifacts/f847/phase_er.py` -- P4'un `val.npz` uzerinde faz-bazli ER'si
@@ -12823,5 +12850,9 @@ sizinti olsaydi referans ER'si oldugundan **kucuk** cikardi; dolayisiyla
   kumesi (gercek oyun faz paylari, `self` dislanmis).
 - `ml/artifacts/f847/value_diag_P4_v4.json` -- P4'un v4 uzerindeki
   `value_diag` ciktisi (2-ply, `--per-case`).
+- `ml/artifacts/f847/diagbar.py` -- `diagnostic` bar havuzundan tekduze
+  ornek kurar (seed 20261213).
+- `ml/artifacts/f847/value_diag_P4_diagbar.json` -- P4'un 800'luk
+  `diagnostic` bar ornegindeki olcumu.
 - `ml/phase_experts.py` -- duzeltme (`evaluate_dataset`).
 - `ml/tests/test_phase_experts.py` -- yeni test.
