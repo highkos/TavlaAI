@@ -12607,3 +12607,49 @@ biraz farkli (selfplay daha gec: medyan 5 tas off / pip farki -13; gercek
 Fark 0,000080, ER'nin %5'i. Demek ki bearoff icin selfplay kaynak yanliligi
 ortaya cikmiyor ve iki havuz birlestirilebilir. Bu contact veya bar'a
 **genellenemez** -- orada DAgger yanliligi F8-47'nin butun konusu.
+
+### F8-48.7 -- Geciskenlik "acigi" kup artefakti: iki olcum ayni oyunu olcmuyor
+
+**Iddia (F8-45'in duzeltmesi).** F8-45 geciskenlik hesabini söyle yapti:
+P4 vs gnubg 0-ply = -0,0040, gnubg 0-ply vs 2-ply = -0,2229, dolayisiyla
+geciskenlik P4'u 2-ply'ye karsi -0,2189'a koyar; olculen -0,1335, yani
+0,085 ppg daha iyi. Bu "P4 2-ply bilgisi tasiyor" diye yorumlandi.
+
+**Test.** Iki sayinin hangi oyun kosullarinda olculdugu karsilastirildi.
+
+| olcum | betik | kosul |
+|---|---|---|
+| P4 vs gnubg 0-ply = -0,0040 | `ml/vs_gnubg.py` | **kupsuz** para oyunu (docstring satir 7) |
+| P4 vs gnubg 2-ply = -0,1335 | `ml/vs_gnubg.py` | **kupsuz** para oyunu |
+| gnubg 0-ply vs 2-ply = -0,2229 | `ml/ppg_measure.py` | **kuplu** para + Jacoby |
+
+`ppg_measure.py` `gnubg.command("new game")` kullaniyor. gnubg'de `new game`
+kuplu para oturumu baslatir; dogrudan sorgulandi:
+
+```
+The cube is at 1, and is centred. This money session is played with the
+Jacoby rule.
+```
+
+Ayrica `ppg_measure.py` `set player N cubedecision evaluation plies` de
+ayarliyor -- yani kup karari olcume dahil.
+
+**Sonuc 1 -- karsilastirma gecersiz.** -0,2229 kuplu, -0,1335 kupsuz. Iki
+sayi ayni oyunu olcmuyor, dolayisiyla cikarilamazlar. 0,085'lik "acik"
+en azindan kismen kup artefakti.
+
+**Sonuc 2 -- muhtemel cozum.** Kup, guclu oyuncuya daha fazla kazandirir
+(ondeyken kup atar), yani kuplu fark kupsuz farktan **buyuk** olmali. Eger
+kupsuz 0-vs-2 farki ~0,13 ise geciskenlik P4'u 2-ply'ye karsi
+-0,0040 - 0,13 = -0,134'e koyar; olculen -0,1335. Yani "P4 2-ply bilgisi
+tasiyor" varsayimina hic gerek kalmaz -- sade karsilastirma yeter.
+
+**Sonuc 3 -- ne degismedi.** P4'un 2-ply'ye karsi 0-ply'den gercekten daha
+guclu oldugu (fark 0,1295 ppg, 4,3 standart hata) hala gecerli: o iki olcum
+**ayni** betikle, ayni kosulda yapildi. Degisen sey, bu farkin *nedeni*.
+
+**Karar.** Geciskenlik iddiasi kanitlanmis sayilmaz. Kanitlamak icin
+`ppg_measure.py`'ye kupsuz bir kosum eklenip 0-vs-2 farki yeniden olculmeli
+(~2400 oyun, SE ~0,03). O zamana kadar: (a) "P4 2-ply bilgisi tasiyor"
+denmez, (b) "2-ply'ye kalan mesafe 0,13 ppg" denir -- bu olcum saglam,
+(c) kuplu ve kupsuz ppg'ler asla yan yana konmaz.

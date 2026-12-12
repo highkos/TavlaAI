@@ -13194,7 +13194,45 @@ Fark 0,000080, yani ER'nin %5'i. Demek ki bearoff icin selfplay kaynak
 yanliligi ortaya cikmiyor ve iki havuz birlestirilebilir. (Bu contact veya
 bar'a genellenemez; orada DAgger yanliligi F8-47'nin butun konusu.)
 
-### 103.17 Dosyalar
+
+### 103.18 Geciskenlik "acigi" kup artefakti
+
+F8-45 geciskenlik hesabini söyle yapti: P4 vs gnubg 0-ply = -0,0040,
+gnubg 0-ply vs 2-ply = -0,2229, dolayisiyla geciskenlik P4'u 2-ply'ye
+karsi -0,2189'a koyar; olculen -0,1335, yani 0,085 ppg daha iyi. Bu "P4
+2-ply bilgisi tasiyor" diye yorumlandi.
+
+Iki sayinin oyun kosullari karsilastirildi:
+
+| olcum | betik | kosul |
+|---|---|---|
+| P4 vs gnubg 0-ply = -0,0040 | `ml/vs_gnubg.py` | **kupsuz** para |
+| P4 vs gnubg 2-ply = -0,1335 | `ml/vs_gnubg.py` | **kupsuz** para |
+| gnubg 0-ply vs 2-ply = -0,2229 | `ml/ppg_measure.py` | **kuplu** para + Jacoby |
+
+`ppg_measure.py` `gnubg.command("new game")` kullaniyor; gnubg'de `new game`
+kuplu para oturumu baslatir (dogrudan sorgulandi: "The cube is at 1, and is
+centred. This money session is played with the Jacoby rule."). Ayrica
+`set player N cubedecision evaluation plies` de ayarliyor.
+
+**Karsilastirma gecersiz.** -0,2229 kuplu, -0,1335 kupsuz; iki sayi ayni
+oyunu olcmuyor. 0,085'lik "acik" en azindan kismen kup artefakti.
+
+**Muhtemel cozum.** Kup guclu oyuncuya daha fazla kazandirir, yani kuplu
+fark kupsuz farktan buyuk olmali. Kupsuz 0-vs-2 farki ~0,13 ise geciskenlik
+P4'u -0,0040 - 0,13 = -0,134'e koyar; olculen -0,1335. Yani "P4 2-ply
+bilgisi tasiyor" varsayimina hic gerek kalmaz.
+
+**Ne degismedi.** P4'un 2-ply'ye karsi 0-ply'den gercekten daha guclu
+oldugu (0,1295 ppg, 4,3 standart hata) hala gecerli -- o iki olcum ayni
+betikle, ayni kosulda yapildi. Degisen sey bu farkin *nedeni*.
+
+**Karar.** Geciskenlik iddiasi kanitlanmis sayilmaz. Kanitlamak icin
+`ppg_measure.py`'ye kupsuz kosum eklenip 0-vs-2 farki yeniden olculmeli
+(~2400 oyun, SE ~0,03). O zamana kadar kuplu ve kupsuz ppg'ler yan yana
+konmaz.
+
+### 103.19 Dosyalar
 
 - `ml/artifacts/f848/README.md` -- bu fazin yazimi.
 - `ml/artifacts/f848/analyze_v4.py` -- kol basina `value_diag` ciktilarini

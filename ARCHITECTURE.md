@@ -8606,7 +8606,38 @@ Bearoff blogu kaynaga dayanikli: `bearoff_pool.py` 344 selfplay vakasini
 0,001705 -- fark 0,000080 (ER'nin %5'i). Bearoff icin selfplay yanliligi
 ortaya cikmiyor. (Contact/bar'a genellenemez.)
 
-### 108.11 Dosyalar
+
+### 108.12 Geciskenlik "acigi" kup artefakti
+
+F8-45 geciskenlik hesabi: P4 vs 0-ply -0,0040, gnubg 0-ply vs 2-ply
+-0,2229 -> geciskenlik P4'u 2-ply'ye karsi -0,2189'a koyar; olculen
+-0,1335, yani 0,085 ppg daha iyi.
+
+Ama kosullar ayni degil:
+
+| olcum | betik | kosul |
+|---|---|---|
+| P4 vs 0-ply = -0,0040 | `ml/vs_gnubg.py` | **kupsuz** para |
+| P4 vs 2-ply = -0,1335 | `ml/vs_gnubg.py` | **kupsuz** para |
+| gnubg 0-ply vs 2-ply = -0,2229 | `ml/ppg_measure.py` | **kuplu** para + Jacoby |
+
+`ppg_measure.py` `gnubg.command("new game")` kullaniyor; gnubg'de `new game`
+kuplu para oturumu baslatir (sorgulandi: "The cube is at 1, and is
+centred. This money session is played with the Jacoby rule.").
+
+**Karsilastirma gecersiz.** 0,085'lik "acik" en azindan kismen kup
+artefakti. Kup guclu oyuncuya daha fazla kazandirir, yani kupsuz 0-vs-2
+farki ~0,13 ise geciskenlik P4'u -0,134'e koyar; olculen -0,1335. "P4
+2-ply bilgisi tasiyor" varsayimina gerek kalmaz.
+
+P4'un 2-ply'ye karsi 0-ply'den daha guclu oldugu (0,1295 ppg, 4,3 standart
+hata) hala gecerli -- o iki olcum ayni betikle yapildi. Degisen sey bu
+farkin nedeni.
+
+Kanitlamak icin `ppg_measure.py`'ye kupsuz kosum eklenmeli (~2400 oyun,
+SE ~0,03). O zamana kadar kuplu ve kupsuz ppg'ler yan yana konmaz.
+
+### 108.13 Dosyalar
 
 - `ml/artifacts/f848/README.md`, `ml/artifacts/f848/analyze_v4.py`
 - `ml/artifacts/f848/value_diag_v4_<kol>.json` (on kosu)
