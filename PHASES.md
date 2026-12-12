@@ -12465,35 +12465,55 @@ Modelin tavana uzakligi 0.13 ppg. **Tavan dar bogaz degil.**
    2-ply bilgisini kismen siler; bu olculmedi. Ayrica val seti degistigi icin
    valCe kollar arasi karsilastirilamaz (belgelenmis risk).
 
-### 100.4 Maliyet: tasarruf %50 degil, %2
+### 100.4 Maliyet: tasarruf %50 degil, %7
 
-Olculmus etiketleme hizlari:
+**Duzeltme (F8-46.2).** Bu bolumun ilk hali 14.7x oranini iki **farkli**
+protokolun iki **farkli** pozisyon kumesinden turetmisti: 0.73 s/pozisyon
+`gnubg_er.measure` + kalici oturum + `eval` ile olculmustu, 10.71 s/pozisyon
+ise `hint` ile. Elma-elmasi degildi. Ayni kume, ayni protokol olcumu
+(`ml/artifacts/f846/bench_hint.py`, 20 contact pozisyonu) **4.94x** veriyor; tam
+`label-policy --dists` hattinda ise **2.89x**.
+
+Olculmus hizlar:
 
 | is | hiz | kaynak |
 |---|---|---|
-| 2-ply `hint`, tek surec | 0.73 s/pozisyon | `stage_g_referee.md` (200 poz) |
-| 3-ply `hint`, tek surec | **10.71 s/pozisyon** | `stage_a_ladder.md` (60 poz) |
-| oran | **14.7x** | |
+| 2-ply `hint`, tek surec, contact | 1.589 s/pozisyon | `bench_hint.py` (20 poz) |
+| 3-ply `hint`, tek surec, contact | 7.844 s/pozisyon | `bench_hint.py` (20 poz) |
+| oran (`hint` cagrisi) | **4.94x** | |
+| 2-ply `label-policy --dists`, 1 dilim | 4.093 s/pozisyon | `bench_lp_2.npz` (20 poz) |
+| 3-ply `label-policy --dists`, 1 dilim | 11.827 s/pozisyon | `bench_lp_3.npz` (20 poz) |
+| **oran (tam hat)** | **2.89x** | |
 | 2-ply `label-policy --dists`, 8 dilim | 0.76-0.89 s/pozisyon | F8-41: 20K/253 dk; F8-40: 20K/298 dk |
 | 3T rollout, 8 dilim | 5.67 s/pozisyon | F8-10: 8K/12.6 saat |
+
+Tam hat orani `hint` oranindan kucuk cunku isin onemli bir kismi (afterstate
+uretimi, vektorlestirme, `dist` degerlendirmesi, npz yazimi) derinlikten
+bagimsiz.
 
 | is | sure |
 |---|---|
 | 100K @ 2-ply, 8 dilim | **21 saat** |
-| 100K @ 3-ply, 8 dilim | **250-310 saat (~10-13 gun)** |
-| 164K (`all_dagger3c`) @ 3-ply | **415 saat (~17 gun)** |
+| 100K @ 3-ply, 8 dilim | **61 saat (~2.5 gun)** |
+| 164K (`all_dagger3c`) @ 3-ply | **100 saat (~4.2 gun)** |
 | 400-600K adim egitim | **4.5-7 saat** |
 
-Duvar saati, iki senaryo:
+Duvar saati, iki senaryo (164K yeniden etiketleme, 500K egitim, 2-ply ppg):
 
-| senaryo | etiketleme | egitim | toplam |
-|---|---|---|---|
-| A: once 2-ply korpus (zaten var), sonra 3-ply | 253 s | 10 s | **263 saat** |
-| B: dogrudan 3-ply | 253 s | 5 s | **258 saat** |
+| senaryo | etiketleme | egitim | ppg | toplam |
+|---|---|---|---|---|
+| A: once 2-ply (zaten var), sonra 3-ply | 100 s | 11 s | 5 s | **117 saat** |
+| B: dogrudan 3-ply | 100 s | 6 s | 3 s | **108 saat** |
 
-**Tasarruf 5 saat = %1.9.** 2-ply etiketlemeyi de sifirdan saysan bile %9.
-Etiketleme egitimden ~50x pahali oldugu icin egitim adimini yariya indirmek
-duvar saatini yariya indirmiyor.
+**Tasarruf 8 saat = %7.** Etiketleme egitimden ~15x pahali (2.89x oran ve
+0.76 s/pozisyon tabani ile), 50x degil. Egitim adimini yariya indirmek duvar
+saatini yariya indirmiyor -- ama 3-ply artik "17 gun" degil "4 gun".
+
+**Bu duzeltme karari degistirmiyor.** Birincil gerekce maliyet degil:
+kisit ogrenme (korpus ER 0.005994), etiket tavani degil. 3-ply'in satin
+alabilecegi ust sinir ~0.06 ppg ve olculmemis; modelin tavana uzakligi
+0.13 ppg. Maliyet 4 gune indigi icin 3-ply **ertelenmis** degil, hala
+**sirasiz**: once ogrenme acigi kapatilmali.
 
 ### 100.5 Karar kurali
 
@@ -12520,7 +12540,7 @@ uzerinde.
 
 ### 100.7 Bu asamada yapilan
 
-`ml/runs/f846/run_a.ps1`: P4'un tarifini **tek degiskenle** tekrarlar --
+`ml/artifacts/f846/run_a.ps1`: P4'un tarifini **tek degiskenle** tekrarlar --
 adim sayisi 200.000 -> **500.000**. Korpus (`all_dagger3c.npz`), profil
 (`large`), simetri (`higgins-value`), agirliklar, tohum (0) ve cosine programi
 birebir ayni. Amac valCe egrisinin nerede dondugunu ve ppg'nin nereye

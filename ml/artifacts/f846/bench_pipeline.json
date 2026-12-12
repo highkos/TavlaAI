@@ -1,0 +1,18 @@
+{
+  "note": "F8-46.2: tam label-policy hatti, tek dilim, 20 pozisyon (--positions 20 --seed 7 --dists). Sure surec baslatma + model yuklemeyi de icerir, bu yuzden 20 pozisyonda hafif sisiktir.",
+  "command": "python ml/gnubg_distill.py label-policy --positions 20 --seed 7 --plies <N> --dists --out <npz> --quiet",
+  "runs": {
+    "2": {"seconds": 81.9, "perPosition": 4.093},
+    "3": {"seconds": 236.5, "perPosition": 11.827}
+  },
+  "ratio": 2.89,
+  "eightShardBaseline": {
+    "perPosition": 0.76,
+    "source": "F8-41: 20000 pozisyon / 253 dakika, 8 dilim"
+  },
+  "derived": {
+    "100k_2ply_hours": 21,
+    "100k_3ply_hours": 61,
+    "164k_3ply_hours": 100
+  }
+}

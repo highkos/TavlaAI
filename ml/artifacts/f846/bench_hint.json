@@ -1,0 +1,21 @@
+{
+  "limit": 20,
+  "phases": [
+    "contact"
+  ],
+  "runs": {
+    "2": {
+      "seconds": 31.78,
+      "perPosition": 1.589,
+      "hinted": 20,
+      "count": 20
+    },
+    "3": {
+      "seconds": 156.87,
+      "perPosition": 7.844,
+      "hinted": 20,
+      "count": 20
+    }
+  },
+  "ratio": 4.94
+}

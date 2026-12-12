@@ -12108,10 +12108,15 @@ zorunludur (`gnubg_distill.py:2441`). KL terimi 2-ply kalir. Ayrica kapsama
 %80.5'e duser (F7-03) ve warm-start'in 2-ply bilgisini ne kadar sildigi
 olculmedi.
 
-**Gerekce 4 -- tasarruf %2, %50 degil.** Etiketleme egitimden ~50x pahali:
-100K @ 2-ply 8 dilim = 21 saat, @ 3-ply = 250-310 saat (14.7x; 0.73 -> 10.71
-s/pozisyon). 400-600K adim egitim 4.5-7 saat. Iki senaryo arasindaki fark
-**5 saat = %1.9**.
+**Gerekce 4 -- tasarruf %7, %50 degil.** Etiketleme egitimden ~15x pahali:
+100K @ 2-ply 8 dilim = 21 saat, @ 3-ply = 61 saat (tam hat orani **2.89x**;
+`hint` cagrisi orani 4.94x; `ml/artifacts/f846/bench_hint.py` ve `ml/artifacts/f846/bench_pipeline.json`).
+400-600K adim egitim 4.5-7 saat. Iki senaryo arasindaki fark **8 saat = %7**.
+
+**Duzeltme (F8-46.2).** Ilk yazimda oran 14.7x ve tasarruf %1.9 idi; oran iki
+farkli protokolun iki farkli pozisyon kumesinden turetilmisti. 3-ply'in mutlak
+maliyeti 17 gun degil **4.2 gun**. Karar degismiyor: birincil gerekce maliyet
+degil, ogrenme acigi (gerekce 1).
 
 **Sinir.** Bu varsayim "3-ply bilgi tavanini yukseltir" iddiasini reddetmez;
 yalnizca tavanin **su an baglayici olmadigini** soyler. Korpus ER'si ~0.001'e
@@ -12119,7 +12124,7 @@ inerse varsayim gecersiz olur ve etiket derinligi oncelik kazanir. O durumda
 ilk denenecek yol 3-ply `hint` degil **3T kesik rollout** (F8-06/F8-10,
 `3t-accepted`, 5.67 s/pozisyon) olmalidir.
 
-**Test.** `ml/runs/f846/ladder.py` iki val egrisini ortak adimlarda
+**Test.** `ml/artifacts/f846/ladder.py` iki val egrisini ortak adimlarda
 karsilastirir ve "egri dondu mu" sorusunu yanitlar. Egri 500.000 adimda hala
 iniyorsa butce artirmak hala dogru karardir; donduyse ve ER hala 0.001'in
 uzerindeyse kisit **kapasite** olur (profil `large` -> `xlarge`), etiket degil.

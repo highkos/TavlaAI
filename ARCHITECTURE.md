@@ -8134,17 +8134,25 @@ Bu, 3-ply yukseltmesini **kismi** yapar: F8-38'in en guclu sinyali (aday basina
 
 ### 105.3 Neden: maliyet egitimde degil etiketlemede
 
-Etiketleme egitimden ~50x pahali:
+Etiketleme egitimden ~15x pahali (olculmus, `ml/artifacts/f846/bench_hint.py` ve
+`ml/artifacts/f846/bench_pipeline.json`; tam hat orani **2.89x**, 2-ply tabani 0.76 s/pozisyon):
 
 | bilesen | 100K pozisyon | oran |
 |---|---|---|
 | 2-ply etiketleme (8 dilim) | 21 saat | 1x |
-| 3-ply etiketleme (8 dilim) | 250-310 saat | **14.7x** |
+| 3-ply etiketleme (8 dilim) | 61 saat | **2.89x** |
 | 400-600K adim egitim | 4.5-7 saat | 0.3x |
 
-Bu yuzden "egitimi yariya indir" tasarrufu duvar saatinin **%2**'sidir, %50
+Bu yuzden "egitimi yariya indir" tasarrufu duvar saatinin **%7**'sidir, %50
 degil. Egitim adimi butcenin kucuk kalemidir; onu optimize etmek yanlis
 kalemi optimize etmektir.
+
+**Duzeltme (F8-46.2).** Ilk yazimda oran 14.7x idi; iki farkli protokolun iki
+farkli pozisyon kumesinden turetilmisti (0.73 s/poz `gnubg_er.measure` +
+kalici oturum + `eval` vs 10.71 s/poz `hint`). Ayni kume, ayni protokol
+4.94x (`hint` cagrisi) ve 2.89x (tam hat) veriyor. 3-ply'in mutlak maliyeti
+17 gun degil **4.2 gun**; karar yine de degismiyor cunku birincil gerekce
+maliyet degil, ogrenme acigi.
 
 ### 105.4 Bagimlilik grafigi
 
@@ -8170,8 +8178,8 @@ Etiket derinligi gercekten baglayici hale gelirse ilk denenecek yol budur.
 
 ### 105.6 Uygulama
 
-`ml/runs/f846/run_a.ps1` -- P4 tarifi, tek degisken: 200.000 -> 500.000 adim.
-`ml/runs/f846/run_b.ps1` -- P5'in ppg'si, 2-ply (karar) ve 0-ply (tablo
+`ml/artifacts/f846/run_a.ps1` -- P4 tarifi, tek degisken: 200.000 -> 500.000 adim.
+`ml/artifacts/f846/run_b.ps1` -- P5'in ppg'si, 2-ply (karar) ve 0-ply (tablo
 devami) paralel, `--checkpoint` ile.
-`ml/runs/f846/ladder.py` -- iki val egrisini ortak adimlarda karsilastirir,
+`ml/artifacts/f846/ladder.py` -- iki val egrisini ortak adimlarda karsilastirir,
 ikiye katlama basina marjinal kazanci ve egri dondu mu sorusunu yanitlar.
