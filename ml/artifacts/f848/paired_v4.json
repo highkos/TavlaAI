@@ -1,0 +1,88 @@
+{
+  "caseCount": 1599,
+  "pairs": {
+    "P4_vs_N": {
+      "aBetter": 113,
+      "bBetter": 89,
+      "ciHigh": -0.0001457160725453409,
+      "ciLow": -0.002582864290181364,
+      "mean": -0.001303314571607254,
+      "significant": true,
+      "tie": 1397
+    },
+    "P4_vs_P": {
+      "aBetter": 102,
+      "bBetter": 82,
+      "ciHigh": 8.380237648530335e-05,
+      "ciLow": -0.0021694809255784872,
+      "mean": -0.000973733583489681,
+      "significant": false,
+      "tie": 1415
+    },
+    "P4_vs_P2": {
+      "aBetter": 107,
+      "bBetter": 91,
+      "ciHigh": 7.442151344590364e-05,
+      "ciLow": -0.002222639149468418,
+      "mean": -0.0010131332082551595,
+      "significant": false,
+      "tie": 1401
+    },
+    "P4_vs_P3": {
+      "aBetter": 87,
+      "bBetter": 79,
+      "ciHigh": 0.00016760475297060667,
+      "ciLow": -0.0020400250156347713,
+      "mean": -0.0008486554096310192,
+      "significant": false,
+      "tie": 1433
+    },
+    "P4_vs_P3b": {
+      "aBetter": 119,
+      "bBetter": 84,
+      "ciHigh": -0.0004371482176360229,
+      "ciLow": -0.0025003126954346454,
+      "mean": -0.0013677298311444651,
+      "significant": true,
+      "tie": 1396
+    },
+    "P4_vs_P3c": {
+      "aBetter": 97,
+      "bBetter": 77,
+      "ciHigh": -6.003752345215765e-05,
+      "ciLow": -0.0020950594121325826,
+      "mean": -0.0009743589743589746,
+      "significant": true,
+      "tie": 1425
+    },
+    "P4_vs_P3d": {
+      "aBetter": 111,
+      "bBetter": 84,
+      "ciHigh": -0.00014884302689180745,
+      "ciLow": -0.0023495934959349607,
+      "mean": -0.0011738586616635396,
+      "significant": true,
+      "tie": 1404
+    },
+    "P4_vs_dw10": {
+      "aBetter": 106,
+      "bBetter": 84,
+      "ciHigh": -3.7523452157599057e-06,
+      "ciLow": -0.002100062539086929,
+      "mean": -0.0009774859287054408,
+      "significant": true,
+      "tie": 1409
+    },
+    "P4_vs_dw30": {
+      "aBetter": 100,
+      "bBetter": 84,
+      "ciHigh": -3.314571607254533e-05,
+      "ciLow": -0.002291432145090681,
+      "mean": -0.001091307066916823,
+      "significant": true,
+      "tie": 1415
+    }
+  },
+  "resamples": 20000,
+  "seed": 20261214
+}

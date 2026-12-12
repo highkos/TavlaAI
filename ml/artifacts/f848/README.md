@@ -1,0 +1,112 @@
+# F8-48 -- every arm on the representative set
+
+F8-47 built a representative evaluation set (`ml/artifacts/f847/eval_v4.json`,
+1599 cases, real-play phase shares, `self` excluded) and measured P4 on it.
+This phase measures **every historical arm** on the same set and asks the
+question F8-44 could not answer: does any single number rank the models?
+
+## 1. The measurement
+
+`value_diag.py --corpus ml/artifacts/f847/eval_v4.json --split all --plies 2
+--cache ml/runs/f847/ref_v4.json --per-case`, one run per arm. The gnubg
+2-ply reference is cached, so each arm costs only model inference.
+
+| arm | ER | 95% CI | exact | bar | contact | race |
+|---|---|---|---|---|---|---|
+| **P4** | **0.004840** | [0.003867, 0.005950] | 0.754 | 0.003598 | 0.006818 | 0.006078 |
+| P3 | 0.005689 | [0.004482, 0.007113] | 0.754 | 0.004632 | 0.007263 | 0.002557 |
+| P | 0.005814 | [0.004604, 0.007253] | 0.741 | 0.004544 | 0.007688 | 0.003930 |
+| P3c | 0.005814 | [0.004608, 0.007249] | 0.744 | 0.004750 | 0.007619 | 0.004478 |
+| dw10 | 0.005817 | [0.004674, 0.007191] | 0.743 | 0.004547 | 0.007801 | 0.003304 |
+| P2 | 0.005853 | [0.004640, 0.007284] | 0.743 | 0.005143 | 0.007784 | 0.001930 |
+| dw30 | 0.005931 | [0.004715, 0.007383] | 0.740 | 0.004878 | 0.008131 | 0.003052 |
+| P3d | 0.006014 | [0.004815, 0.007459] | 0.742 | 0.005135 | 0.008016 | 0.002670 |
+| N | 0.006143 | [0.004919, 0.007593] | 0.741 | 0.005012 | 0.007465 | 0.004183 |
+| P3b | 0.006208 | [0.004944, 0.007704] | 0.730 | 0.004621 | 0.008310 | 0.005713 |
+
+The whole field spans 0.0048-0.0062 -- a 28% range. P4 is the only arm below
+0.005, and it also has the highest exact-match rate (0.754, tied with P3).
+
+## 2. Paired comparison
+
+The unpaired CIs all overlap, so the ranking above is not by itself
+significant. The paired bootstrap on the same 1599 cases is:
+
+| pair | mean diff | 95% CI | significant |
+|---|---|---|---|
+| P4 - N | -0.001303 | [-0.002583, -0.000146] | yes |
+| P4 - P3b | -0.001368 | [-0.002500, -0.000437] | yes |
+| P4 - P3d | -0.001174 | [-0.002350, -0.000149] | yes |
+| P4 - dw30 | -0.001091 | [-0.002291, -0.000033] | yes |
+| P4 - dw10 | -0.000977 | [-0.002100, -0.000004] | yes (marginal) |
+| P4 - P3c | -0.000974 | [-0.002095, -0.000060] | yes |
+| P4 - P2 | -0.001013 | [-0.002223, +0.000074] | no |
+| P4 - P | -0.000974 | [-0.002169, +0.000084] | no |
+| P4 - P3 | -0.000849 | [-0.002040, +0.000168] | no |
+
+P4 is significantly better than 6 of 9 arms and tied with 3 (P, P2, P3).
+Pairing is what buys the resolution: the unpaired SE is ~0.0005, the paired
+SE ~0.0005 on the difference but with the case-difficulty variance removed,
+so a 0.001 effect becomes visible.
+
+## 3. Does ER rank the arms?
+
+Five arms have a measured ppg against gnubg 0-ply:
+
+| arm | ppg (0-ply) | ER (v4) |
+|---|---|---|
+| N | -0.1150 | 0.006143 |
+| P3d | -0.0765 | 0.006014 |
+| P2 | -0.0245 | 0.005853 |
+| P3c | -0.0135 | 0.005814 |
+| P4 | -0.0040 | 0.004840 |
+
+**Spearman rho = -1.0000.** The ER ordering is exactly the ppg ordering.
+This is the first measure in the project that ranks the arms correctly --
+F8-44's valCe did not (P4 0.121540 vs P3c 0.121641, i.e. P4 better, but the
+self-play ER went the other way), and F8-45's paired ppg gate could not
+separate them at all.
+
+But the *level* mapping is still not linear:
+
+```
+ER = 0.005373 - 0.007708 * ppg,  R2 = 0.5003,  implied -129.7 ppg/ER
+```
+
+R2 = 0.50 with a perfect rank correlation means the relationship is monotone
+but strongly non-linear. The first four arms span 0.00033 ER for 0.10 ppg
+(303 ppg/ER); P4 alone spans 0.00097 ER for 0.0095 ppg (10 ppg/ER). P4 is an
+outlier: a small ppg gain bought a large ER gain.
+
+So ER is a **rank** instrument, not a **level** instrument. That is exactly
+the F8-45.2 multi-measure rule, now with a measure that actually ranks.
+
+## 4. Where P4's advantage lives
+
+P4 is best on bar (0.003598, the lowest of all ten arms) and contact
+(0.006818, second lowest after P3's 0.007263). It is **worst on race**
+(0.006078 vs 0.0019-0.0057 for everyone else).
+
+That is consistent with F8-44's per-phase control ratios (P4 best on bar
+1.073x and bearoff 2.394x) and it is a warning: P4's race play regressed and
+nothing in the pipeline noticed, because the reference corpus's race sample
+is 150 one-sided cases.
+
+## 5. Consequence
+
+1. **eval_v4 is the standard evaluation set from now on.** Every arm
+   comparison uses it, with `--per-case` so the paired test is available.
+2. **P4 is confirmed as the champion** on a measure that ranks correctly.
+3. **Race needs its own block.** P4 is the worst arm on race and the sample
+   is 115 cases, 149/150 one-sided. A race block is the next measurement gap
+   after bearoff.
+4. **Do not read the ER level as ppg.** Use the rank.
+
+## Files
+
+* `analyze_v4.py` -- reads the per-arm `value_diag` outputs, writes the three
+  JSONs below.
+* `value_diag_v4_<arm>.json` -- ten `value_diag` runs (2-ply, `--per-case`).
+* `arms_v4.json` -- the ER table with per-phase means.
+* `paired_v4.json` -- the paired bootstrap (20000 resamples, seed 20261214).
+* `fit_v4.json` -- the ER/ppg fit and the Spearman correlation.

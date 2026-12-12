@@ -12360,3 +12360,49 @@ Havuz ortalamasi 0,005340; diger fazlarla birlestirilince toplam 0,005368
 
 **Karar.** Bar ER'si tek basina kol secme olcutu olamaz; toplam ER ve
 `--per-case` esli karsilastirma kullanilir.
+
+### F8-48.1 -- ER kollari dogru siralar, ama seviyeyi vermez
+
+**Iddia.** Temsili kumede (`eval_v4`, F8-47) olculen politika ER'si, kollari
+ppg ile ayni sirada dizer.
+
+**Test.** On kol `value_diag --corpus eval_v4.json --split all --plies 2
+--per-case` ile olculdu (gnubg 2-ply referansi onbellekte). Esli bootstrap
+20000 yeniden ornekleme, seed 20261214.
+
+| kol | ER | %95 GA | tam |
+|---|---|---|---|
+| **P4** | **0,004840** | [0,003867, 0,005950] | 0,754 |
+| P3 | 0,005689 | [0,004482, 0,007113] | 0,754 |
+| P | 0,005814 | [0,004604, 0,007253] | 0,741 |
+| P3c | 0,005814 | [0,004608, 0,007249] | 0,744 |
+| dw10 | 0,005817 | [0,004674, 0,007191] | 0,743 |
+| P2 | 0,005853 | [0,004640, 0,007284] | 0,743 |
+| dw30 | 0,005931 | [0,004715, 0,007383] | 0,740 |
+| P3d | 0,006014 | [0,004815, 0,007459] | 0,742 |
+| N | 0,006143 | [0,004919, 0,007593] | 0,741 |
+| P3b | 0,006208 | [0,004944, 0,007704] | 0,730 |
+
+Esli: P4 alti koldan anlamli iyi (N -0,001303, P3b -0,001368, P3d -0,001174,
+dw30 -0,001091, dw10 -0,000977, P3c -0,000974), ucuyle berabere (P -0,000974,
+P2 -0,001013, P3 -0,000849).
+
+**Sonuc 1 -- siralama.** ppg'si olculmus bes kol icin Spearman rho =
+**-1,0000**. ER siralamasi ppg siralamasinin tam aynisi. Projede kollari
+dogru siralayan ilk olcut: F8-44'un valCe'si siralamadi, F8-45'in esli ppg
+kapisi kollari hic ayiramadi.
+
+**Sonuc 2 -- seviye.** ER = 0,005373 - 0,007708 * ppg, R2 = 0,5003, ima
+edilen -129,7 ppg/ER. rho = -1 ama R2 = 0,50: iliski monoton, dogrusal
+degil. Ilk dort kol 0,10 ppg icin 0,00033 ER kapsiyor (303 ppg/ER); P4 tek
+basina 0,0095 ppg icin 0,00097 ER (10 ppg/ER). ER bir **siralama** olcutu,
+seviye olcutu degil.
+
+**Sonuc 3 -- faz profili.** P4 bar'da en iyi (0,003598), contact'ta ikinci
+(0,006818), **race'te en kotu** (0,006078; digerleri 0,0019-0,0057). Race
+gerilemesini hattin hicbir yeri fark etmedi.
+
+**Karar.** `eval_v4` standart degerlendirme kumesi olur; her kol
+karsilastirmasi onda ve `--per-case` ile yapilir. ER seviyesi ppg gibi
+okunmaz, yalnizca siralama kullanilir. Bearoff'tan sonraki olcum boslugu
+race.

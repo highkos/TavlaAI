@@ -8434,3 +8434,49 @@ Sonuc: bar ER'si tek basina kol secme olcutu olamaz.
   kontrolu (800 vaka).
 - `ml/phase_experts.py` -- `evaluate_dataset` duzeltmesi.
 - `ml/tests/test_phase_experts.py` -- `test_evaluate_dataset_accepts_symmetric_model`.
+
+## 108. F8-48 -- Temsili kumede kol siralamasi
+
+`eval_v4` (F8-47) uzerinde on kolun tamami olculdu. gnubg 2-ply referansi
+onbellekte oldugu icin kol basina maliyet yalnizca model cikarimi.
+
+| kol | ER | %95 GA | tam |
+|---|---|---|---|
+| **P4** | **0,004840** | [0,003867, 0,005950] | 0,754 |
+| P3 | 0,005689 | [0,004482, 0,007113] | 0,754 |
+| P | 0,005814 | [0,004604, 0,007253] | 0,741 |
+| P3c | 0,005814 | [0,004608, 0,007249] | 0,744 |
+| dw10 | 0,005817 | [0,004674, 0,007191] | 0,743 |
+| P2 | 0,005853 | [0,004640, 0,007284] | 0,743 |
+| dw30 | 0,005931 | [0,004715, 0,007383] | 0,740 |
+| P3d | 0,006014 | [0,004815, 0,007459] | 0,742 |
+| N | 0,006143 | [0,004919, 0,007593] | 0,741 |
+| P3b | 0,006208 | [0,004944, 0,007704] | 0,730 |
+
+Esli bootstrap: P4 dokuz kolun altisindan anlamli derecede iyi (N, P3b, P3d,
+dw30, dw10, P3c), ucuyle (P, P2, P3) berabere. Eslesmemis GA'lar ortusuyor;
+cozen sey eslesme.
+
+**Siralama.** ppg'si olculmus bes kol icin Spearman rho = **-1,0000** -- ER
+siralamasi ppg siralamasinin tam aynisi. Projede kollari dogru siralayan ilk
+olcut.
+
+**Seviye.** ER = 0,005373 - 0,007708 * ppg, R2 = 0,5003, ima edilen
+-129,7 ppg/ER. rho = -1 ama R2 = 0,50: iliski monoton, dogrusal degil. Ilk
+dort kol 0,10 ppg icin 0,00033 ER kapsiyor (303 ppg/ER); P4 tek basina
+0,0095 ppg icin 0,00097 ER (10 ppg/ER). ER bir **siralama** olcutu, seviye
+olcutu degil.
+
+**Faz profili.** P4 bar'da en iyi (0,003598), contact'ta ikinci (0,006818),
+**race'te en kotu** (0,006078; digerleri 0,0019-0,0057). Race gerilemesini
+hattin hicbir yeri fark etmedi -- referans korpusun race ornegi 150
+tek-yanli vaka.
+
+**Karar.** `eval_v4` standart degerlendirme kumesi; her kol karsilastirmasi
+onda ve `--per-case` ile. Bearoff'tan sonraki olcum boslugu race.
+
+### 108.1 Dosyalar
+
+- `ml/artifacts/f848/README.md`, `ml/artifacts/f848/analyze_v4.py`
+- `ml/artifacts/f848/value_diag_v4_<kol>.json` (on kosu)
+- `ml/artifacts/f848/arms_v4.json`, `paired_v4.json`, `fit_v4.json`

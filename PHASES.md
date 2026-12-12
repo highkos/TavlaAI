@@ -12856,3 +12856,116 @@ Ders: bar ER'si tek basina bir kol secme olcutu olamaz. Toplam ER ve
   `diagnostic` bar ornegindeki olcumu.
 - `ml/phase_experts.py` -- duzeltme (`evaluate_dataset`).
 - `ml/tests/test_phase_experts.py` -- yeni test.
+
+## 103. F8-48 -- Butun kollar temsili kumede: ER dogru siralar
+
+F8-47 temsili bir degerlendirme kumesi kurdu (`eval_v4`, 1599 vaka, gercek
+oyun faz paylari, `self` dislanmis). Bu fazda **butun gecmis kollar** ayni
+kumede olculdu ve F8-44'un cevaplayamadigi soru soruldu: tek bir sayi
+modelleri siralayabiliyor mu?
+
+### 103.1 Olcum
+
+`value_diag.py --corpus ml/artifacts/f847/eval_v4.json --split all --plies 2
+--cache ml/runs/f847/ref_v4.json --per-case`, kol basina bir kosu. gnubg
+2-ply referansi onbellekte oldugu icin her kol yalnizca model cikarimi
+kadar maliyetli.
+
+| kol | ER | %95 GA | tam | bar | contact | race |
+|---|---|---|---|---|---|---|
+| **P4** | **0,004840** | [0,003867, 0,005950] | 0,754 | 0,003598 | 0,006818 | 0,006078 |
+| P3 | 0,005689 | [0,004482, 0,007113] | 0,754 | 0,004632 | 0,007263 | 0,002557 |
+| P | 0,005814 | [0,004604, 0,007253] | 0,741 | 0,004544 | 0,007688 | 0,003930 |
+| P3c | 0,005814 | [0,004608, 0,007249] | 0,744 | 0,004750 | 0,007619 | 0,004478 |
+| dw10 | 0,005817 | [0,004674, 0,007191] | 0,743 | 0,004547 | 0,007801 | 0,003304 |
+| P2 | 0,005853 | [0,004640, 0,007284] | 0,743 | 0,005143 | 0,007784 | 0,001930 |
+| dw30 | 0,005931 | [0,004715, 0,007383] | 0,740 | 0,004878 | 0,008131 | 0,003052 |
+| P3d | 0,006014 | [0,004815, 0,007459] | 0,742 | 0,005135 | 0,008016 | 0,002670 |
+| N | 0,006143 | [0,004919, 0,007593] | 0,741 | 0,005012 | 0,007465 | 0,004183 |
+| P3b | 0,006208 | [0,004944, 0,007704] | 0,730 | 0,004621 | 0,008310 | 0,005713 |
+
+Butun alan 0,0048-0,0062 arasinda -- %28'lik bir aralik. P4 0,005'in altinda
+olan tek kol ve en yuksek tam isabet oranina sahip (0,754, P3 ile berabere).
+
+### 103.2 Esli karsilastirma
+
+Eslesmemis GA'lar ortusuyor, yani yukaridaki siralama tek basina anlamli
+degil. Ayni 1599 vaka uzerinde esli bootstrap:
+
+| cift | ortalama fark | %95 GA | anlamli |
+|---|---|---|---|
+| P4 - N | -0,001303 | [-0,002583, -0,000146] | evet |
+| P4 - P3b | -0,001368 | [-0,002500, -0,000437] | evet |
+| P4 - P3d | -0,001174 | [-0,002350, -0,000149] | evet |
+| P4 - dw30 | -0,001091 | [-0,002291, -0,000033] | evet |
+| P4 - dw10 | -0,000977 | [-0,002100, -0,000004] | evet (sinirda) |
+| P4 - P3c | -0,000974 | [-0,002095, -0,000060] | evet |
+| P4 - P2 | -0,001013 | [-0,002223, +0,000074] | hayir |
+| P4 - P | -0,000974 | [-0,002169, +0,000084] | hayir |
+| P4 - P3 | -0,000849 | [-0,002040, +0,000168] | hayir |
+
+P4 dokuz kolun altisindan anlamli derecede iyi, ucuyle (P, P2, P3) berabere.
+Cozen sey eslesme: vaka zorlugu varyansi cikarilinca 0,001'lik bir etki
+gorunur hale geliyor.
+
+### 103.3 ER kollari siraliyor mu?
+
+Bes kolun gnubg 0-ply'a karsi olculmus ppg'si var:
+
+| kol | ppg (0-ply) | ER (v4) |
+|---|---|---|
+| N | -0,1150 | 0,006143 |
+| P3d | -0,0765 | 0,006014 |
+| P2 | -0,0245 | 0,005853 |
+| P3c | -0,0135 | 0,005814 |
+| P4 | -0,0040 | 0,004840 |
+
+**Spearman rho = -1,0000.** ER siralamasi ppg siralamasinin tam aynisi. Bu,
+projede kollari dogru siralayan **ilk olcut**: F8-44'un valCe'si siralamadi
+(P4 0,121540 vs P3c 0,121641, yani P4 daha iyi, ama self-play ER'si ters
+yonde gitti), F8-45'in esli ppg kapisi ise kollari hic ayiramadi.
+
+Ama **seviye** eslemesi hala dogrusal degil:
+
+```
+ER = 0,005373 - 0,007708 * ppg,  R2 = 0,5003,  ima edilen -129,7 ppg/ER
+```
+
+R2 = 0,50 ama rho = -1,00: iliski monoton, fakat guclu bicimde dogrusal
+degil. Ilk dort kol 0,10 ppg icin 0,00033 ER kapsiyor (303 ppg/ER); P4 tek
+basina 0,0095 ppg icin 0,00097 ER kapsiyor (10 ppg/ER). P4 bir aykiri deger:
+kucuk bir ppg kazanci buyuk bir ER kazanci getirdi.
+
+Yani ER bir **siralama** olcutu, bir **seviye** olcutu degil. Bu tam olarak
+F8-45.2'nin cok-olcut kurali -- artik gercekten sirala(ya)n bir olcutle.
+
+### 103.4 P4'un avantaji nerede
+
+P4 bar'da en iyi (0,003598, on kolun en dusugu) ve contact'ta ikinci en iyi
+(0,006818, P3'un 0,007263'unden sonra). **Race'te en kotu** (0,006078;
+digerleri 0,0019-0,0057).
+
+Bu F8-44'un faz basina kontrol oranlariyla tutarli (P4 bar 1,073x, bearoff
+2,394x) ve bir uyari: P4'un race oyunu geriledi ve bunu hattin hicbir yeri
+fark etmedi, cunku referans korpusun race ornegi 150 tek-yanli vaka.
+
+### 103.5 Sonuc
+
+1. **`eval_v4` bundan sonra standart degerlendirme kumesi.** Her kol
+   karsilastirmasi onda ve `--per-case` ile yapilir.
+2. **P4 sampiyon olarak dogrulandi** -- dogru siralayan bir olcutle.
+3. **Race'in kendi blogu gerekiyor.** P4 race'te en kotu kol ve ornek 115
+   vaka, 149/150 tek yanli. Bearoff'tan sonraki olcum boslugu race.
+4. **ER seviyesini ppg gibi okuma.** Siralamayi kullan.
+
+### 103.6 Dosyalar
+
+- `ml/artifacts/f848/README.md` -- bu fazin yazimi.
+- `ml/artifacts/f848/analyze_v4.py` -- kol basina `value_diag` ciktilarini
+  okuyup uc JSON'u yazar.
+- `ml/artifacts/f848/value_diag_v4_<kol>.json` -- on `value_diag` kosusu
+  (2-ply, `--per-case`).
+- `ml/artifacts/f848/arms_v4.json` -- faz ortalamalariyla ER tablosu.
+- `ml/artifacts/f848/paired_v4.json` -- esli bootstrap (20000 yeniden
+  ornekleme, seed 20261214).
+- `ml/artifacts/f848/fit_v4.json` -- ER/ppg fiti ve Spearman korelasyonu.
