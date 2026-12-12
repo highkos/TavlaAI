@@ -461,9 +461,36 @@ def test_evaluate_dataset_rejects_empty_dataset():
         phase_experts.evaluate_dataset(model, empty)
 
 
+def test_evaluate_dataset_accepts_symmetric_model():
+    """F8-47: ``HigginsNet`` 2-B girdi bekler; 3-B verilirse patlar.
+
+    ``forward`` icinde ``x.index_select(1, flip_index)`` 221'lik ozellik
+    eksenini cevirir. ``evaluate_dataset`` partiyi ``[k, width, 221]`` olarak
+    kurdugu icin indeks aday eksenine uygulaniyordu ve ``width < 221`` olan
+    her partide ``srcIndex < srcSelectDimSize`` assert'i patliyordu. Simetrik
+    olmayan modellerde gorunmuyordu cunku onlarin ``forward``'unda cevirme yok.
+    """
+    from model import VECTOR_SIZE, build_model
+
+    dataset = _dataset(_random_positions(8), per_position=3)
+    model = build_model(
+        VECTOR_SIZE,
+        seed=0,
+        output_version=2,
+        profile="small",
+        symmetry=True,
+        symmetry_mode="higgins-value",
+    )
+    result = phase_experts.evaluate_dataset(
+        model, dataset, val_fraction=0.25, seed=0, batch=4
+    )
+    assert result["positions"] == 2
+    assert 0.0 <= result["top1"] <= 1.0
+    assert result["erPositions"] == 2
+
+
 # ----------------------------------------------------------------------
 # CLI
-# ----------------------------------------------------------------------
 
 
 def test_cli_race_npz_and_stats(tmp_path):

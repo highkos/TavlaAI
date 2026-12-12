@@ -665,7 +665,13 @@ def evaluate_dataset(
                 count = int(counts[index])
                 xb[row, :count] = flat[start : start + count]
                 mb[row, :count] = True
-            out = model(torch.from_numpy(xb).to(device))
+            # F8-47: model **2-B** girdi bekler. ``HigginsNet.forward``
+            # ``x.index_select(1, flip_index)`` ile 221'lik ozellik eksenini
+            # cevirir; 3-B ``[k, width, 221]`` verilirse indeks aday eksenine
+            # uygulanir ve ``width < 221`` olan her partide CUDA device-side
+            # assert patlar. Egitim de ayni sekilde duzlestirir
+            # (``gnubg_distill._batch_tensors``).
+            out = model(torch.from_numpy(xb).reshape(-1, flat.shape[1]).to(device))
             probs = out[0].reshape(k, width, -1)
             logits = out[1].reshape(k, width).masked_fill(
                 ~torch.from_numpy(mb).to(device), -1e9
