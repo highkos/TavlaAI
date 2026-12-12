@@ -262,6 +262,48 @@ So the precision of the standard evaluation set is **bearoff-bound**. To
 halve sigma_set the bearoff pool has to grow 4x, and that means generating
 bearoff positions rather than sampling them.
 
+### 8.1 But growing bearoff alone would not help much
+
+The within-set standard error of the weighted ER decomposes as
+`sum(w_p^2 * se_p^2)`:
+
+| phase | weight | se | contribution |
+|---|---|---|---|
+| contact | 0.433 | 0.001013 | 1.92e-07 (67%) |
+| bar | 0.323 | 0.000564 | 3.32e-08 (12%) |
+| race | 0.072 | 0.003097 | 4.97e-08 (17%) |
+| bearoff | 0.171 | 0.000592 | 1.02e-08 (4%) |
+
+Total 2.85e-07, se 0.000534 -- which matches the bootstrap half-width
+(0.005950 - 0.003867) / 2 / 1.96 = 0.00053.
+
+**Bearoff is only 4% of the variance.** Growing the bearoff pool 4x would cut
+the total se from 0.000534 to 0.000520 -- a 3% improvement. The binding
+constraint on *precision* is contact (67%), and contact already has 4113
+cases in the pool.
+
+So the ceiling is real: **the evaluation set cannot be made more precise by
+resampling.** It needs new positions, and the only phase where new positions
+are cheap to make is bearoff -- which is the phase that matters least.
+
+### 8.2 The bearoff block is robust to source
+
+`bearoff_pool.py` adds the 344 bearoff cases from `selfplay_eval.json` to the
+508 real ones (852 total, `pool` field separates them). The two groups have
+slightly different shapes -- self-play is later (median 5 checkers off vs 3)
+and closer (pip difference -13 vs -22) -- but the ER is the same:
+
+| pool | n | ER | zero-loss |
+|---|---|---|---|
+| real | 508 | 0.001673 | 92.9% |
+| self-play | 344 | 0.001753 | 93.9% |
+| combined | 852 | 0.001705 | -- |
+
+Difference 0.000080, i.e. 5% of the ER. So for bearoff the self-play source
+bias does not manifest, and the two pools can be merged. (This does not
+generalise to contact or bar, where the DAgger bias is the whole point of
+F8-47.)
+
 ## 9. Leak audit
 
 `reference_corpus_v3.json` reports `leakFilter: {trainingHashes: 0, kept: 9656,
@@ -316,3 +358,4 @@ needed. The v3 `leakFilter` block should still be fixed for future corpora.
   the race measurements and their paired test.
 * `tail.py`, `tail.json` -- the loss-tail analysis and the pool ceiling.
 * `leakcheck.py`, `leakcheck.json` -- the vector-fingerprint leak audit.
+* `bearoff_pool.py`, `bearoff_pool.json` -- the merged 852-case bearoff pool.

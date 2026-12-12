@@ -12572,3 +12572,38 @@ Ayrica her kolu ayni sekilde vuruyor, yani esli karsilastirma etkilenmiyor.
 **Karar.** `eval_v4` pratikte sizintisiz; dislama listesi gerekmiyor. v3'un
 `leakFilter` blogu gelecekteki korpuslar icin duzeltilmeli (filtre yazilmis
 ama hic calistirilmamis).
+
+### F8-48.6 -- Degerlendirme kumesi yeniden orneklemeyle hassaslasmiyor
+
+**Iddia (F8-48.4'un nitelendirmesi).** F8-48.4 "hassasiyet bearoff'a bagli"
+dedi. Bu dogru mu?
+
+**Test.** Agirlikli ER'nin kume ici standart hatasi `sum(w_p^2 * se_p^2)`
+olarak ayrilir.
+
+| faz | agirlik | se | katki |
+|---|---|---|---|
+| contact | 0,433 | 0,001013 | 1,92e-07 (%67) |
+| bar | 0,323 | 0,000564 | 3,32e-08 (%12) |
+| race | 0,072 | 0,003097 | 4,97e-08 (%17) |
+| bearoff | 0,171 | 0,000592 | 1,02e-08 (%4) |
+
+Toplam 2,85e-07, se 0,000534 -- bootstrap yari-genisligiyle uyusuyor
+(0,005950 - 0,003867) / 2 / 1,96 = 0,00053.
+
+**Sonuc 1 -- duzeltme.** Bearoff varyansin yalnizca **%4'u**. Havuzu 4x
+buyutmek toplam se'yi 0,000534'ten 0,000520'ye indirir, yani %3. *Duyarliligin*
+darbogazi contact (%67) ve contact havuzunda zaten 4113 vaka var.
+
+**Sonuc 2 -- tavan gercek.** Degerlendirme kumesi yeniden orneklemeyle daha
+hassas yapilamiyor; yeni pozisyon gerekiyor. Yeni pozisyon uretmenin ucuz
+oldugu tek faz bearoff, yani en az onemli faz. Bu yuzden `eval_v4` standart
+kalir ve mutlak ER +-0,0005 (kume ici se) ile okunur.
+
+**Sonuc 3 -- bearoff blogu kaynaga dayanikli.** `bearoff_pool.py` 344
+selfplay bearoff vakasini 508 gercek vakaya ekledi (852 toplam). Sekiller
+biraz farkli (selfplay daha gec: medyan 5 tas off / pip farki -13; gercek
+3 / -22) ama ER ayni: gercek 0,001673, selfplay 0,001753, birlesik 0,001705.
+Fark 0,000080, ER'nin %5'i. Demek ki bearoff icin selfplay kaynak yanliligi
+ortaya cikmiyor ve iki havuz birlestirilebilir. Bu contact veya bar'a
+**genellenemez** -- orada DAgger yanliligi F8-47'nin butun konusu.

@@ -8582,7 +8582,31 @@ vurdugu icin esli karsilastirma etkilenmiyor.
 **Sonuc: `eval_v4` pratikte sizintisiz.** v3'un `leakFilter` blogu
 gelecekteki korpuslar icin duzeltilmeli.
 
-### 108.9 Dosyalar
+
+### 108.10 Duyarlilik ve bearoff
+
+Agirlikli ER'nin kume ici se'si `sum(w_p^2 * se_p^2)`:
+
+| faz | agirlik | se | katki |
+|---|---|---|---|
+| contact | 0,433 | 0,001013 | 1,92e-07 (%67) |
+| bar | 0,323 | 0,000564 | 3,32e-08 (%12) |
+| race | 0,072 | 0,003097 | 4,97e-08 (%17) |
+| bearoff | 0,171 | 0,000592 | 1,02e-08 (%4) |
+
+Toplam se 0,000534 (bootstrap yari-genisligiyle uyusuyor). **Bearoff
+varyansin yalnizca %4'u**; havuzu 4x buyutmek se'yi %3 indirir. Darbogaz
+contact (%67) ve contact havuzunda zaten 4113 vaka var.
+
+Yani degerlendirme kumesi yeniden orneklemeyle daha hassas yapilamiyor;
+yeni pozisyon gerekiyor.
+
+Bearoff blogu kaynaga dayanikli: `bearoff_pool.py` 344 selfplay vakasini
+508 gercek vakaya ekler (852). Gercek 0,001673, selfplay 0,001753, birlesik
+0,001705 -- fark 0,000080 (ER'nin %5'i). Bearoff icin selfplay yanliligi
+ortaya cikmiyor. (Contact/bar'a genellenemez.)
+
+### 108.11 Dosyalar
 
 - `ml/artifacts/f848/README.md`, `ml/artifacts/f848/analyze_v4.py`
 - `ml/artifacts/f848/value_diag_v4_<kol>.json` (on kosu)
@@ -8598,3 +8622,5 @@ gelecekteki korpuslar icin duzeltilmeli.
 - `ml/artifacts/f848/tail.py`, `tail.json` -- kayip kuyrugu ve havuz
   tavani.
 - `ml/artifacts/f848/leakcheck.py`, `leakcheck.json` -- sizinti denetimi.
+- `ml/artifacts/f848/bearoff_pool.py`, `bearoff_pool.json` -- birlesik
+  bearoff havuzu.

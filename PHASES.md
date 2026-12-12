@@ -13153,7 +13153,48 @@ vuruyor, yani esli karsilastirma etkilenmiyor.
 **Sonuc: `eval_v4` pratikte sizintisiz.** Dislama listesi gerekmiyor. v3'un
 `leakFilter` blogu gelecekteki korpuslar icin yine de duzeltilmeli.
 
-### 103.14 Dosyalar
+
+### 103.15 Duyarlilik gercekten bearoff'a bagli mi?
+
+103.11 "hassasiyet bearoff'a bagli" dedi. Agirlikli ER'nin kume ici standart
+hatasi `sum(w_p^2 * se_p^2)` olarak ayrilir:
+
+| faz | agirlik | se | katki |
+|---|---|---|---|
+| contact | 0,433 | 0,001013 | 1,92e-07 (%67) |
+| bar | 0,323 | 0,000564 | 3,32e-08 (%12) |
+| race | 0,072 | 0,003097 | 4,97e-08 (%17) |
+| bearoff | 0,171 | 0,000592 | 1,02e-08 (%4) |
+
+Toplam 2,85e-07, se 0,000534 -- bootstrap yari-genisligiyle uyusuyor
+(0,005950 - 0,003867) / 2 / 1,96 = 0,00053.
+
+**Bearoff varyansin yalnizca %4'u.** Bearoff havuzunu 4x buyutmek toplam
+se'yi 0,000534'ten 0,000520'ye indirir -- %3 iyilesme. *Duyarliligin*
+darbogazi contact (%67) ve contact havuzunda zaten 4113 vaka var.
+
+Yani tavan gercek: **degerlendirme kumesi yeniden orneklemeyle daha hassas
+yapilamiyor.** Yeni pozisyon gerekiyor ve yeni pozisyon uretmenin ucuz
+oldugu tek faz bearoff -- yani en az onemli faz.
+
+### 103.16 Bearoff blogu kaynaga karsi dayanikli
+
+`bearoff_pool.py` `selfplay_eval.json`'un 344 bearoff vakasini 508 gercek
+vakaya ekler (852 toplam, `pool` alani ayirir). Iki grubun sekli biraz
+farkli -- selfplay daha gec (medyan 5 tas off, gercekte 3) ve daha yakin
+(pip farki -13, gercekte -22) -- ama ER ayni:
+
+| havuz | n | ER | sifir kayip |
+|---|---|---|---|
+| gercek | 508 | 0,001673 | %92,9 |
+| selfplay | 344 | 0,001753 | %93,9 |
+| birlesik | 852 | 0,001705 | -- |
+
+Fark 0,000080, yani ER'nin %5'i. Demek ki bearoff icin selfplay kaynak
+yanliligi ortaya cikmiyor ve iki havuz birlestirilebilir. (Bu contact veya
+bar'a genellenemez; orada DAgger yanliligi F8-47'nin butun konusu.)
+
+### 103.17 Dosyalar
 
 - `ml/artifacts/f848/README.md` -- bu fazin yazimi.
 - `ml/artifacts/f848/analyze_v4.py` -- kol basina `value_diag` ciktilarini
@@ -13179,3 +13220,5 @@ vuruyor, yani esli karsilastirma etkilenmiyor.
   havuz tavani.
 - `ml/artifacts/f848/leakcheck.py`, `leakcheck.json` -- vektor parmak
   iziyle sizinti denetimi.
+- `ml/artifacts/f848/bearoff_pool.py`, `bearoff_pool.json` -- birlesik
+  852 vakalik bearoff havuzu.
