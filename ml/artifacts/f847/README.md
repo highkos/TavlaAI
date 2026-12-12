@@ -97,3 +97,46 @@ and within race it is 1.7x harder.
 * `ref_phase_er.py` -- per-phase ER of P4 on the reference corpus, grouped
   from `ml/artifacts/f844/value_diag_P4.json` `perCase["policy"]`.
 * `phase_er.json`, `ref_phase_er.json` -- the numbers above.
+
+## 3. The reference corpus has no bearoff at all
+
+`reference_corpus_v3.json` `cases` = contact 600, bar 250, race 150. Real play
+is 43.3% contact / 32.3% bar / 7.2% race / **17.1% bearoff**. So the ER
+measure had zero bearoff coverage.
+
+The 508 bearoff cases in v3's `diagnostic` block were split out into
+`bearoff_eval.json` and P4 was measured there with `value_diag` at 2-ply.
+
+| phase | corpus val ER | real-play ER | ratio |
+|---|---|---|---|
+| contact | 0.004267 | 0.006903 | 1.62x |
+| bar | 0.003028 | 0.006392 | 2.11x |
+| race | 0.002947 | 0.001693 | 0.57x |
+| **bearoff** | **0.000323** | **0.001673** | **5.18x** |
+
+Bearoff ER 0.001673 [0.000886, 0.002577], exact match 0.669. By source:
+gnubg2 0.001538 (n=264), self 0.001731 (n=227), random 0.003000 (n=17) -- the
+gap is not a source-mix artefact.
+
+### Real-play-weighted ER
+
+| set | weighted ER |
+|---|---|
+| reference corpus + bearoff block | **0.005467** |
+| `val.npz` | 0.003096 |
+| ratio | **1.77x** |
+
+P4's honest real-play ER is about **0.0055**, not 0.0031. Bearoff is the phase
+where the corpus val split is most wrong (5.2x) -- and it is the only metric
+that measured F8-42's bearoff regression.
+
+## 4. Consequence
+
+Arm comparisons from now on use a representative set that includes bearoff.
+v3's 60% contact choice is right for *diagnosis*, wrong for *representation*.
+
+## Files (continued)
+
+* `bearoff_eval.py`, `bearoff_eval.json` -- the 508-case bearoff block.
+* `realplay_er.py`, `realplay_er.json` -- real-play-weighted ER.
+* `value_diag_P4_bearoff.json` -- P4 on the bearoff block (2-ply).

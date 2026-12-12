@@ -8348,12 +8348,42 @@ Referans korpus ise gercek oyunlardan orneklenir (`realGamePhaseWeights`,
    F8-41..F8-44'un kol karsilastirmalari ayni (yanli) kumede yapildi, yani
    *siralama* hala gecerli olabilir; *mutlak seviye* degil.
 
-### 107.5 Dosyalar
+### 107.5 Bearoff kapsamasi
+
+Referans korpus v3 bearoff icermiyor (contact 600, bar 250, race 150);
+gercek oyunda bearoff %17,1. Bir degerlendirme kumesi bu blogu atlarsa
+olctugu ER gercek oyunun yalnizca %83'unu temsil eder -- ve en zayif
+oldugu yeri hic gormez.
+
+Bearoff blogu eklendiginde faz icinde zorluk farki daha da buyuyor:
+
+| faz | korpus dogrulama ER | gercek oyun ER | oran |
+|---|---|---|---|
+| contact | 0,004267 | 0,006903 | 1,62x |
+| bar | 0,003028 | 0,006392 | 2,11x |
+| race | 0,002947 | 0,001693 | 0,57x |
+| bearoff | 0,000323 | 0,001673 | 5,18x |
+
+Gercek oyun paylariyla agirliklandirilmis ER 0,005467; korpusun dogrulama
+bolmesi 0,003096. Oran 1,77x.
+
+Tasarim sonucu: **degerlendirme kumesi gercek oyun faz paylarini tasimali**,
+yoksa hem seviye hem de faz-bazli teshis yanli olur. Referans korpus v3'un
+contact'i %60'a cikarmasi bilincli bir **teshis** tercihiydi (sinyal orada);
+temsili bir kume icin bearoff blogu sart.
+
+### 107.6 Dosyalar
 
 - `ml/artifacts/f847/README.md` -- yazili ozet.
 - `ml/artifacts/f847/phase_er.py`, `ml/artifacts/f847/ref_phase_er.py` --
   iki tarafin faz-bazli olcumu.
 - `ml/artifacts/f847/phase_er.json`, `ml/artifacts/f847/ref_phase_er.json` --
   sayilar.
+- `ml/artifacts/f847/bearoff_eval.py`, `ml/artifacts/f847/bearoff_eval.json` --
+  508 vakalik bearoff blogu.
+- `ml/artifacts/f847/realplay_er.py`, `ml/artifacts/f847/realplay_er.json` --
+  gercek oyun paylariyla agirliklandirilmis ER.
+- `ml/artifacts/f847/value_diag_P4_bearoff.json` -- P4'un bearoff blogu
+  uzerindeki olcumu.
 - `ml/phase_experts.py` -- `evaluate_dataset` duzeltmesi.
 - `ml/tests/test_phase_experts.py` -- `test_evaluate_dataset_accepts_symmetric_model`.

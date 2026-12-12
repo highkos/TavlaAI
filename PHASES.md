@@ -12726,7 +12726,40 @@ race icinde ise 1,7x daha zor.
    pozisyonlar modelin **kendi oyununun** urettigi pozisyonlar -- tam olarak
    iyi oynadigi alt kume.
 
-### 102.5 Dosyalar
+### 102.5 Bearoff kapsamasi ve gercek oyun agirlikli ER
+
+Referans korpus v3'te bearoff **yok** (contact 600, bar 250, race 150).
+Gercek oyunda bearoff %17,1. Bu yuzden ER olcumunun bearoff kapsamasi
+sifirdi.
+
+v3'un `diagnostic` bolumundeki 508 bearoff vakasi ayri bir kumeye alindi
+(`ml/artifacts/f847/bearoff_eval.json`) ve P4 orada olculdu
+(`ml/runs/f847/value_diag_P4_bearoff.json`):
+
+| faz | val.npz ER | gercek oyun ER | oran |
+|---|---|---|---|
+| contact | 0,004267 | 0,006903 | 1,62x |
+| bar | 0,003028 | 0,006392 | 2,11x |
+| race | 0,002947 | 0,001693 | 0,57x |
+| **bearoff** | **0,000323** | **0,001673** | **5,18x** |
+
+Bearoff farki en buyuk: korpusun dogrulama bolmesi bearoff'ta gercek oyundan
+**5,2x** daha kolay. Kaynak kirilimi (gnubg2 0,001538, self 0,001731, random
+0,003000) farkin kaynak karisimindan gelmedigini gosteriyor.
+
+Gercek oyun faz paylariyla (contact 0,433 / bar 0,323 / race 0,072 /
+bearoff 0,171) agirliklandirilmis ER:
+
+| kume | agirlikli ER |
+|---|---|
+| referans korpus + bearoff blogu | **0,005467** |
+| `val.npz` | 0,003096 |
+| oran | **1,77x** |
+
+Yani P4'un durust gercek-oyun ER'si **~0,0055**, korpusun dogrulama
+bolmesinin soyledigi 0,0031 degil.
+
+### 102.6 Dosyalar
 
 - `ml/artifacts/f847/README.md` -- yazili ozet.
 - `ml/artifacts/f847/phase_er.py` -- P4'un `val.npz` uzerinde faz-bazli ER'si
@@ -12736,5 +12769,13 @@ race icinde ise 1,7x daha zor.
   gruplanmis.
 - `ml/artifacts/f847/phase_er.json`, `ml/artifacts/f847/ref_phase_er.json` --
   yukaridaki sayilar.
+- `ml/artifacts/f847/bearoff_eval.py` -- v3'un `diagnostic` bolumunden 508
+  bearoff vakasini ayri kumeye cikarir.
+- `ml/artifacts/f847/bearoff_eval.json` -- 508 bearoff vakasi.
+- `ml/artifacts/f847/realplay_er.py` -- gercek oyun faz paylariyla
+  agirliklandirilmis ER.
+- `ml/artifacts/f847/realplay_er.json` -- agirlikli ER'ler.
+- `ml/artifacts/f847/value_diag_P4_bearoff.json` -- P4'un bearoff blogu
+  uzerindeki `value_diag` ciktisi (2-ply).
 - `ml/phase_experts.py` -- duzeltme (`evaluate_dataset`).
 - `ml/tests/test_phase_experts.py` -- yeni test.

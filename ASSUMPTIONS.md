@@ -12255,3 +12255,42 @@ gercekten yakaladigini duzeltmeyi gecici olarak geri alarak dogruladim
 
 **Karar uzerindeki etkisi.** Yok; ama F8-47'nin butun olcumleri bu duzeltmeye
 bagliydi. Test sayaci 2337 -> 2338, toplam 2900 -> 2901.
+
+### F8-47.3 -- Bearoff blogu olmadan ER olcumu gercek oyunun %83'unu temsil ediyor
+
+**Iddia (F8-47.1'in devami).** Faz karisimi farkin yalnizca %23'u; geri
+kalani faz icinde zorluk. Ama referans korpus v3'te bearoff **hic yok**
+(contact 600, bar 250, race 150), gercek oyunda ise %17,1. Yani olcumun
+bearoff kapsamasi sifirdi.
+
+**Test.** v3'un `diagnostic` bolumundeki 508 bearoff vakasi ayri bir kumeye
+alindi (`ml/artifacts/f847/bearoff_eval.json`) ve P4 orada `value_diag` ile
+olculdu (2-ply, `ml/runs/f847/value_diag_P4_bearoff.json`).
+
+| faz | val.npz ER | gercek oyun ER | oran |
+|---|---|---|---|
+| contact | 0,004267 | 0,006903 | 1,62x |
+| bar | 0,003028 | 0,006392 | 2,11x |
+| race | 0,002947 | 0,001693 | 0,57x |
+| **bearoff** | **0,000323** | **0,001673** | **5,18x** |
+
+Bearoff ER'si 0,001673 [0,000886, 0,002577], tam isabet 0,669. Kaynak
+kirilimi gnubg2 0,001538 (n=264), self 0,001731 (n=227), random 0,003000
+(n=17) -- fark kaynak karisimindan gelmiyor.
+
+**Sonuc.** Gercek oyun faz paylariyla (contact 0,433 / bar 0,323 / race 0,072
+/ bearoff 0,171) agirliklandirilmis ER:
+
+| kume | agirlikli ER |
+|---|---|
+| referans korpus + bearoff blogu | **0,005467** |
+| `val.npz` | 0,003096 |
+| oran | **1,77x** |
+
+P4'un durust gercek-oyun ER'si **~0,0055**. Bearoff, korpus dogrulama
+bolmesinin en cok yanildigi faz (5,2x) -- ve F8-42'nin bearoff gerilemesini
+olcen tek metrik buydu.
+
+**Karar uzerindeki etkisi.** Bundan sonraki kol karsilastirmalari bearoff
+blogunu da iceren temsili bir kumede yapilir. Referans korpus v3'un %60
+contact tercihi teshis icin dogru, temsil icin degil.
