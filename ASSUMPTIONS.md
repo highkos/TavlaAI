@@ -12128,3 +12128,55 @@ ilk denenecek yol 3-ply `hint` degil **3T kesik rollout** (F8-06/F8-10,
 karsilastirir ve "egri dondu mu" sorusunu yanitlar. Egri 500.000 adimda hala
 iniyorsa butce artirmak hala dogru karardir; donduyse ve ER hala 0.001'in
 uzerindeyse kisit **kapasite** olur (profil `large` -> `xlarge`), etiket degil.
+
+### F8-46.3 -- valCe'nin 200.000 adimda "hala indigi" iddiasi zayif kanita dayaniyordu
+
+**Iddia (F8-44, bir numarali bulgu).** "Her kol yetersiz egitildi; P4
+200.000 adimda hala iniyor, en iyi adim son adim." Kanit: 181.000'de 0.121868,
+200.000'de 0.121641, fark -0.000227.
+
+**Test.** `ml/artifacts/f846/slope2.py`, P4'un 200 noktalik `valHistory`'sini
+pencere pencere dogru-salima sokar.
+
+| pencere | n | egim / 1K | SE | t | karar |
+|---|---|---|---|---|---|
+| 1K-20K | 20 | -0.0026511 | 0.0004300 | -6.17 | inen |
+| 20K-50K | 31 | -0.0001979 | 0.0000294 | -6.73 | inen |
+| 50K-100K | 51 | -0.0001380 | 0.0000106 | -13.06 | inen |
+| 100K-150K | 51 | -0.0000946 | 0.0000055 | -17.36 | inen |
+| 150K-200K | 51 | -0.0000465 | 0.0000031 | -15.00 | inen |
+| 170K-200K | 31 | -0.0000246 | 0.0000041 | -5.98 | inen |
+| 180K-200K | 21 | -0.0000092 | 0.0000058 | -1.58 | duz |
+
+**Sonuc.** Yon dogru, kanit zayif. Egri 200.000'de gercekten iniyor
+(150K-200K, t = -15.00), ama:
+
+1. Tek fark (181K-200K) gurultu araliginin (0.002864) yalnizca %8'i.
+2. Son 20.000 adim duz (t = -1.58).
+3. Egim her ~50K'da yariya iniyor: -0.0001380 -> -0.0000946 -> -0.0000465.
+
+**Kalan butce.** Yarilanma varsayimiyla 200K'dan sonra toplam ~-0.0023
+valCe; asimptot ~0.1193 (P4'un 0.121641'inden %1.9 asagi). 40K->200K gecisi
+4.1% kazandirmisti.
+
+**Karistirici.** P4'un egrisi 200.000 adimlik cosine programindan
+(`CosineAnnealingLR(T_max=steps, eta_min=lr*0.1)`). Ayni adimda 500.000
+adimlik programin ogrenme orani cok daha yuksek (200K'da 0.00069'a karsi
+0.00010). Bu yuzden **ara adim valCe'leri karsilastirilamaz**; yalnizca
+son-vs-son gecerlidir. "Doygunluk" ile "program siniri" ancak 500K kosumuyla
+ayirt edilir.
+
+**Karar uzerindeki etkisi.** Yok. F8-46'nin 500K kosumu zaten kurulmustu ve
+tam olarak bu iki hipotezi ayirt eder. Etkisi **yorumda**: 500K sonucu
+0.1216'ya yakin cikarsa "egri doydu, kisit kapasite/veri" okunur; belirgin
+altinda cikarsa "P4'un programi onu kesmisti, kisit butce" okunur. Ikisi de
+3-ply'i one almaz -- F8-46.1'in birinci gerekcesi (korpus ER 0.005994) hala
+gecerli.
+
+**Cozunurluk kurali (yeni).** Bir egitim butcesi deneyi, beklenen kazanc son
+pencerenin sd'sinin en az 2-3 kati degilse **karar veremez**. valCe 200.000
+adimdan sonra bu esigin altinda; karar ppg'ye ve cok-olcum kuralina
+(F8-45.2) birakilmalidir.
+
+**Dosyalar.** `ml/artifacts/f846/slope.py`, `ml/artifacts/f846/slope2.py`,
+`ml/artifacts/f846/slope_P4.json`.

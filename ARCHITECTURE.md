@@ -8183,3 +8183,92 @@ Etiket derinligi gercekten baglayici hale gelirse ilk denenecek yol budur.
 devami) paralel, `--checkpoint` ile.
 `ml/artifacts/f846/ladder.py` -- iki val egrisini ortak adimlarda karsilastirir,
 ikiye katlama basina marjinal kazanci ve egri dondu mu sorusunu yanitlar.
+
+## 106. F8-46.3 -- valCe bir teshis aracidir, bir karar mercii degil
+
+F8-44 "her kol yetersiz egitildi" derken tek bir sayiya dayandi: valCe'nin
+son adimda hala inmesi. Bu bolum o sayinin **ne kadar inebilecegini** ve
+**hangi kosulda okunamaz hale geldigini** kayda gecirir.
+
+### 106.1 valCe nedir
+
+`capacity_train`/`gnubg_distill.train_policy_head` her `eval_every` adimda
+dogrulama kumesinde dort sayi uretir: `ce` (politika capraz entropisi),
+`top1` (en iyi adayi tutturma), `valueMse`, ve `ce`'nin `valHistory`'ye
+yazilan hali. "valCe" = politika capraz entropisi. Bir **ogrenme** olcusudur:
+etiketi taklit etme kalitesi. Bir **guc** olcusu degildir -- F8-44'un ikinci
+bulgusu tam olarak buydu (P4 valCe'de daha iyi, self-play ER'de daha kotu).
+
+### 106.2 Egri neden doyuma gider
+
+P4'un 200 noktalik egrisi (`ml/artifacts/f846/slope_P4.json`):
+
+| pencere | egim / 1K adim | t |
+|---|---|---|
+| 1K-20K | -0.0026511 | -6.17 |
+| 20K-50K | -0.0001979 | -6.73 |
+| 50K-100K | -0.0001380 | -13.06 |
+| 100K-150K | -0.0000946 | -17.36 |
+| 150K-200K | -0.0000465 | -15.00 |
+| 180K-200K | -0.0000092 | -1.58 |
+
+Egim her ~50K'da yariya iniyor. Iki neden birlikte:
+
+1. **Kapasite/veri doygunlugu.** 164.370 pozisyon, 3.68M aday, `large`
+   (512-512-512). Model etiketlerin ogrenilebilir kismini bitirdiginde
+   egri duzlesir.
+2. **Cosine programi.** `CosineAnnealingLR(T_max=steps, eta_min=lr*0.1)`.
+   Programin sonunda ogrenme orani 0.0001'e iner; egri **mekanik olarak**
+   duzlesir. Bu yuzden "doygunluk" ile "program siniri" ayni egri uzerinde
+   ayirt edilemez.
+
+### 106.3 Cozunurluk siniri
+
+150K-200K penceresinde 51 olcumun standart sapmasi **0.000756**, araligi
+**0.002864**. Yani:
+
+- 0.0002'lik bir fark (F8-44'un kaniti) gurultunun %8'i -- **okunamaz**.
+- 0.0023'luk bir fark (kalan toplam butce) 3 sd -- **sinirda okunur**.
+- 0.0005'lik bir fark -- **okunamaz**.
+
+Sonuc: valCe 200.000 adimdan sonra **karar mercii olmaktan cikar**. Bir kol
+secimini valCe'ye dayandirmak, 0.0005'lik farklari 0.0008'lik gurultude
+aramak demektir.
+
+### 106.4 Program karistiricisi nicel
+
+`lr(t) = eta_min + (lr - eta_min) * (1 + cos(pi * t / T_max)) / 2`,
+`lr = 0.001`, `eta_min = 0.0001`:
+
+| adim | 200K program | 500K program |
+|---|---|---|
+| 50K | 0.00078 | 0.00096 |
+| 100K | 0.00055 | 0.00091 |
+| 200K | 0.00010 | 0.00069 |
+| 300K | -- | 0.00041 |
+| 400K | -- | 0.00019 |
+| 500K | -- | 0.00010 |
+
+**Ayni adimdaki valCe'ler farkli programlarda karsilastirilamaz.** P5'in
+200K'daki valCe'si P4'unkinden yuksek cikacak; bu gerileme degil, daha yuksek
+ogrenme oranidir. Gecerli tek karsilastirma **son-vs-son**.
+
+### 106.5 Tasarim kurali
+
+Bir egitim butcesi deneyi kurarken:
+
+1. **Tek degisken:** yalnizca `--steps` degisir; `--lr`, `--lr-final-ratio`,
+   `--batch`, veri, tohum sabit kalir. Aksi halde program karistiricisi
+   sonucu aciklar.
+2. **Son-vs-son karsilastir:** ara adimlar farkli program noktalaridir.
+3. **Cozunurluk on-kontrolu:** beklenen kazanc, son pencerenin sd'sinin
+   en az 2-3 kati mi? Degilse deney **karar veremez**; ppg'ye gecin.
+4. **valCe tek basina karar vermez.** F8-45.2'nin cok-olcum kurali gecerli:
+   ppg, faz basina kontrol orani, self-play ER, valCe -- hepsi birlikte.
+
+### 106.6 Dosyalar
+
+- `ml/artifacts/f846/slope.py` -- pencere basina fark + gurultu bandi.
+- `ml/artifacts/f846/slope2.py` -- pencere basina dogru-salim + t istatistigi.
+- `ml/artifacts/f846/slope_P4.json` -- sayilar, asimptot tahmini, LR tablosu.
+- `ml/artifacts/f844/train_report_P4.json` -- girdi.

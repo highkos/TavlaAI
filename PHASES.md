@@ -12545,3 +12545,85 @@ adim sayisi 200.000 -> **500.000**. Korpus (`all_dagger3c.npz`), profil
 (`large`), simetri (`higgins-value`), agirliklar, tohum (0) ve cosine programi
 birebir ayni. Amac valCe egrisinin nerede dondugunu ve ppg'nin nereye
 oturdugunu olcmek. 3-ply etiketleri bilerek yok.
+
+## 101. F8-46.3 -- valCe cozunurlugunu tuketti
+
+F8-44'un bir numarali bulgusu "her kol yetersiz egitildi; P4 200.000 adimda
+hala iniyor" idi. Kanit: 181.000 (0.121868) ile 200.000 (0.121641) arasindaki
+0.000227'lik fark. Bu bolum o kaniti test eder ve **kismen yanlis** oldugunu
+gosterir.
+
+### 101.1 Pencere basina egim
+
+`ml/artifacts/f846/slope2.py`, P4'un 200 noktalik `valHistory`'sini pencere
+pencere dogru-salima sokar (`ml/artifacts/f846/slope_P4.json`):
+
+| pencere | n | egim / 1K adim | SE | t | karar |
+|---|---|---|---|---|---|
+| 1K-20K | 20 | -0.0026511 | 0.0004300 | -6.17 | inen |
+| 20K-50K | 31 | -0.0001979 | 0.0000294 | -6.73 | inen |
+| 50K-100K | 51 | -0.0001380 | 0.0000106 | -13.06 | inen |
+| 100K-150K | 51 | -0.0000946 | 0.0000055 | -17.36 | inen |
+| 150K-200K | 51 | -0.0000465 | 0.0000031 | -15.00 | inen |
+| 170K-200K | 31 | -0.0000246 | 0.0000041 | -5.98 | inen |
+| **180K-200K** | 21 | **-0.0000092** | 0.0000058 | **-1.58** | **duz** |
+
+Okuma: egri 200.000'de **gercekten iniyor** (150K-200K, t = -15.00), yani
+F8-44'in yonu dogru. Ama egim her ~50K'da yariya iniyor ve **son 20.000 adim
+duz** (t = -1.58). Tek bir 181K-200K farki gurultu araliginin (0.002864)
+yalnizca %8'i idi; 51 noktalik salim ise egimi goruyor. F8-44'in hatasi
+kanitin **zayifligiydi**, yonunun yanlisligi degil.
+
+### 101.2 Kalan butce
+
+Egim yarilanma varsayimiyla (150K-200K = -0.0000465/1K):
+
+| aralik | beklenen kazanc |
+|---|---|
+| 200K-250K | -0.0012 |
+| 250K-300K | -0.0006 |
+| 300K-500K | -0.0005 |
+| **kalan toplam** | **~-0.0023** |
+
+Yani valCe asimptotu ~**0.1193**, P4'un 0.121641'inden %1.9 asagi. 40K'dan
+200K'ya gecis 4.1% kazandirmisti; 200K'dan 500K'ya gecis bunun **yarisindan
+azi**. Bu, F8-44'un "5x hesaplama 4.1% valCe aliyor" gozlemiyle tutarli ama
+"daha fazla adim buyuk kazanc getirir" beklentisiyle **celisir**.
+
+### 101.3 Karistirici: cosine programi
+
+Bu tablo P4'un **200.000 adimlik** cosine programindan. Ayni adimda 500.000
+adimlik programin ogrenme orani cok daha yuksektir:
+
+| adim | 200K program | 500K program |
+|---|---|---|
+| 100K | 0.00055 | 0.00091 |
+| 200K | 0.00010 | 0.00069 |
+| 300K | -- | 0.00042 |
+| 500K | -- | 0.00010 |
+
+Sonuc: **200.000. adimdaki valCe'ler karsilastirilamaz.** P5'in 200K'daki
+valCe'si P4'unkinden yuksek cikacak ve bu bir gerileme degil, program farki
+olacak. Tek gecerli karsilastirma **son-vs-son**: P4 0.121641'e karsi P5'in
+500K sonucu.
+
+Bu yuzden F8-46'nin 500K kosumu iki hipotezi ayirt eder:
+
+- **H1 (doygunluk):** P5 sonu ~0.1193 ise egri doydu, fazla adim bosa gitti,
+  kisit **kapasite** (`large` -> `xlarge`) veya **veri**.
+- **H2 (program siniri):** P5 sonu 0.1216'nin belirgin altinda (ornegin
+  < 0.118) ise P4'un 200K programi onu kesmisti, kisit **butce** idi.
+
+### 101.4 Neden yine de 500K dogru karar
+
+valCe'nin cozunurlugu 0.000756 (150K-200K sd). 0.0023'lik bir kazanc 3 sd'dir,
+yani **olculebilir**; ama 0.0005'lik bir kazanc olculemez. 500K kosumu tam
+olarak "olculebilir mi" sinirinda. Alternatifi (200K'da durup 3-ply'a gecmek)
+F8-46.1'in birinci gerekcesini -- ogrenme acigi -- hic test etmezdi.
+
+### 101.5 Dosyalar
+
+- `ml/artifacts/f846/slope.py`, `ml/artifacts/f846/slope2.py` -- analiz.
+- `ml/artifacts/f846/slope_P4.json` -- pencere egimleri, gurultu bandi,
+  asimptot tahmini, cosine karistiricisi.
+- `ml/artifacts/f844/train_report_P4.json` -- girdi (200 nokta).

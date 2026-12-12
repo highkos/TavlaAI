@@ -1,0 +1,22 @@
+{
+  "note": "F8-46.3: P4 valCe egrisinde egim var mi? Pencere basina dogru-salim + t istatistigi.",
+  "source": "ml/artifacts/f844/train_report_P4.json valHistory",
+  "windows": [
+    {"window": "1k-20k",   "n": 20, "slopePer1k": -0.0026511, "se": 0.0004300, "t": -6.17,  "verdict": "inen"},
+    {"window": "20k-50k",  "n": 31, "slopePer1k": -0.0001979, "se": 0.0000294, "t": -6.73,  "verdict": "inen"},
+    {"window": "50k-100k", "n": 51, "slopePer1k": -0.0001380, "se": 0.0000106, "t": -13.06, "verdict": "inen"},
+    {"window": "100k-150k","n": 51, "slopePer1k": -0.0000946, "se": 0.0000055, "t": -17.36, "verdict": "inen"},
+    {"window": "150k-200k","n": 51, "slopePer1k": -0.0000465, "se": 0.0000031, "t": -15.00, "verdict": "inen"},
+    {"window": "170k-200k","n": 31, "slopePer1k": -0.0000246, "se": 0.0000041, "t": -5.98,  "verdict": "inen"},
+    {"window": "180k-200k","n": 21, "slopePer1k": -0.0000092, "se": 0.0000058, "t": -1.58,  "verdict": "duz"}
+  ],
+  "windowGains": {
+    "1k-20k": -0.071798,
+    "20k-50k": -0.003401,
+    "50k-100k": -0.009688,
+    "100k-150k": -0.005161,
+    "150k-200k": -0.002763
+  },
+  "reading": "Egri 200K'da iniyor (150-200K t=-15) ama egim her ~50K'da yariya iniyor ve son 20K duz (t=-1.58). 50K daha ~0.0023 valCe eder; kalan toplam ~0.0023 -> asimptot ~0.1193.",
+  "caveat": "Cosine programi karistirici: 200K'lik programda LR 200K'da 0.0001, 500K'lik programda ayni adimda ~0.00069. Bu yuzden 200K'daki valCe'ler karsilastirilamaz; yalnizca son-vs-son karsilastirilabilir."
+}
