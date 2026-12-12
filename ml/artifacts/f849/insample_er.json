@@ -1,0 +1,22 @@
+{
+  "corpus": "F:\\Projects\\VijualStudioski\\TavlaAI_Project\\ml\\runs\\f843\\all_dagger3c.npz",
+  "limit": 2000,
+  "models": {
+    "P4_gammon": {
+      "erVisible": 0.003698,
+      "erVisiblePositions": 1993,
+      "exactMatchRate": 0.809,
+      "maskedChoiceRate": 0.0035,
+      "max": 0.295,
+      "positions": 2000
+    },
+    "P5_gammon": {
+      "erVisible": 0.003554,
+      "erVisiblePositions": 1988,
+      "exactMatchRate": 0.807,
+      "maskedChoiceRate": 0.006,
+      "max": 0.199,
+      "positions": 2000
+    }
+  }
+}

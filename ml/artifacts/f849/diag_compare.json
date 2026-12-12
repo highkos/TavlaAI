@@ -1,0 +1,42 @@
+{
+  "bestMoveAgreement2v3": 0.911935,
+  "bestMoveAgreementPositions": 863,
+  "candidates": {
+    "eval": 21784,
+    "hint2": 21784,
+    "hint3": 13973
+  },
+  "labelCeiling2": 2.6e-05,
+  "labelCeiling2OnSame": 0.0,
+  "labelCeiling2OnSamePositions": 3,
+  "labelCeiling2Positions": 1000,
+  "labelCeiling3": 0.001488,
+  "labelCeiling3Positions": 863,
+  "maskedRate": {
+    "hint2": 0.342804,
+    "hint3": 0.279779
+  },
+  "models": {
+    "P4_gammon": {
+      "erVsEval2": 0.005237,
+      "erVsHint2": 0.005238,
+      "erVsHint2Positions": 1000,
+      "erVsHint3": 0.005616,
+      "erVsHint3Positions": 863
+    },
+    "P5_gammon": {
+      "erVsEval2": 0.005143,
+      "erVsHint2": 0.005138,
+      "erVsHint2Positions": 1000,
+      "erVsHint3": 0.005517,
+      "erVsHint3Positions": 863
+    }
+  },
+  "positions": {
+    "eval": 1000,
+    "hint2": 1000,
+    "hint2SameCandidateSet": 1000,
+    "hint3": 878,
+    "hint3Matched": 863
+  }
+}

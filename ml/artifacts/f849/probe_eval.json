@@ -1,0 +1,11 @@
+{
+  "candidates": 21784,
+  "candidatesMean": 21.784,
+  "labeled": 1000,
+  "plies": 2,
+  "positions": 1000,
+  "seconds": 549.9,
+  "secondsPerPosition": 0.55,
+  "skipReasons": [],
+  "skipped": 0
+}

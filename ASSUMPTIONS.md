@@ -12129,6 +12129,12 @@ karsilastirir ve "egri dondu mu" sorusunu yanitlar. Egri 500.000 adimda hala
 iniyorsa butce artirmak hala dogru karardir; donduyse ve ER hala 0.001'in
 uzerindeyse kisit **kapasite** olur (profil `large` -> `xlarge`), etiket degil.
 
+**Gecersiz (F8-49.1).** "Tavan su an baglayici degil" gerekcesi dogru cikti ve
+gerekce 2'nin olcumu onu dogruladi: 2-ply etiket tavani 0,000026, yani
+etiketler referansin ta kendisi. Gecersiz olan "sonra etiket derinligi"
+kismidir: model tavana 200 kat uzak ve 3-ply etiketlere de ayni uzaklikta,
+yani etiket derinligi bir kaldirac degil. Ayrintilar F8-49.1.
+
 ### F8-46.3 -- valCe'nin 200.000 adimda "hala indigi" iddiasi zayif kanita dayaniyordu
 
 **Iddia (F8-44, bir numarali bulgu).** "Her kol yetersiz egitildi; P4
@@ -12653,3 +12659,112 @@ guclu oldugu (fark 0,1295 ppg, 4,3 standart hata) hala gecerli: o iki olcum
 (~2400 oyun, SE ~0,03). O zamana kadar: (a) "P4 2-ply bilgisi tasiyor"
 denmez, (b) "2-ply'ye kalan mesafe 0,13 ppg" denir -- bu olcum saglam,
 (c) kuplu ve kupsuz ppg'ler asla yan yana konmaz.
+
+### F8-49.1 -- 2-ply etiketleri 2-ply referansinin ta kendisidir: tavan 0,000026
+
+**Varsayim (yeni, F8-46.1'i gecersiz kilar).** 2-ply etiketleri ile ER
+metriginin referansi ayni seydir. Dolayisiyla "daha derin etiket daha iyi
+hedef verir" iddiasi bu kurulumda gecersizdir: daha derin etiket, referansa
+gore **daha kotu** bir hedeftir.
+
+**Olcum.** Ayni 1000 pozisyon (`diag_positions.json`, seed 9000, `max_plies`
+40) uc etiketleyiciyle etiketlendi. `labelCeiling` = o etiket kumesini
+kusursuz taklit eden bir modelin `eval_afterstates(plies=2)` referansina karsi
+alacagi ER.
+
+| etiket kumesi | etiket tavani | pozisyon |
+|---|---|---|
+| `hint --plies 2` | **0,000026** | 1000 |
+| `hint --plies 3` | 0,001488 | 863 |
+
+2-ply etiketler referansa karsi pratikte kusursuz. 3-ply 57 kat kotu, cunku
+3-ply ile 2-ply pozisyonlarin %8,8'inde anlasmiyor
+(`bestMoveAgreement2v3 = 0,912`) ve referans 2-ply.
+
+**Modelin hatasi etiketten bagimsiz.** Ayni 1000 pozisyonda:
+
+| kol | eval 2-ply | hint 2-ply | hint 3-ply |
+|---|---|---|---|
+| P4 | 0,005237 | 0,005238 | 0,005616 |
+| P5 | 0,005143 | 0,005138 | 0,005517 |
+
+`erVsEval2` ile `erVsHint2` dort ondaliga kadar ayni. Model 3-ply etiketlere
+2-ply etiketlere oldugu kadar uzak. Hedefi degistirmek hatayi oynatmiyor:
+hata modelin kendi yaklasim hatasi, 2-ply tavaninin 200 kati.
+
+**Sinir.** Bu varsayim "3-ply daha guclu bir oyuncudur" iddiasini reddetmez.
+Yalnizca **bu metrik altinda** 3-ply etiketlerin bir gerileme oldugunu
+soyler. ER'yi 3-ply referansa karsi olcecek bir metrik kurulursa soru yeniden
+acilir; o zaman 2-ply etiketleri gerileme olur. Metrik degismeden etiket
+degistirmek olcumu karistirir.
+
+**Test.** `ml/artifacts/f849/diag_compare.py` uc etiket kumesini ayni pozisyonlarda
+karsilastirir; `labelCeiling2` 0,001'in uzerine cikarsa varsayim coker.
+
+### F8-49.2 -- 3-ply `hint` korpus uretimi icin kayipli ve yanli
+
+**Varsayim (yeni).** 3-ply `hint` ile korpus etiketlemek, 2-ply korpusla
+karsilastirilabilir bir veri kumesi uretmez.
+
+**Olcum.** Ayni 1000 pozisyonda:
+
+| etiketleyici | sn/pozisyon | tutulan pozisyon | tutulan aday | maskeli |
+|---|---|---|---|---|
+| `hint --plies 2` | 0,59 | 1000/1000 | 21784/21784 | 0,343 |
+| `hint --plies 3` | 4,34 | 878/1000 | 13973/21784 | 0,280 |
+| `eval_afterstates(plies=2)` | 0,55 | 1000/1000 | 21784/21784 | 0,000 |
+
+3-ply 7,4 kat yavas. 122 pozisyon dustu ve dusenler tam olarak yuksek-adayli
+temas pozisyonlari: 3-ply `hint` orada 60 sn zaman asimina carpiyor. Kalan
+878 race/bearoff'a yanli. Adaylarin %36'si kayip.
+
+**Maliyet.** 4,34 sn/pozisyon x 164370 pozisyon = 198 saat (~8 gun) duvar
+saati, 12 paralel isciyle. gnubg burada CPU'ya bagli degil: 10-12 es zamanli
+`gnubg-cli` sureci bile yalnizca onlarca saniye CPU biriktiriyor, yani shard
+sayisini artirmak yardim etmiyor.
+
+**Karistirici.** 3-ply korpus hem etiket degerinde hem aday maskesinde
+farklilasir. Tek degiskenli bir A/B kurulamaz; gozlenen fark etikete mi
+maskeye mi atfedilemez.
+
+**Alternatif.** `eval_afterstates(plies=2)` 2-ply `hint` ile ayni hizda
+(0,55 vs 0,59 sn), tam kapsamli, maskesiz ve etiketleri referansin ta
+kendisi. Egitim korpusunda adaylarin %64'u maskeli
+(`maskedCandidateRate` 0,6404); bu etiketleyici o maskelemeyi kaldirir.
+
+**Test.** `ml/artifacts/f849/label_eval.py` ayni pozisyonlari
+`eval_afterstates(plies=2)` ile etiketler; `probe_eval.json` hiz ve kapsama
+sayilarini verir.
+
+### F8-49.3 -- Kalan ER payi fit siniri, veri ya da etiket siniri degil
+
+**Varsayim (yeni).** Modelin 2-ply referansa karsi 0,0051'lik ER'si
+kapasite/ozellik/amac islevi kaynakli. Daha fazla veri ya da daha derin
+etiket bu bosluga dogrudan dokunmaz.
+
+**Olcum.** Egitim korpusundan (`all_dagger3c.npz`) 2000 pozisyon, ayni
+dosyada sakli etiketlere karsi:
+
+| kol | ornek ici ER | ornek disi ER (selfplay) | fark |
+|---|---|---|---|
+| P4 | 0,003698 | 0,005114 | +%38 |
+| P5 | 0,003554 | 0,004183 | +%18 |
+
+Model kendi gordugu veride 0,0035'in altina inemiyor: etiket tavaninin 137
+kati. Ezberleme yok (`exactMatchRate` 0,81, `maskedChoiceRate` 0,004-0,006),
+yani sorun optimizasyonun cokmemesi degil, temsil gucu.
+
+**P5 kaniti.** Fazladan 300000 adim ornek ici ER'i %4, ornek disi ER'i %18
+iyilestirdi. Adim basina kazanc genellemede, fitte degil. Bu, modelin
+kapasitesine gore hala az egitildigini dusunduruyor -- yani **veri ve takvim**
+hala verimli kaldiraclar, etiket degil.
+
+**Sinir.** "Fit siniri" iddiasi hangi bilesenin (kapasite mi, ozellik mi,
+kayip mi) baglayici oldugunu soylemez. Ucunu ayirmak icin ayri kol gerekir.
+221 boyutlu ozellik kumesinin yakin adaylari ayirma gucu olculmedi; daha derin
+*degerlendirmenin* hala ise yarayabilecegi tek yer orasidir, ama bu bir
+ozellik degisikligi olarak sinanmalidir.
+
+**Test.** Ayni korpusta daha buyuk profil (`large` -> `xlarge`) ornek ici ER'yi
+belirgin dusururse kapasite baglayicidir. Dusurmezse ozellik ya da kayip
+baglayicidir.

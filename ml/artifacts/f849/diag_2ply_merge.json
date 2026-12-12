@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "dists": false,
+    "kind": "policy",
+    "labeled": 1000,
+    "license": "gnubg GPL lisanslidir. Bu modulun urettigi etiketler yalnizca arastirma ve olcum icindir; urun dagitimi oncesinde lisans netlestirilmelidir.",
+    "merged": true,
+    "shardFiles": [
+      "ml\\runs\\f849\\diag_2ply_0.npz",
+      "ml\\runs\\f849\\diag_2ply_1.npz",
+      "ml\\runs\\f849\\diag_2ply_2.npz",
+      "ml\\runs\\f849\\diag_2ply_3.npz",
+      "ml\\runs\\f849\\diag_2ply_4.npz",
+      "ml\\runs\\f849\\diag_2ply_5.npz",
+      "ml\\runs\\f849\\diag_2ply_6.npz",
+      "ml\\runs\\f849\\diag_2ply_7.npz",
+      "ml\\runs\\f849\\diag_2ply_8.npz",
+      "ml\\runs\\f849\\diag_2ply_9.npz",
+      "ml\\runs\\f849\\diag_2ply_10.npz",
+      "ml\\runs\\f849\\diag_2ply_11.npz"
+    ],
+    "shardLabeled": [
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      76
+    ],
+    "shards": 12
+  },
+  "stats": {
+    "cand3tMissing": null,
+    "candidates": 21784,
+    "candidatesMax": 300,
+    "candidatesMean": 21.784,
+    "candidatesMin": 1,
+    "count": 1000,
+    "distMissing": 1000,
+    "hasCand3t": false,
+    "hasCandEquity": true,
+    "hasDist": false,
+    "maskedCandidateRate": 0.6207308116048476,
+    "max": 2.0329999923706055,
+    "mean": 0.23901700046926272,
+    "min": -1.6670000553131104,
+    "std": 0.6029054261015151
+  }
+}

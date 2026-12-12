@@ -8655,3 +8655,83 @@ SE ~0,03). O zamana kadar kuplu ve kupsuz ppg'ler yan yana konmaz.
 - `ml/artifacts/f848/leakcheck.py`, `leakcheck.json` -- sizinti denetimi.
 - `ml/artifacts/f848/bearoff_pool.py`, `bearoff_pool.json` -- birlesik
   bearoff havuzu.
+
+### 108.14 Etiket derinligi baglayici kisit degil
+
+F8-46 plani "once uzun egitim, sonra 3-ply yeniden etiketleme" diyordu.
+F8-49 bu onculu olctu ve **reddetti**. Mekanizma uc olcumde duruyor.
+
+**1. Etiket ile referans ayni sey.** ER metrigi `eval_afterstates(plies=2)`
+uzerinden tanimli (`value_diag.DEFAULT_PLIES = 2`). Ayni 1000 pozisyonda
+`hint --plies 2` etiketleri bu referansa karsi kusursuz sayilir:
+
+| etiket kumesi | etiket tavani (ER) | pozisyon |
+|---|---|---|
+| `hint --plies 2` | 0,000026 | 1000 |
+| `hint --plies 3` | 0,001488 | 863 |
+
+`labelCeiling` = o etiket kumesini kusursuz taklit eden bir modelin 2-ply
+referansina karsi alacagi ER. 2-ply icin 0,000026: `hint --plies 2` bir avuc
+vaka disinda `eval`'in sectigi hamleyi seciyor. Duzeltilecek etiket hatasi
+yok. 3-ply 57 kat kotu, cunku 3-ply ile 2-ply pozisyonlarin %8,8'inde
+anlasmiyor (`bestMoveAgreement2v3 = 0,912`) ve referans 2-ply.
+
+**2. Modelin hatasi etiketten bagimsiz.** Ayni 1000 pozisyonda uc etiket
+kumesine karsi ER:
+
+| kol | eval 2-ply | hint 2-ply | hint 3-ply |
+|---|---|---|---|
+| P4 | 0,005237 | 0,005238 | 0,005616 |
+| P5 | 0,005143 | 0,005138 | 0,005517 |
+
+`erVsEval2` ile `erVsHint2` dort ondaliga kadar ayni -- etiket ile referans
+ayni oldugu icin beklenen. Kritik olan `erVsHint3`: model 3-ply etiketlere
+2-ply etiketlere oldugu kadar uzak. Hedefi degistirmek hatayi oynatmiyor,
+yani hata modelin kendi yaklasim hatasi. Model 2-ply tavaninin 200 kati
+uzaginda.
+
+**3. Sinir fit, veri degil.** Egitim korpusundan (`all_dagger3c.npz`) 2000
+pozisyon, ayni dosyadaki etiketlere karsi:
+
+| kol | ornek ici ER | ornek disi ER | fark |
+|---|---|---|---|
+| P4 | 0,003698 | 0,005114 | +%38 |
+| P5 | 0,003554 | 0,004183 | +%18 |
+
+Model kendi gordugu veride 0,0035'in altina inemiyor: tavanin 137 kati.
+Daha derin etiket bu bosluga dokunmaz, cunku bosluk etiket kaynakli degil.
+P5'in ornek ici kazanci %4, ornek disi kazanci %18 -- fazladan 300000 adim
+**genelleme** aldi.
+
+**Etiketleyici secimi.** 3-ply `hint` pratikte de uygun degil:
+
+| etiketleyici | sn/pozisyon | pozisyon | aday | maskeli |
+|---|---|---|---|---|
+| `hint --plies 2` | 0,59 | 1000/1000 | 21784/21784 | 0,343 |
+| `hint --plies 3` | 4,34 | 878/1000 | 13973/21784 | 0,280 |
+| `eval_afterstates(plies=2)` | 0,55 | 1000/1000 | 21784/21784 | 0,000 |
+
+3-ply 7,4 kat yavas; 122 pozisyon 60 sn zaman asimina carptigi icin dustu ve
+dusenler yuksek-adayli temas pozisyonlari, yani kalan kume race/bearoff'a
+yanli. 164370 pozisyona olceklenince 198 saat (~8 gun). gnubg CPU'ya bagli
+degil, shard artirmak yardim etmiyor.
+
+`eval_afterstates(plies=2)` ayni hizda, tam kapsamli, maskesiz ve etiketleri
+referansin ta kendisi. Egitim korpusunda adaylarin %64'u maskeli
+(`maskedCandidateRate` 0,6404); bu etiketleyici o maskelemeyi kaldirir.
+
+**Mimari sonuc.** Etiket derinligi bir kaldirac degil. Kalan pay uc yerde:
+kapasite/takvim/amac islevi (fit), 221 boyutlu ozellik kumesinin yakin
+adaylari ayirma gucu, ve veri miktari. Ucuncusu en ucuz: P5'in adim basina
+kazanci hala pozitif.
+
+### 108.15 Dosyalar
+
+- `ml/artifacts/f849/README.md` -- faz yazimi.
+- `ml/artifacts/f849/label_eval.py` -- `eval_afterstates` etiketleyici.
+- `ml/artifacts/f849/diag_compare.py` -- tavan/anlasma/ER karsilastirmasi.
+- `ml/artifacts/f849/insample_er.py` -- ornek ici ER.
+- `ml/runs/f849/probe_eval.npz`, `diag_2ply.npz`, `diag_3ply.npz` -- uc
+  etiket kumesi, ayni 1000 pozisyon.
+- `ml/artifacts/f849/diag_compare.json`, `insample_er.json`,
+  `probe_eval.json`, `diag_2ply_merge.json`, `diag_3ply_merge.json`.
