@@ -12759,7 +12759,48 @@ bearoff 0,171) agirliklandirilmis ER:
 Yani P4'un durust gercek-oyun ER'si **~0,0055**, korpusun dogrulama
 bolmesinin soyledigi 0,0031 degil.
 
-### 102.6 Dosyalar
+### 102.6 Temsili degerlendirme kumesi (v4)
+
+F8-47.1 ve F8-47.3 iki ayri yanlilik gosterdi: faz karisimi ve faz icinde
+zorluk. Ikisinin de cozumu ayni -- **temsili bir kume**. `ml/artifacts/f847/eval_v4.py`
+v3'un `cases` + `diagnostic` havuzundan gercek oyun faz paylariyla (contact
+0,433 / bar 0,323 / race 0,072 / bearoff 0,171) 1599 vaka ornekler. `self`
+kaynagi dislanir: onlar modelin kendi oyunu, yani DAgger yanliliginin ta
+kendisi. Havuzda bearoff 281 vaka oldugu icin n daha buyuk olamiyor.
+
+P4'un bu kumede olcumu (`ml/artifacts/f847/value_diag_P4_v4.json`, 2-ply):
+
+| faz | n | pay | ER | SE |
+|---|---|---|---|---|
+| contact | 693 | 0,433 | 0,006818 | 0,001013 |
+| bar | 517 | 0,323 | 0,003598 | 0,000564 |
+| race | 115 | 0,072 | 0,006078 | 0,003097 |
+| bearoff | 274 | 0,171 | 0,001661 | 0,000592 |
+| **toplam** | 1599 | 1,000 | **0,004840** | 0,000531 |
+
+Politika ER'si 0,004840 [0,003867, 0,005950], tam isabet 0,754.
+
+Uc tahmin yan yana:
+
+| yontem | ER |
+|---|---|
+| korpusun kendi dogrulama bolmesi (`val.npz`) | 0,003079 |
+| v3 + bearoff blogu, gercek oyun paylariyla agirlikli | 0,005467 |
+| **temsili kume v4 (dogrudan olcum)** | **0,004840** |
+
+Iki bagimsiz tahmin (agirlikli 0,005467 ve dogrudan 0,004840) birbirini
+~1,2 SE icinde tutuyor. Bearoff blogu da bagimsiz iki ornekte ayni sonucu
+veriyor: 508 vakalik blogu 0,001673, v4'un 274 vakasi 0,001661.
+
+Sonuc: P4'un durust gercek-oyun ER'si **~0,0048-0,0055**; korpusun dogrulama
+bolmesi bunu **1,6-1,8x** kucuk gosteriyor.
+
+**Acik risk.** v3'un `leakFilter` alani `trainingHashes: 0` diyor, yani
+referans korpus hicbir zaman egitim kumesine karsi filtrelenmedi. Bir
+sizinti olsaydi referans ER'si oldugundan **kucuk** cikardi; dolayisiyla
+1,6-1,8x'lik yanlilik bir **alt sinirdir**.
+
+### 102.7 Dosyalar
 
 - `ml/artifacts/f847/README.md` -- yazili ozet.
 - `ml/artifacts/f847/phase_er.py` -- P4'un `val.npz` uzerinde faz-bazli ER'si
@@ -12777,5 +12818,10 @@ bolmesinin soyledigi 0,0031 degil.
 - `ml/artifacts/f847/realplay_er.json` -- agirlikli ER'ler.
 - `ml/artifacts/f847/value_diag_P4_bearoff.json` -- P4'un bearoff blogu
   uzerindeki `value_diag` ciktisi (2-ply).
+- `ml/artifacts/f847/eval_v4.py` -- temsili kumeyi kurar.
+- `ml/artifacts/f847/eval_v4.json` -- 1599 vakalik temsili degerlendirme
+  kumesi (gercek oyun faz paylari, `self` dislanmis).
+- `ml/artifacts/f847/value_diag_P4_v4.json` -- P4'un v4 uzerindeki
+  `value_diag` ciktisi (2-ply, `--per-case`).
 - `ml/phase_experts.py` -- duzeltme (`evaluate_dataset`).
 - `ml/tests/test_phase_experts.py` -- yeni test.

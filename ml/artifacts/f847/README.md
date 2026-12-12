@@ -135,8 +135,50 @@ that measured F8-42's bearoff regression.
 Arm comparisons from now on use a representative set that includes bearoff.
 v3's 60% contact choice is right for *diagnosis*, wrong for *representation*.
 
+## 5. A representative evaluation set (v4)
+
+Both biases -- phase mix and within-phase difficulty -- have the same fix: a
+set sampled with real-play phase shares. `eval_v4.py` draws 1599 cases from
+v3's `cases` + `diagnostic` pools at contact 0.433 / bar 0.323 / race 0.072 /
+bearoff 0.171. The `self` source is excluded: those positions are the model's
+own play, i.e. the DAgger bias itself. The bearoff pool is only 281 cases, so
+n cannot grow past ~1600.
+
+P4 on this set (`value_diag_P4_v4.json`, 2-ply):
+
+| phase | n | share | ER | SE |
+|---|---|---|---|---|
+| contact | 693 | 0.433 | 0.006818 | 0.001013 |
+| bar | 517 | 0.323 | 0.003598 | 0.000564 |
+| race | 115 | 0.072 | 0.006078 | 0.003097 |
+| bearoff | 274 | 0.171 | 0.001661 | 0.000592 |
+| **total** | 1599 | 1.000 | **0.004840** | 0.000531 |
+
+Policy ER 0.004840 [0.003867, 0.005950], exact match 0.754.
+
+Three estimates side by side:
+
+| method | ER |
+|---|---|
+| the corpus's own val split (`val.npz`) | 0.003079 |
+| v3 + bearoff block, real-play weighted | 0.005467 |
+| **representative set v4 (direct measurement)** | **0.004840** |
+
+The two independent estimates (0.005467 weighted, 0.004840 direct) agree to
+within ~1.2 SE. The bearoff block also agrees across two independent samples:
+0.001673 on the 508-case block, 0.001661 on v4's 274 cases.
+
+So P4's honest real-play ER is **~0.0048-0.0055**, and the corpus val split
+understates it by **1.6-1.8x**.
+
+**Open risk.** v3's `leakFilter` block reports `trainingHashes: 0` -- the
+reference corpus was never actually filtered against the training set. A leak
+would make the reference ER *smaller*, so 1.6-1.8x is a **lower bound**.
+
 ## Files (continued)
 
 * `bearoff_eval.py`, `bearoff_eval.json` -- the 508-case bearoff block.
 * `realplay_er.py`, `realplay_er.json` -- real-play-weighted ER.
 * `value_diag_P4_bearoff.json` -- P4 on the bearoff block (2-ply).
+* `eval_v4.py`, `eval_v4.json` -- the representative evaluation set (1599 cases).
+* `value_diag_P4_v4.json` -- P4 on v4 (2-ply, `--per-case`).

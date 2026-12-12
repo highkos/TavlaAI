@@ -8372,7 +8372,36 @@ yoksa hem seviye hem de faz-bazli teshis yanli olur. Referans korpus v3'un
 contact'i %60'a cikarmasi bilincli bir **teshis** tercihiydi (sinyal orada);
 temsili bir kume icin bearoff blogu sart.
 
-### 107.6 Dosyalar
+### 107.6 Temsili degerlendirme kumesi
+
+Yanliligin iki bileseninin de cozumu ayni: gercek oyun faz paylariyla
+orneklenmis bir kume. `ml/artifacts/f847/eval_v4.json` (1599 vaka, contact
+0,433 / bar 0,323 / race 0,072 / bearoff 0,171, `self` kaynagi dislanmis).
+
+P4'un olcumu:
+
+| faz | n | ER | SE |
+|---|---|---|---|
+| contact | 693 | 0,006818 | 0,001013 |
+| bar | 517 | 0,003598 | 0,000564 |
+| race | 115 | 0,006078 | 0,003097 |
+| bearoff | 274 | 0,001661 | 0,000592 |
+| **toplam** | 1599 | **0,004840** | 0,000531 |
+
+Uc tahmin birbirini tutuyor:
+
+| yontem | ER |
+|---|---|
+| korpus dogrulama bolmesi | 0,003079 |
+| v3 + bearoff, agirlikli | 0,005467 |
+| temsili kume v4 | 0,004840 |
+
+Tasarim sonucu: **degerlendirme kumesi bir sabit varlik olarak tutulur**
+(`eval_v4.json`), her kol ayni kumede olculur ve `--per-case` ile esli
+karsilastirmaya acik kalir. Kume degisirse sayilar karsilastirilamaz --
+F8-46.3'un valCe icin soyledigi kuralin ER karsiligi.
+
+### 107.7 Dosyalar
 
 - `ml/artifacts/f847/README.md` -- yazili ozet.
 - `ml/artifacts/f847/phase_er.py`, `ml/artifacts/f847/ref_phase_er.py` --
@@ -8385,5 +8414,8 @@ temsili bir kume icin bearoff blogu sart.
   gercek oyun paylariyla agirliklandirilmis ER.
 - `ml/artifacts/f847/value_diag_P4_bearoff.json` -- P4'un bearoff blogu
   uzerindeki olcumu.
+- `ml/artifacts/f847/eval_v4.py`, `ml/artifacts/f847/eval_v4.json` --
+  temsili degerlendirme kumesi (1599 vaka).
+- `ml/artifacts/f847/value_diag_P4_v4.json` -- P4'un v4 uzerindeki olcumu.
 - `ml/phase_experts.py` -- `evaluate_dataset` duzeltmesi.
 - `ml/tests/test_phase_experts.py` -- `test_evaluate_dataset_accepts_symmetric_model`.

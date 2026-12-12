@@ -12294,3 +12294,45 @@ olcen tek metrik buydu.
 **Karar uzerindeki etkisi.** Bundan sonraki kol karsilastirmalari bearoff
 blogunu da iceren temsili bir kumede yapilir. Referans korpus v3'un %60
 contact tercihi teshis icin dogru, temsil icin degil.
+
+### F8-47.4 -- Temsili kume: P4'un gercek-oyun ER'si 0,0048
+
+**Iddia (F8-47.1/47.3'un sentezi).** Yanliligin iki bileseni var: faz
+karisimi (%23) ve faz icinde zorluk (%77). Ikisinin de cozumu temsili bir
+kume.
+
+**Test.** `ml/artifacts/f847/eval_v4.py`, v3'un `cases` + `diagnostic`
+havuzundan gercek oyun faz paylariyla 1599 vaka ornekler (contact 0,433 /
+bar 0,323 / race 0,072 / bearoff 0,171). `self` kaynagi dislanir. P4
+`value_diag` ile 2-ply olculdu.
+
+| faz | n | pay | ER | SE |
+|---|---|---|---|---|
+| contact | 693 | 0,433 | 0,006818 | 0,001013 |
+| bar | 517 | 0,323 | 0,003598 | 0,000564 |
+| race | 115 | 0,072 | 0,006078 | 0,003097 |
+| bearoff | 274 | 0,171 | 0,001661 | 0,000592 |
+| **toplam** | 1599 | 1,000 | **0,004840** | 0,000531 |
+
+Politika ER'si 0,004840 [0,003867, 0,005950], tam isabet 0,754.
+
+**Sonuc.** Uc tahmin:
+
+| yontem | ER |
+|---|---|
+| korpus dogrulama bolmesi (`val.npz`) | 0,003079 |
+| v3 + bearoff blogu, agirlikli | 0,005467 |
+| temsili kume v4 | 0,004840 |
+
+Iki bagimsiz tahmin ~1,2 SE icinde tutuyor. Bearoff blogu da iki bagimsiz
+ornekte ayni: 508 vaka 0,001673, v4'un 274 vakasi 0,001661.
+
+P4'un durust gercek-oyun ER'si **~0,0048-0,0055**; korpus dogrulama bolmesi
+1,6-1,8x kucuk gosteriyor.
+
+**Acik risk.** v3'un `leakFilter` alani `trainingHashes: 0` diyor -- referans
+korpus hicbir zaman egitim kumesine karsi filtrelenmedi. Sizinti olsaydi
+referans ER'si kucuk cikardi, yani 1,6-1,8x bir **alt sinirdir**.
+
+**Karar uzerindeki etkisi.** Bundan sonraki butun kol karsilastirmalari
+`ml/artifacts/f847/eval_v4.json` uzerinde, `--per-case` ile yapilir.
