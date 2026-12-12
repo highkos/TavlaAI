@@ -8052,3 +8052,27 @@ P4 butun arm'larin en iyi ppg'si ve %50'nin uzerine cikan ilk arm. P4 - P3c
 kontrol kapisinda da bar (1.073x) ve bearoff (2.394x) fazlarinda en iyi;
 **uc bagimsiz olcum ayni yeri gosteriyor.** Sampiyon:
 `ml/artifacts/f844/champion_P4.onnx`. Baslangic denge degeri 0.140847.
+
+
+## 104. F8-45 -- gercek mesafe: P4 vs gnubg 2-ply
+
+F8-44 P4'u gnubg 0-ply'ye karsi -0.0040 ppg ile sampiyon ilan etti. 0-ply bir
+taban. Ayni model gnubg 2-ply'ye karsi olculdu.
+
+| rakip | ppg | %95 GA | kazanma |
+|---|---|---|---|
+| gnubg 0-ply | -0.0040 | [-0.0630, +0.0555] | 1007/2000 (0.5035) |
+| **gnubg 2-ply** | **-0.1335** | **[-0.1925, -0.0745]** | **906/2000 (0.4530)** |
+
+0-ply -> 2-ply gecisi 0.1295 ppg. Eslestirilmis fark -0.2670
+[-0.3730, -0.1610].
+
+**Geciskenlik testi.** `ppg_levels.md`: gnubg 0-ply vs 2-ply @ money =
+-0.2229 ppg. P4 tam 0-ply kadar guclu olsaydi 2-ply'ye karsi -0.2189 olurdu.
+Olculen -0.1335, yani **0.085 ppg daha iyi** ve gecisken tahmin olculen
+GA'nin disinda. P4 gnubg 2-ply etiketlerinden damitildigi icin 0-ply'de
+olmayan 2-ply bilgisini tasiyor. **2-ply'ye kalan mesafe 0.22 degil 0.13
+ppg.** 0-ply kapisi modeli kucumsuyor.
+
+Sonuc: raporlanan sayi "-0.13 ppg vs gnubg 2-ply" olmali. 0-ply kapisi hizli
+iterasyon icin kalir ama raporlanan sonuc olamaz. Siradaki hedef 2-ply.

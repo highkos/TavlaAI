@@ -12285,3 +12285,70 @@ vekil, karar ppg ile verildi.
 "butce gercek bir kisitti" bulgusunu ppg tarafindan dogruluyor. Ama kazanc
 hala gurultu icinde ve valCe egrisi 200.000 adimda donmemis; 400-600 bin
 adim denenmeli.
+
+
+## 99. F8-45 -- gercek mesafe: P4 vs gnubg 2-ply
+
+F8-44 P4'u **gnubg 0-ply**'ye karsi -0.0040 ppg ile sampiyon ilan etti.
+0-ply bir taban, hedef degil. Bu bolum ayni modeli **gnubg 2-ply**'ye karsi
+olcuyor.
+
+### 99.1 Olcum
+
+2000 oyun, eslestirilmis zar + renk takasi, tohum 2026, 2 isci, `policy` yolu,
+kupsuz para oyunu.
+
+| rakip | ppg | %95 GA | kazanma | ply/oyun |
+|---|---|---|---|---|
+| gnubg 0-ply | -0.0040 | [-0.0630, +0.0555] | 1007/2000 (0.5035) | 55.4 |
+| **gnubg 2-ply** | **-0.1335** | **[-0.1925, -0.0745]** | **906/2000 (0.4530)** | 56.3 |
+
+Eslestirilmis fark (2-ply'e karsi) -0.2670 [-0.3730, -0.1610]. Bitmeyen oyun 0.
+
+0-ply'den 2-ply'ye gecis **0.1295 ppg** ediyor. Gercek mesafe bu ve bundan
+sonraki her arm bu sayi ile yargilanmali.
+
+### 99.2 P4 "0-ply arti epsilon" degil
+
+`ml/artifacts/ppg_levels.md` gnubg'yi kendine karsi olcuyor: **0-ply vs 2-ply
+@ money = -0.2229 ppg [-0.3425, -0.1037]** (2400 oyun).
+
+P4 tam olarak gnubg 0-ply kadar guclu olsaydi geciskenlik (transitivity) onu
+
+    -0.2229 + (-0.0040) = -0.2189 ppg
+
+koyardi. Olculen **-0.1335**, yani gecisken tahminden **0.085 ppg daha iyi**
+ve gecisken tahmin olculen %95 GA'nin disinda. Geciskenlik varsayimi altinda
+fark gercek.
+
+**Yorum.** P4 gnubg **2-ply** etiketlerinden damitildi, yani gnubg 0-ply'de
+olmayan 2-ply bilgisini tasiyor; ayrica 0-ply'yi yenmek icin ayarlandi.
+2-ply'ye karsi 0-ply'den gercekten daha guclu. **2-ply'ye kalan mesafe
+0.22 degil, 0.13 ppg.**
+
+Bu ayni zamanda 0-ply kapisinin modeli **kucumsedigini** gosteriyor: butun
+F8-4x raporlari 0-ply'ye karsi olculdu ve model o sayilarin gosterdiginden
+daha iyi.
+
+### 99.3 Ne degisiyor
+
+1. **Baslik sayi degisiyor.** Projenin durumu "-0.13 ppg vs gnubg 2-ply"
+   olarak raporlanmali, "-0.004 vs 0-ply" degil. Ikincisi bir taban.
+2. **0-ply kapisi hizli iterasyon icin hala yararli** -- 1.5x daha hizli ve
+   arm'lari ayni sirada diziyor -- ama raporlanan sonuc olamaz.
+3. **Siradaki hedef 2-ply.** 400-600 bin adimlik kosu 2-ply sayisi ile
+   yargilanmali.
+4. **Geciskenlik artik test edilmeye deger bir varsayim.** 0.085 ppg'lik
+   fark P4'un 2-ply bilgisi de olabilir, gnubg'nin kendine-oynama seviye
+   farkinin baska bir rakibe gecmemesi de. Ayni kosumla dogrudan
+   0-ply-vs-2-ply olcumu bunu cozer.
+
+### 99.4 Sinirlar
+
+- Tek tohum, tek rakip, 2000 oyun. SE 0.030; 0-ply/2-ply farki (0.1295)
+  4.3 SE, yani adimin kendisi saglam.
+- Geciskenlik argumani gnubg'nin kendine-oynama seviye farkinin gectigini
+  varsayiyor. Gecmeyebilir.
+- 2-ply hala dunya sampiyonu degil. gnubg 2-ply kabaca orta-ileri insan
+  seviyesi; dunya sampiyonu bari 3-ply ve uzeri, arti kup.
+- Yalniz kupsuz para oyunu. Kup yok, mac yok.
