@@ -8272,3 +8272,88 @@ Bir egitim butcesi deneyi kurarken:
 - `ml/artifacts/f846/slope2.py` -- pencere basina dogru-salim + t istatistigi.
 - `ml/artifacts/f846/slope_P4.json` -- sayilar, asimptot tahmini, LR tablosu.
 - `ml/artifacts/f844/train_report_P4.json` -- girdi.
+
+## 107. F8-47 -- Degerlendirme kumesi bir tasarim kararidir
+
+F8-47 iki sey gosterdi: (a) `evaluate_dataset` simetrik modelde cokuyordu,
+(b) ayni model iki farkli degerlendirme kumesinde 1,95x farkli ER veriyor.
+Ikincisi bir **mimari** bulgu: ER sayisi modelin ozelligi degil, model ile
+kume ciftinin ozelligi.
+
+### 107.1 Girdi sekli sozlesmesi
+
+`HigginsNet.forward` renk takasini `x.index_select(1, self.flip_index)` ile
+yapar. `flip_index` **221'lik ozellik eksenini** indeksler. Bu, `forward`'in
+girdisinin **her zaman 2-B `[N, 221]`** oldugu anlamina gelir; aday ekseni
+tasiyan 3-B `[N, L, 221]` girdi sessizce yanlis ekseni indeksler.
+
+Kural: aday kumesi tasiyan her cagiran, ileri gecisten once duzlestirir.
+`gnubg_distill._batch_tensors` bunu zaten yapiyordu; `phase_experts.evaluate_dataset`
+yapmiyordu. Duzeltme:
+
+    out = model(torch.from_numpy(xb).reshape(-1, flat.shape[1]).to(device))
+
+Bu bir **sozlesme** olarak test edildi
+(`test_evaluate_dataset_accepts_symmetric_model`), cunku hata yalnizca
+`width < 221` olan partilerde ve yalnizca simetrik mimaride patliyor --
+yani kolayca geri gelebilecek bir hata.
+
+### 107.2 ER bir kume ozelligidir
+
+Ayni model (P4), iki kume:
+
+| kume | n | ER |
+|---|---|---|
+| `val.npz` (DAgger korpusunun dogrulama bolmesi) | 16.397 | 0,003079 |
+| referans korpus v3 | 1.000 | 0,005994 |
+
+Fark iki bilesene ayriliyor:
+
+| bilesen | deger | pay |
+|---|---|---|
+| faz karisimi | 0,000680 | %23,3 |
+| faz icinde zorluk | 0,002235 | %76,7 |
+
+Faz icinde bile ayni yon yok:
+
+| faz | val.npz ER | referans ER | oran |
+|---|---|---|---|
+| contact | 0,004267 | 0,006903 | 1,62x |
+| bar | 0,003028 | 0,006392 | 2,11x |
+| race | 0,002947 | 0,001693 | 0,57x |
+
+Yani DAgger kumesi contact ve bar'da **kolay**, race'te **zor**. Tek bir
+yeniden agirliklandirma bunu duzeltmez; iki kume farkli dagilimlardan geliyor.
+
+### 107.3 Neden: DAgger kendi dagilimini uretir
+
+DAgger korpusu modelin kendi oyunundan toplanir. Toplanan pozisyonlar
+modelin **ulastigi** pozisyonlardir; modelin kotu oynadigi dallara hic
+girilmez. Bu, korpusun sistematik olarak modelin iyi oynadigi alt kumeye
+kaymasi demektir -- ve tam olarak gozlenen yon budur.
+
+Referans korpus ise gercek oyunlardan orneklenir (`realGamePhaseWeights`,
+`contactShareMin = 0.6`), yani modelin **karsilasacagi** dagilimdan.
+
+### 107.4 Tasarim kurali
+
+1. **Kol secimi temsili bir kumede yapilir.** Kendi korpusunun dogrulama
+   bolmesi bir *egitim* olcusudur (asiri ogrenme tespiti), bir *guc*
+   olcusu degil.
+2. **Temsili kume bearoff icermeli.** Referans korpus v3'te hic bearoff yok;
+   gercek oyunda %17,1. Bu bosluk F8-44'un bearoff oranlarini da etkiliyor.
+3. **Faz-bazli raporlama zorunlu.** Tek bir ortalama ER iki kumeyi
+   karsilastirmaz; faz kirilimi karsilastirir.
+4. **ER'in mutlak degeri degil, ayni kumedeki kollar arasi fark anlamli.**
+   F8-41..F8-44'un kol karsilastirmalari ayni (yanli) kumede yapildi, yani
+   *siralama* hala gecerli olabilir; *mutlak seviye* degil.
+
+### 107.5 Dosyalar
+
+- `ml/artifacts/f847/README.md` -- yazili ozet.
+- `ml/artifacts/f847/phase_er.py`, `ml/artifacts/f847/ref_phase_er.py` --
+  iki tarafin faz-bazli olcumu.
+- `ml/artifacts/f847/phase_er.json`, `ml/artifacts/f847/ref_phase_er.json` --
+  sayilar.
+- `ml/phase_experts.py` -- `evaluate_dataset` duzeltmesi.
+- `ml/tests/test_phase_experts.py` -- `test_evaluate_dataset_accepts_symmetric_model`.

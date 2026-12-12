@@ -12627,3 +12627,114 @@ F8-46.1'in birinci gerekcesini -- ogrenme acigi -- hic test etmezdi.
 - `ml/artifacts/f846/slope_P4.json` -- pencere egimleri, gurultu bandi,
   asimptot tahmini, cosine karistiricisi.
 - `ml/artifacts/f844/train_report_P4.json` -- girdi (200 nokta).
+
+## 102. F8-47 -- evaluate_dataset cokuyordu ve ER 1.95x sisirilmis
+
+F8-47 veri olcekleme deneyine hazirlanirken iki bulgu cikti: biri duz bir
+hata, biri butun F8-41..F8-44 kol karsilastirmalarini gecersiz kilan bir
+olcum yanliligi.
+
+### 102.1 Simetrik modelde cokme
+
+`phase_experts.evaluate_dataset` partiyi `[k, width, 221]` olarak kurup
+`model(...)`'i dogrudan cagiriyordu. `HigginsNet.forward` ise
+
+    x = x.index_select(1, self.flip_index)
+
+yapar; `flip_index` **221'lik ozellik eksenini** indeksler. 3-B tensorde bu
+indeks **aday eksenine** uygulanir, dolayisiyla `width < 221` olan her parti
+patlar:
+
+    CUDA error: device-side assert triggered
+    Indexing.cu:1308 srcIndex < srcSelectDimSize
+
+(CPU'da: `RuntimeError: INDICES element is out of DATA bounds, id=188
+axis_dim=3`.)
+
+Egitim bunu hic gormedi cunku `gnubg_distill._batch_tensors` girdiyi
+`xb.reshape(-1, 221)` olarak dondurur. Mevcut test de gormedi: `profile="small"`
+ve `--symmetry` yoktu; simetrik olmayan modelde `forward` icinde flip yok.
+
+Duzeltme, ileri gecisten once duzlestirmek:
+
+    out = model(torch.from_numpy(xb).reshape(-1, flat.shape[1]).to(device))
+
+`ml/tests/test_phase_experts.py` icine `test_evaluate_dataset_accepts_symmetric_model`
+eklendi. Testin hatayi **gercekten yakaladigini** duzeltmeyi gecici olarak geri
+alarak dogruladim. Test sayaci 2337 -> 2338, toplam 2900 -> 2901.
+
+### 102.2 ER farki: 1.95x
+
+Ayni model (P4), iki degerlendirme kumesi:
+
+| degerlendirme kumesi | n | politika ER |
+|---|---|---|
+| `val.npz` (kendi korpusunun dogrulama bolmesi) | 16.397 | **0,003079** |
+| referans korpus v3 (1000 vakanin tamami) | 1.000 | **0,005994** |
+
+Oran 1,95x. Iki aciklama var:
+
+- **H1 faz karisimi** -- `val.npz` kolay fazlardan olusuyor.
+- **H2 dagilim/zorluk** -- ayni fazin icinde bile `val.npz` daha kolay.
+
+### 102.3 Ayristirma
+
+Faz karisimi:
+
+| faz | val.npz n | val.npz pay | referans n | referans pay |
+|---|---|---|---|---|
+| contact | 5.271 | 0,321 | 600 | 0,600 |
+| bar | 8.092 | 0,494 | 250 | 0,250 |
+| bearoff | 2.077 | 0,127 | 0 | 0,000 |
+| race | 957 | 0,058 | 150 | 0,150 |
+| closed | 0 | 0,000 | 0 | 0,000 |
+
+DAgger korpusu %49 bar ve %13 bearoff; referans korpus %60 contact ve hic
+bearoff yok. `val.npz`'nin faz-bazli ER'sini referans karisimiyla
+agirliklandirinca **0,003759** cikiyor -- 0,005994 degil.
+
+Faz icinde:
+
+| faz | val.npz ER | SE | referans ER | SE | oran | z |
+|---|---|---|---|---|---|---|
+| contact | 0,004267 | 0,000198 | 0,006903 | 0,000859 | 1,62x | +2,99 |
+| bar | 0,003028 | 0,000128 | 0,006392 | 0,001169 | 2,11x | +2,86 |
+| race | 0,002947 | 0,000404 | 0,001693 | 0,000368 | 0,57x | -2,30 |
+| bearoff | 0,000323 | 0,000048 | -- | -- | -- | -- |
+
+Ayristirma:
+
+| bilesen | deger | farkin payi |
+|---|---|---|
+| toplam fark (0,005994 - 0,003079) | 0,002915 | %100 |
+| faz karisimi (0,003759 - 0,003079) | 0,000680 | %23,3 |
+| faz icinde (0,005994 - 0,003759) | 0,002235 | %76,7 |
+
+**H1 farkin %23'u, H2 %77'si.** Yani korpusun dogrulama bolmesi yalnizca faz
+dengesizligi degil; contact ve bar icinde gercek oyundan 1,6-2,1x daha kolay,
+race icinde ise 1,7x daha zor.
+
+### 102.4 Sonuclar
+
+1. P4'un gercek politika ER'si **~0,006**, 0,003 degil. F8-41..F8-44'teki
+   butun kol karsilastirmalari 0,003 olcegindeki sayiyi kullandi.
+2. Yanlilik bir **dagilim** yanliligi, karisim yanliligi degil. Yeniden
+   agirliklandirma duzeltmiyor; yalnizca temsili bir ornekte olcmek duzeltir.
+3. Referans korpus durust olcum ama 1000 vaka ve bearoff yok. Temsili bir
+   degerlendirme kumesi bearoff'u da icermeli.
+4. Mekanizma: DAgger korpusu kendi kendine oyundan tureiyor, yani
+   pozisyonlar modelin **kendi oyununun** urettigi pozisyonlar -- tam olarak
+   iyi oynadigi alt kume.
+
+### 102.5 Dosyalar
+
+- `ml/artifacts/f847/README.md` -- yazili ozet.
+- `ml/artifacts/f847/phase_er.py` -- P4'un `val.npz` uzerinde faz-bazli ER'si
+  (`.pt` kontrol noktasindan).
+- `ml/artifacts/f847/ref_phase_er.py` -- P4'un referans korpusta faz-bazli
+  ER'si, `ml/artifacts/f844/value_diag_P4.json` `perCase["policy"]`'den
+  gruplanmis.
+- `ml/artifacts/f847/phase_er.json`, `ml/artifacts/f847/ref_phase_er.json` --
+  yukaridaki sayilar.
+- `ml/phase_experts.py` -- duzeltme (`evaluate_dataset`).
+- `ml/tests/test_phase_experts.py` -- yeni test.

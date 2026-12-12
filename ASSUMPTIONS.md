@@ -12180,3 +12180,78 @@ adimdan sonra bu esigin altinda; karar ppg'ye ve cok-olcum kuralina
 
 **Dosyalar.** `ml/artifacts/f846/slope.py`, `ml/artifacts/f846/slope2.py`,
 `ml/artifacts/f846/slope_P4.json`.
+
+### F8-47.1 -- Korpusun dogrulama bolmesi gercek ER'yi 1,95x kucuk gosteriyor
+
+**Iddia (F8-41'den beri ortuk).** `all_dagger3c.npz`'nin dogrulama
+bolmesindeki ER, modelin gercek hata oranidir. F8-44 P4 icin 0,003082
+bildirdi; F8-41..F8-44'un butun kol karsilastirmalari bu olcekte yapildi.
+
+**Test.** Ayni model (P4) iki kumede olculdu:
+`ml/artifacts/f847/phase_er.py` kendi korpusunun dogrulama bolmesinde
+(`val.npz`, n = 16.397), `ml/artifacts/f847/ref_phase_er.py` referans korpus
+v3'te (n = 1.000, `ml/artifacts/f844/value_diag_P4.json` `perCase["policy"]`).
+
+| kume | n | ER |
+|---|---|---|
+| `val.npz` | 16.397 | 0,003079 |
+| referans korpus v3 | 1.000 | 0,005994 |
+
+**Sonuc.** Oran 1,95x. Iki aciklama ayrildi:
+
+| bilesen | deger | farkin payi |
+|---|---|---|
+| toplam fark | 0,002915 | %100 |
+| faz karisimi | 0,000680 | %23,3 |
+| faz icinde zorluk | 0,002235 | %76,7 |
+
+Faz karisimi farki buyuk: `val.npz` %49,4 bar + %12,7 bearoff, referans
+korpus %60 contact + %25 bar + %15 race ve **hic bearoff yok**. Ama
+yeniden agirliklandirma farkin yalnizca %23'u. Faz icinde bile yon tutarli
+degil:
+
+| faz | val.npz ER | referans ER | oran | z |
+|---|---|---|---|---|
+| contact | 0,004267 | 0,006903 | 1,62x | +2,99 |
+| bar | 0,003028 | 0,006392 | 2,11x | +2,86 |
+| race | 0,002947 | 0,001693 | 0,57x | -2,30 |
+
+**Mekanizma.** DAgger korpusu modelin kendi oyunundan toplanir; toplanan
+pozisyonlar modelin **ulastigi** pozisyonlardir, kotu oynadigi dallara
+girilmez. Korpus sistematik olarak modelin iyi oynadigi alt kumeye kayar.
+Referans korpus gercek oyunlardan orneklenir, yani modelin karsilasacagi
+dagilimdan.
+
+**Karar uzerindeki etkisi.**
+
+1. P4'un gercek politika ER'si **~0,006**, 0,003 degil.
+2. Kol **siralamasi** hala gecerli olabilir -- butun kollar ayni yanli
+   kumede olculdu. **Mutlak seviye** gecersiz.
+3. Bundan sonra kol secimi temsili bir kumede yapilir; kendi korpusunun
+   dogrulama bolmesi yalnizca asiri ogrenme tespiti icin kullanilir.
+4. Temsili kume bearoff da icermeli (gercek oyunda %17,1; referans korpusta
+   %0).
+
+### F8-47.2 -- `evaluate_dataset` simetrik modelde cokuyordu
+
+**Iddia (ortuk).** `phase_experts.evaluate_dataset` her modelle calisir.
+
+**Test.** P4 (simetrik, `higgins-value`) ile `val.npz` uzerinde cagrildi:
+
+    CUDA error: device-side assert triggered
+    Indexing.cu:1308 srcIndex < srcSelectDimSize
+
+**Kok neden.** `evaluate_dataset` partiyi `[k, width, 221]` kurup `model(...)`'i
+dogrudan cagiriyordu. `HigginsNet.forward` `x.index_select(1, self.flip_index)`
+yapar ve `flip_index` **221'lik ozellik eksenini** indeksler; 3-B tensorde bu
+**aday eksenine** uygulanir, dolayisiyla `width < 221` olan her parti patlar.
+Egitim gormedi cunku `gnubg_distill._batch_tensors` `xb.reshape(-1, 221)`
+dondurur. Mevcut test gormedi cunku `profile="small"` ve `--symmetry` yoktu.
+
+**Duzeltme.** `out = model(torch.from_numpy(xb).reshape(-1, flat.shape[1]).to(device))`.
+Test eklendi: `test_evaluate_dataset_accepts_symmetric_model`. Testin hatayi
+gercekten yakaladigini duzeltmeyi gecici olarak geri alarak dogruladim
+(`RuntimeError: INDICES element is out of DATA bounds, id=188 axis_dim=3`).
+
+**Karar uzerindeki etkisi.** Yok; ama F8-47'nin butun olcumleri bu duzeltmeye
+bagliydi. Test sayaci 2337 -> 2338, toplam 2900 -> 2901.
