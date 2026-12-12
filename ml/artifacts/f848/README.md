@@ -88,8 +88,9 @@ the F8-45.2 multi-measure rule, now with a measure that actually ranks.
 ## 4. Where P4's advantage lives
 
 P4 is best on bar (0.003598, the lowest of all ten arms) and contact
-(0.006818, second lowest after P3's 0.007263). It is **worst on race**
-(0.006078 vs 0.0019-0.0057 for everyone else).
+(0.006818, second lowest after P3's 0.007263). On race it reads worst
+(0.006078 vs 0.0019-0.0057 for everyone else) -- but that is an n=115
+artefact; see section 7.
 
 That is consistent with F8-44's per-phase control ratios (P4 best on bar
 1.073x and bearoff 2.394x) and it is a warning: P4's race play regressed and
@@ -101,9 +102,8 @@ is 150 one-sided cases.
 1. **eval_v4 is the standard evaluation set from now on.** Every arm
    comparison uses it, with `--per-case` so the paired test is available.
 2. **P4 is confirmed as the champion** on a measure that ranks correctly.
-3. **Race needs its own block.** P4 is the worst arm on race and the sample
-   is 115 cases, 149/150 one-sided. A race block is the next measurement gap
-   after bearoff.
+3. **Race needs its own block.** The n=115 race sample is too small to rank
+   the arms; section 7 builds a 560-case block and the ranking changes.
 4. **Do not read the ER level as ppg.** Use the rank.
 
 ## 6. Stability: a second set of the same design
@@ -162,6 +162,49 @@ So the honest statement is: **ER separates the champion and the floor from the
 pack, but not the pack from itself.** rho is between -0.6 and -1.0 depending
 on the draw.
 
+## 7. The race block: P4 is mid-pack, not worst
+
+Section 4 read P4 as the worst arm on race. That came from 115 cases with a
+SE of 0.0031. `race_block.py` collects **every** non-`self` race case in v3
+(`cases` + `diagnostic`) into one 560-case block and the five arms with a ppg
+measurement were measured on it.
+
+| arm | ER | 95% CI | exact |
+|---|---|---|---|
+| P3d | 0.002950 | [0.002034, 0.004055] | 0.463 |
+| P2 | 0.003354 | [0.002166, 0.004830] | 0.482 |
+| P3c | 0.003384 | [0.002204, 0.004834] | 0.479 |
+| **P4** | **0.004091** | [0.002557, 0.006043] | 0.466 |
+| N | 0.006916 | [0.003804, 0.011495] | 0.396 |
+
+Paired:
+
+| pair | mean | 95% CI | significant |
+|---|---|---|---|
+| P4 - N | -0.002825 | [-0.007659, +0.000771] | no |
+| P4 - P2 | +0.000738 | [-0.000630, +0.002443] | no |
+| P4 - P3c | +0.000707 | [-0.000154, +0.001752] | no |
+| P4 - P3d | +0.001141 | [-0.000111, +0.002887] | no |
+
+**P4 is third of five, not last.** The n=115 reading was noise. What survives
+is a *possible* small race regression: P4 is worse than P3d, P2 and P3c by
+0.0007-0.0011, with the same sign in all three samples (v4, v5, race block),
+but never significant.
+
+Two things worth recording:
+
+1. **The race block is 84% one-sided.** Pip difference (me - opponent) has
+   median +66; only 29 of 681 race cases are within +-10 pips. So this block
+   measures *technique in won races*, not *decision quality in close races*.
+   A balanced race block would have to be constructed, not sampled.
+2. **Exact-match rate is 0.40-0.48**, against 0.75 on `eval_v4`. Race
+   positions have many near-equal moves, so race ER is a soft measure: a
+   model can be 0.001 worse without playing a different move.
+
+So race is **not** the measurement gap section 5 claimed. The gap is
+*balanced* race positions, and that is a corpus-construction problem, not a
+sample-size problem.
+
 ## Files
 
 * `analyze_v4.py` -- reads the per-arm `value_diag` outputs, writes the three
@@ -175,3 +218,6 @@ on the draw.
 * `eval_v5.py`, `value_diag_v5_<arm>.json` -- the independent replicate.
 * `stability.py`, `stability.json` -- the set-level shift, the paired
   stability, and the three Spearman values.
+* `race_block.py`, `race_block.json` -- the 560-case race block.
+* `value_diag_race_<arm>.json`, `race_analyze.py`, `race_analysis.json` --
+  the race measurements and their paired test.

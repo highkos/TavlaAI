@@ -13013,7 +13013,50 @@ Ayakta kalanlar:
 Durust ifade: **ER sampiyonu ve tabani paketten ayirir, paketi kendi
 icinde ayirmaz.** rho cekilise gore -0,6 ile -1,0 arasinda.
 
-### 103.8 Dosyalar
+
+### 103.9 Race blogu: P4 ortada, en kotu degil
+
+103.4 P4'u race'te en kotu kol olarak okudu. O 115 vakalik bir ornekti
+(SE 0,0031). `race_block.py` v3'un `cases` + `diagnostic` havuzundaki
+**butun** self-disi race vakalarini 560 vakalik tek bir bloga toplar; ppg'si
+olculmus bes kol onda olculdu.
+
+| kol | ER | %95 GA | tam |
+|---|---|---|---|
+| P3d | 0,002950 | [0,002034, 0,004055] | 0,463 |
+| P2 | 0,003354 | [0,002166, 0,004830] | 0,482 |
+| P3c | 0,003384 | [0,002204, 0,004834] | 0,479 |
+| **P4** | **0,004091** | [0,002557, 0,006043] | 0,466 |
+| N | 0,006916 | [0,003804, 0,011495] | 0,396 |
+
+Esli:
+
+| cift | ortalama | %95 GA | anlamli |
+|---|---|---|---|
+| P4 - N | -0,002825 | [-0,007659, +0,000771] | hayir |
+| P4 - P2 | +0,000738 | [-0,000630, +0,002443] | hayir |
+| P4 - P3c | +0,000707 | [-0,000154, +0,001752] | hayir |
+| P4 - P3d | +0,001141 | [-0,000111, +0,002887] | hayir |
+
+**P4 bes kolun ucuncusu, sonuncusu degil.** 115 vakalik okuma gurultuydu.
+Ayakta kalan sey *olasi* kucuk bir race gerilemesi: P4 P3d, P2 ve P3c'den
+0,0007-0,0011 kotu, isaret uc ornekte de (v4, v5, race blogu) ayni, ama hic
+anlamli degil.
+
+Iki not:
+
+1. **Race blogu %84 tek-yanli.** Pip farki (ben - rakip) medyani +66; 681
+   race vakasinin yalnizca 29'u +-10 pip icinde. Yani bu blok *kazanilmis
+   yarislarda teknik* olcuyor, *yakin yarislarda karar kalitesi* degil.
+   Dengeli bir race blogu orneklenemez, **kurulmak** zorunda.
+2. **Tam isabet orani 0,40-0,48**, `eval_v4`'te 0,75. Race pozisyonlarinda
+   cok sayida esit hamle var, yani race ER'si yumusak bir olcut: bir model
+   farkli hamle oynamadan 0,001 kotu olabilir.
+
+Yani race 103.5'in dedigi gibi olcum boslugu **degil**. Bosluk *dengeli*
+race pozisyonlari ve bu bir orneklem buyuklugu degil, korpus kurma sorunu.
+
+### 103.10 Dosyalar
 
 - `ml/artifacts/f848/README.md` -- bu fazin yazimi.
 - `ml/artifacts/f848/analyze_v4.py` -- kol basina `value_diag` ciktilarini
@@ -13030,3 +13073,8 @@ icinde ayirmaz.** rho cekilise gore -0,6 ile -1,0 arasinda.
   `ml/artifacts/f848/value_diag_v5_<kol>.json` -- bagimsiz tekrar.
 - `ml/artifacts/f848/stability.py`, `stability.json` -- kume duzeyi
   kayma, esli kararlilik, uc Spearman degeri.
+- `ml/artifacts/f848/race_block.py`, `race_block.json` -- 560 vakalik
+  race blogu.
+- `ml/artifacts/f848/value_diag_race_<kol>.json`,
+  `ml/artifacts/f848/race_analyze.py`, `race_analysis.json` -- race
+  olcumleri ve esli testi.

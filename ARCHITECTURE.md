@@ -8505,7 +8505,35 @@ kumede de sonuncu, ortadaki uclu (P3d/P2/P3c) birlestirilmis degerlerde
 **Durust ifade:** ER sampiyonu ve tabani paketten ayirir, paketi kendi
 icinde ayirmaz. rho cekilise gore -0,6 ile -1,0 arasinda.
 
-### 108.3 Dosyalar
+
+### 108.4 Race blogu
+
+103.4'un "P4 race'te en kotu" okumasi 115 vakalik bir ornekti (SE 0,0031).
+`race_block.py` butun self-disi race vakalarini 560'lik tek bloga toplar.
+
+| kol | ER | %95 GA | tam |
+|---|---|---|---|
+| P3d | 0,002950 | [0,002034, 0,004055] | 0,463 |
+| P2 | 0,003354 | [0,002166, 0,004830] | 0,482 |
+| P3c | 0,003384 | [0,002204, 0,004834] | 0,479 |
+| **P4** | **0,004091** | [0,002557, 0,006043] | 0,466 |
+| N | 0,006916 | [0,003804, 0,011495] | 0,396 |
+
+Esli: P4-N -0,002825, P4-P2 +0,000738, P4-P3c +0,000707, P4-P3d +0,001141
+-- hicbiri anlamli. **P4 bes kolun ucuncusu, sonuncusu degil.** 115 vakalik
+okuma gurultuydu.
+
+Ayakta kalan: *olasi* kucuk bir race gerilemesi (P4 P3d/P2/P3c'den
+0,0007-0,0011 kotu, isaret uc ornekte de ayni, hic anlamli degil).
+
+Iki not: (1) blok %84 tek-yanli -- pip farki medyani +66, 681 vakanin
+yalnizca 29'u +-10 pip icinde; yani *kazanilmis yarislarda teknik* olcuyor.
+(2) Tam isabet 0,40-0,48 (eval_v4'te 0,75) -- race ER'si yumusak bir olcut.
+
+Yani race bir orneklem buyuklugu sorunu degil, **korpus kurma** sorunu:
+dengeli race pozisyonlari kurulmak zorunda.
+
+### 108.5 Dosyalar
 
 - `ml/artifacts/f848/README.md`, `ml/artifacts/f848/analyze_v4.py`
 - `ml/artifacts/f848/value_diag_v4_<kol>.json` (on kosu)
@@ -8514,3 +8542,7 @@ icinde ayirmaz. rho cekilise gore -0,6 ile -1,0 arasinda.
 - `ml/artifacts/f848/eval_v5.py`, `value_diag_v5_<kol>.json` -- bagimsiz
   tekrar.
 - `ml/artifacts/f848/stability.py`, `stability.json` -- kararlilik.
+- `ml/artifacts/f848/race_block.py`, `race_block.json` -- 560 vakalik
+  race blogu.
+- `ml/artifacts/f848/value_diag_race_<kol>.json`, `race_analyze.py`,
+  `race_analysis.json` -- race olcumleri ve esli testi.

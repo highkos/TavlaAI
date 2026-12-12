@@ -12450,3 +12450,42 @@ kusursuz -1,0000'i **kismen sans**.
 kendi icinde ayirmaz.** rho cekilise gore -0,6 ile -1,0 arasinda. Kol
 siralamasi icin tek kume yetmez; ya iki kume ortalamasi ya da dogrudan ppg
 kullanilir. Mutlak ER seviyesi +-0,0003 kume duzeyi belirsizlikle okunur.
+
+### F8-48.3 -- Race'te P4 en kotu degil; 115 vaka gurultuydu
+
+**Iddia (F8-48.1'in duzeltmesi).** F8-48.1 `eval_v4`'te P4'u race'te en kotu
+kol olarak okudu (0,006078; digerleri 0,0019-0,0057). Bu bir gerileme mi?
+
+**Test.** `race_block.py` v3'un `cases` + `diagnostic` havuzundaki butun
+self-disi race vakalarini 560 vakalik tek bir bloga topladi; ppg'si olculmus
+bes kol onda olculdu (gnubg 2-ply referansi onbellekte).
+
+| kol | ER | %95 GA | tam |
+|---|---|---|---|
+| P3d | 0,002950 | [0,002034, 0,004055] | 0,463 |
+| P2 | 0,003354 | [0,002166, 0,004830] | 0,482 |
+| P3c | 0,003384 | [0,002204, 0,004834] | 0,479 |
+| **P4** | **0,004091** | [0,002557, 0,006043] | 0,466 |
+| N | 0,006916 | [0,003804, 0,011495] | 0,396 |
+
+Esli bootstrap (20000, seed 20261214): P4-N -0,002825 [-0,007659, +0,000771],
+P4-P2 +0,000738 [-0,000630, +0,002443], P4-P3c +0,000707 [-0,000154,
++0,001752], P4-P3d +0,001141 [-0,000111, +0,002887]. **Hicbiri anlamli
+degil.**
+
+**Sonuc 1.** P4 bes kolun ucuncusu, sonuncusu degil. 115 vakalik okuma
+gurultuydu; n=560'ta siralama degisiyor.
+
+**Sonuc 2.** Ayakta kalan sey *olasi* kucuk bir race gerilemesi: P4 P3d, P2
+ve P3c'den 0,0007-0,0011 kotu, isaret uc ornekte de (v4, v5, race blogu)
+ayni, ama hic anlamli degil. Kanit yonu tutarli, buyuklugu belirsiz.
+
+**Sonuc 3 -- olcutun dogasi.** Race blogu %84 tek-yanli: pip farki (ben -
+rakip) medyani +66, 681 race vakasinin yalnizca 29'u +-10 pip icinde. Tam
+isabet orani 0,40-0,48 (`eval_v4`'te 0,75). Yani race ER'si *kazanilmis
+yarislarda teknik* olcuyor ve yumusak bir olcut: bir model farkli hamle
+oynamadan 0,001 kotu olabilir.
+
+**Karar.** Race bir orneklem buyuklugu sorunu degil, **korpus kurma**
+sorunu: dengeli (pip farki ~0) race pozisyonlari kurulmak zorunda. O zamana
+kadar race ER'si kol secmek icin kullanilmaz.
