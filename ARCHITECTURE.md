@@ -8475,8 +8475,42 @@ tek-yanli vaka.
 **Karar.** `eval_v4` standart degerlendirme kumesi; her kol karsilastirmasi
 onda ve `--per-case` ile. Bearoff'tan sonraki olcum boslugu race.
 
-### 108.1 Dosyalar
+
+### 108.2 Kararlilik
+
+`eval_v4` tek cekilis; `eval_v5` ayni tasarimin farkli tohumlu (20261215)
+ikinci cekilisi. Bes kol iki kumede de olculdu.
+
+| kol | v4 | v5 | birlestirilmis |
+|---|---|---|---|
+| **P4** | 0,004840 | 0,005488 | **0,005164** |
+| P3d | 0,006014 | 0,006051 | 0,006032 |
+| P2 | 0,005853 | 0,006217 | 0,006035 |
+| P3c | 0,005814 | 0,006357 | 0,006085 |
+| N | 0,006143 | 0,007187 | 0,006665 |
+
+Kume duzeyi kayma ortalama +0,000527, sd 0,000370, **sigma_set ~ 0,000262**.
+Mutlak ER seviyesi kume ici bootstrap'in goremedigi ~0,0003 belirsizlik
+tasiyor. Esli farklar kararli (kayma 0,0001-0,0006), cunku kume duzeyi hata
+ortak moddur.
+
+Spearman rho: v4 -1,0000, v5 -0,6000, birlestirilmis -0,6000. Yer
+degistiren P3d/P3c, gercek farklari 0,0006'nin altinda. Yani 108'daki
+kusursuz -1,0000 kismen sans.
+
+Ayakta kalan: P4 iki kumede de birinci (pakete farki 0,0009-0,0017), N iki
+kumede de sonuncu, ortadaki uclu (P3d/P2/P3c) birlestirilmis degerlerde
+0,00005 icinde -- ayirt edilemez.
+
+**Durust ifade:** ER sampiyonu ve tabani paketten ayirir, paketi kendi
+icinde ayirmaz. rho cekilise gore -0,6 ile -1,0 arasinda.
+
+### 108.3 Dosyalar
 
 - `ml/artifacts/f848/README.md`, `ml/artifacts/f848/analyze_v4.py`
 - `ml/artifacts/f848/value_diag_v4_<kol>.json` (on kosu)
 - `ml/artifacts/f848/arms_v4.json`, `paired_v4.json`, `fit_v4.json`
+- `ml/artifacts/f848/paired_arms.py` -- esli karsilastirma araci.
+- `ml/artifacts/f848/eval_v5.py`, `value_diag_v5_<kol>.json` -- bagimsiz
+  tekrar.
+- `ml/artifacts/f848/stability.py`, `stability.json` -- kararlilik.

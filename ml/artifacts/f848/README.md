@@ -51,6 +51,10 @@ so a 0.001 effect becomes visible.
 
 ## 3. Does ER rank the arms?
 
+> **Correction (section 6).** The rho = -1.0000 below is a single-set result.
+> An independent replicate of the same design gives rho = -0.60. Read section
+> 6 before using this ranking.
+
 Five arms have a measured ppg against gnubg 0-ply:
 
 | arm | ppg (0-ply) | ER (v4) |
@@ -102,6 +106,62 @@ is 150 one-sided cases.
    after bearoff.
 4. **Do not read the ER level as ppg.** Use the rank.
 
+## 6. Stability: a second set of the same design
+
+`eval_v4` is one draw. `eval_v5.py` builds a second draw with the same design
+(same phase shares, same pools, same `self` exclusion) but a different seed
+(20261215), and the five arms that have a ppg measurement were measured on it
+too.
+
+| arm | v4 | v5 | combined | shift |
+|---|---|---|---|---|
+| **P4** | 0.004840 | 0.005488 | **0.005164** | +0.000648 |
+| P3d | 0.006014 | 0.006051 | 0.006032 | +0.000037 |
+| P2 | 0.005853 | 0.006217 | 0.006035 | +0.000364 |
+| P3c | 0.005814 | 0.006357 | 0.006085 | +0.000543 |
+| N | 0.006143 | 0.007187 | 0.006665 | +0.001044 |
+
+Every arm is *harder* on v5. The set-level shift is +0.000527 on average with
+sd 0.000370, i.e. **sigma_set ~ 0.000262**. So the absolute ER level carries a
+set-level uncertainty of ~0.0003 that the within-set bootstrap does not see --
+the bootstrap conditions on the set.
+
+The paired differences are much more stable, because the set-level error is
+common mode and cancels:
+
+| pair | v4 | v5 | shift |
+|---|---|---|---|
+| P4 - N | -0.001303 | -0.001699 | -0.000396 |
+| P4 - P2 | -0.001013 | -0.000729 | +0.000284 |
+| P4 - P3c | -0.000974 | -0.000869 | +0.000105 |
+| P4 - P3d | -0.001174 | -0.000563 | +0.000611 |
+
+**The ranking does not fully survive.** Spearman rho against ppg:
+
+| set | rho |
+|---|---|
+| v4 | -1.0000 |
+| v5 | -0.6000 |
+| combined | -0.6000 |
+
+The flip is P3d and P3c, whose true difference is below 0.0006 -- the same
+order as the paired-difference instability. So the perfect -1.0000 in section
+3 was **partly luck**.
+
+What does survive:
+
+1. **P4 is the best arm.** It is first on both sets, and its gap to the pack
+   (0.0009-0.0017) is larger than the instability.
+2. **N is the worst arm.** Last on both sets.
+3. **The middle three (P3d, P2, P3c) are indistinguishable.** Combined they
+   span 0.00005 -- 12x smaller than sigma_set. No ER measurement at this n can
+   order them, and the ppg data agrees: they sit within 0.02 ppg of each other
+   and F8-45's paired ppg gate could not separate them either.
+
+So the honest statement is: **ER separates the champion and the floor from the
+pack, but not the pack from itself.** rho is between -0.6 and -1.0 depending
+on the draw.
+
 ## Files
 
 * `analyze_v4.py` -- reads the per-arm `value_diag` outputs, writes the three
@@ -110,3 +170,8 @@ is 150 one-sided cases.
 * `arms_v4.json` -- the ER table with per-phase means.
 * `paired_v4.json` -- the paired bootstrap (20000 resamples, seed 20261214).
 * `fit_v4.json` -- the ER/ppg fit and the Spearman correlation.
+* `paired_arms.py` -- paired comparison of any two `value_diag --per-case`
+  outputs (the reusable tool).
+* `eval_v5.py`, `value_diag_v5_<arm>.json` -- the independent replicate.
+* `stability.py`, `stability.json` -- the set-level shift, the paired
+  stability, and the three Spearman values.

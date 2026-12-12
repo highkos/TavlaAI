@@ -12958,7 +12958,62 @@ fark etmedi, cunku referans korpusun race ornegi 150 tek-yanli vaka.
    vaka, 149/150 tek yanli. Bearoff'tan sonraki olcum boslugu race.
 4. **ER seviyesini ppg gibi okuma.** Siralamayi kullan.
 
-### 103.6 Dosyalar
+
+### 103.7 Kararlilik: ayni tasarimin ikinci kumesi
+
+`eval_v4` tek bir cekilis. `eval_v5.py` ayni tasarimla (ayni faz paylari,
+ayni havuzlar, ayni `self` dislama) farkli tohumla (20261215) ikinci bir
+kume kurar; ppg'si olculmus bes kol onda da olculdu.
+
+| kol | v4 | v5 | birlestirilmis | kayma |
+|---|---|---|---|---|
+| **P4** | 0,004840 | 0,005488 | **0,005164** | +0,000648 |
+| P3d | 0,006014 | 0,006051 | 0,006032 | +0,000037 |
+| P2 | 0,005853 | 0,006217 | 0,006035 | +0,000364 |
+| P3c | 0,005814 | 0,006357 | 0,006085 | +0,000543 |
+| N | 0,006143 | 0,007187 | 0,006665 | +0,001044 |
+
+Her kol v5'te **daha zor**. Kume duzeyi kayma ortalama +0,000527, sd 0,000370,
+yani **sigma_set ~ 0,000262**. Mutlak ER seviyesi, kume ici bootstrap'in
+goremedigi ~0,0003'luk bir kume duzeyi belirsizligi tasiyor -- bootstrap
+kumeye kosullu.
+
+Esli farklar cok daha kararli, cunku kume duzeyi hata ortak moddur ve
+sadeleseir:
+
+| cift | v4 | v5 | kayma |
+|---|---|---|---|
+| P4 - N | -0,001303 | -0,001699 | -0,000396 |
+| P4 - P2 | -0,001013 | -0,000729 | +0,000284 |
+| P4 - P3c | -0,000974 | -0,000869 | +0,000105 |
+| P4 - P3d | -0,001174 | -0,000563 | +0,000611 |
+
+**Siralama tamamen ayakta kalmiyor.** ppg'ye karsi Spearman rho:
+
+| kume | rho |
+|---|---|
+| v4 | -1,0000 |
+| v5 | -0,6000 |
+| birlestirilmis | -0,6000 |
+
+Yer degistiren P3d ile P3c; gercek farklari 0,0006'nin altinda, yani esli
+fark kararsizligiyla ayni mertebede. Yani 103.3'teki kusursuz -1,0000
+**kismen sans**.
+
+Ayakta kalanlar:
+
+1. **P4 en iyi kol.** Iki kumede de birinci ve pakete olan farki
+   (0,0009-0,0017) kararsizliktan buyuk.
+2. **N en kotu kol.** Iki kumede de sonuncu.
+3. **Ortadaki uclu (P3d, P2, P3c) ayirt edilemez.** Birlestirilmis
+   degerler 0,00005 icinde -- sigma_set'ten 12x kucuk. Bu n'de hicbir ER
+   olcumu onlari siralayamaz; ppg verisi de ayni seyi soyluyor (aralarinda
+   0,02 ppg var ve F8-45'in esli ppg kapisi da ayiramadi).
+
+Durust ifade: **ER sampiyonu ve tabani paketten ayirir, paketi kendi
+icinde ayirmaz.** rho cekilise gore -0,6 ile -1,0 arasinda.
+
+### 103.8 Dosyalar
 
 - `ml/artifacts/f848/README.md` -- bu fazin yazimi.
 - `ml/artifacts/f848/analyze_v4.py` -- kol basina `value_diag` ciktilarini
@@ -12969,3 +13024,9 @@ fark etmedi, cunku referans korpusun race ornegi 150 tek-yanli vaka.
 - `ml/artifacts/f848/paired_v4.json` -- esli bootstrap (20000 yeniden
   ornekleme, seed 20261214).
 - `ml/artifacts/f848/fit_v4.json` -- ER/ppg fiti ve Spearman korelasyonu.
+- `ml/artifacts/f848/paired_arms.py` -- iki `value_diag --per-case`
+  ciktisini esli karsilastiran arac.
+- `ml/artifacts/f848/eval_v5.py`,
+  `ml/artifacts/f848/value_diag_v5_<kol>.json` -- bagimsiz tekrar.
+- `ml/artifacts/f848/stability.py`, `stability.json` -- kume duzeyi
+  kayma, esli kararlilik, uc Spearman degeri.

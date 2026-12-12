@@ -12406,3 +12406,47 @@ gerilemesini hattin hicbir yeri fark etmedi.
 karsilastirmasi onda ve `--per-case` ile yapilir. ER seviyesi ppg gibi
 okunmaz, yalnizca siralama kullanilir. Bearoff'tan sonraki olcum boslugu
 race.
+
+### F8-48.2 -- ER siralamasi tek cekilise bagli: rho -1,0 degil -0,6
+
+**Iddia (F8-48.1'in duzeltmesi).** F8-48.1 `eval_v4` uzerinde kusursuz bir
+siralama buldu (Spearman rho = -1,0000, n=5). Tek bir cekilis bu iddiayi
+tasiyabilir mi?
+
+**Test.** `eval_v5.py` ayni tasarimla (ayni faz paylari, ayni havuzlar, ayni
+`self` dislama) farkli tohumla (20261215) ikinci bir kume kurdu; ppg'si
+olculmus bes kol onda da olculdu.
+
+| kol | v4 | v5 | birlestirilmis | kayma |
+|---|---|---|---|---|
+| **P4** | 0,004840 | 0,005488 | **0,005164** | +0,000648 |
+| P3d | 0,006014 | 0,006051 | 0,006032 | +0,000037 |
+| P2 | 0,005853 | 0,006217 | 0,006035 | +0,000364 |
+| P3c | 0,005814 | 0,006357 | 0,006085 | +0,000543 |
+| N | 0,006143 | 0,007187 | 0,006665 | +0,001044 |
+
+Kume duzeyi kayma ortalama +0,000527, sd 0,000370, **sigma_set ~ 0,000262**.
+Mutlak ER seviyesi, kume ici bootstrap'in goremedigi ~0,0003'luk bir
+belirsizlik tasiyor -- bootstrap kumeye kosullu.
+
+Esli farklar kararli (kayma 0,0001-0,0006), cunku kume duzeyi hata ortak
+moddur ve sadelesir.
+
+**Sonuc 1 -- siralama ayakta kalmiyor.** Spearman rho: v4 -1,0000, v5
+-0,6000, birlestirilmis -0,6000. Yer degistiren P3d ile P3c; gercek farklari
+0,0006'nin altinda, yani esli fark kararsizligiyla ayni mertebede. F8-48.1'in
+kusursuz -1,0000'i **kismen sans**.
+
+**Sonuc 2 -- ne ayakta kaliyor.**
+1. P4 iki kumede de birinci; pakete farki (0,0009-0,0017) kararsizliktan
+   buyuk.
+2. N iki kumede de sonuncu.
+3. Ortadaki uclu (P3d, P2, P3c) birlestirilmis degerlerde 0,00005 icinde --
+   sigma_set'ten 12x kucuk, yani ayirt edilemez. ppg verisi de ayni seyi
+   soyluyor: aralarinda 0,02 ppg var ve F8-45'in esli ppg kapisi da
+   ayiramadi.
+
+**Karar.** Durust ifade: **ER sampiyonu ve tabani paketten ayirir, paketi
+kendi icinde ayirmaz.** rho cekilise gore -0,6 ile -1,0 arasinda. Kol
+siralamasi icin tek kume yetmez; ya iki kume ortalamasi ya da dogrudan ppg
+kullanilir. Mutlak ER seviyesi +-0,0003 kume duzeyi belirsizlikle okunur.
