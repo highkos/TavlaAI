@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **349** | ~30 dk | ✅ 349/349 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **94** | ~12 s | ✅ 94/94 |
-| Python | `ml/tests` | **2337** | ~32 dk | ✅ 2336/2337 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2900** | | **✅ 1 bilinen hata** |
+| Python | `ml/tests` | **2338** | ~32 dk | ✅ 2337/2338 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2901** | | **✅ 1 bilinen hata** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 

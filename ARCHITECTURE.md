@@ -3282,13 +3282,13 @@ aynı şey değildir.
 ### 51.5 Doğrulama
 
 ```
-ml/tests                     2336/2337  (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır)
+ml/tests                     2337/2338  (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır)
 Backgammon.Tests             349/349
 Backgammon.Inference.Tests   120/120
 Backgammon.UI.Tests           94/94
 ```
 
-Toplam **2900**.
+Toplam **2901**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
