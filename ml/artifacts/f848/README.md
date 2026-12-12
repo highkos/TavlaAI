@@ -262,6 +262,42 @@ So the precision of the standard evaluation set is **bearoff-bound**. To
 halve sigma_set the bearoff pool has to grow 4x, and that means generating
 bearoff positions rather than sampling them.
 
+## 9. Leak audit
+
+`reference_corpus_v3.json` reports `leakFilter: {trainingHashes: 0, kept: 9656,
+removed: 0}` -- the leak filter was **never applied** to v3. `eval_v4` is
+derived from v3, so it could contain positions the model trained on, which
+would make the ER optimistic.
+
+The training npz stores 221-feature vectors, not boards, so a board-hash
+comparison is impossible. `leakcheck.py` uses a vector fingerprint instead
+(`x @ primes mod 2^64`, rounded to 1e-6) over all 3,681,651 training rows.
+
+| quantity | value |
+|---|---|
+| training rows | 3,681,651 |
+| distinct fingerprints | 3,376,916 |
+| eval_v4 cases | 1599 |
+| leaked cases | **12 (0.75%)** |
+
+By phase: contact 10/693 (1.44%), bar 2/517 (0.39%), race 0/115, bearoff 0/274.
+
+Effect on the ER, removing the 12:
+
+| arm | full | leak-free | shift |
+|---|---|---|---|
+| P4 | 0.004840 | 0.004876 | +0.000037 |
+| P3c | 0.005814 | 0.005858 | +0.000044 |
+| N | 0.006143 | 0.006169 | +0.000026 |
+
+All 12 leaked cases have **zero loss** for P4 and P3c (11 of 12 for N) -- the
+models memorised them. So the leak is real and directional, but it is
+**0.00004**, six times smaller than sigma_set (0.00026). It also hits every
+arm the same way, so the paired comparison is unaffected.
+
+**Conclusion: `eval_v4` is effectively leak-free.** No exclusion list is
+needed. The v3 `leakFilter` block should still be fixed for future corpora.
+
 ## Files
 
 * `analyze_v4.py` -- reads the per-arm `value_diag` outputs, writes the three
@@ -279,3 +315,4 @@ bearoff positions rather than sampling them.
 * `value_diag_race_<arm>.json`, `race_analyze.py`, `race_analysis.json` --
   the race measurements and their paired test.
 * `tail.py`, `tail.json` -- the loss-tail analysis and the pool ceiling.
+* `leakcheck.py`, `leakcheck.json` -- the vector-fingerprint leak audit.

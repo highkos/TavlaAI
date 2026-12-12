@@ -12538,3 +12538,37 @@ bearoff pozisyonlari orneklenmek degil **uretilmek** zorunda. O zamana kadar:
 (a) kol karsilastirmasi esli yapilir (kume duzeyi hata ortak moddur ve
 sadelesir), (b) mutlak ER +-0,0003 ile okunur, (c) tek kume ile siralama
 yapilmaz.
+
+### F8-48.5 -- eval_v4 pratikte sizintisiz: 12/1599, etkisi 0,00004
+
+**Iddia.** `reference_corpus_v3.json` `leakFilter` blogu `trainingHashes: 0`
+diyor, yani sizinti filtresi v3'e hic uygulanmamis. `eval_v4` v3'ten
+turetildigi icin egitim pozisyonlari icerebilir ve ER'yi iyimser gosterebilir.
+
+**Test.** Egitim npz'si tahtalari degil 221'lik vektorleri sakliyor, yani
+tahta hash'i karsilastirilamaz. `leakcheck.py` vektor parmak izi kullandi
+(`x @ asallar mod 2^64`, 1e-6 yuvarlama) ve 3.681.651 egitim satirinin
+tamamiyla karsilastirdi.
+
+| buyukluk | deger |
+|---|---|
+| egitim satiri | 3.681.651 |
+| farkli parmak izi | 3.376.916 |
+| eval_v4 vaka | 1599 |
+| sizan vaka | **12 (%0,75)** |
+
+Faza gore: contact 10/693 (%1,44), bar 2/517 (%0,39), race 0/115,
+bearoff 0/274.
+
+12 vakayi cikarinca ER: P4 0,004840 -> 0,004876 (+0,000037), P3c 0,005814 ->
+0,005858 (+0,000044), N 0,006143 -> 0,006169 (+0,000026).
+
+**Sonuc 1.** Sizinti gercek ve yonlu: 12 sizan vakanin hepsi P4 ve P3c icin
+sifir kayip (N icin 12'de 11) -- modeller onlari ezberlemis.
+
+**Sonuc 2.** Buyuklugu **0,00004**, sigma_set'ten (0,00026) alti kat kucuk.
+Ayrica her kolu ayni sekilde vuruyor, yani esli karsilastirma etkilenmiyor.
+
+**Karar.** `eval_v4` pratikte sizintisiz; dislama listesi gerekmiyor. v3'un
+`leakFilter` blogu gelecekteki korpuslar icin duzeltilmeli (filtre yazilmis
+ama hic calistirilmamis).

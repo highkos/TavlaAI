@@ -13114,7 +13114,46 @@ Yani standart degerlendirme kumesinin hassasiyeti **bearoff'a bagli**.
 sigma_set'i yariya indirmek icin bearoff havuzu 4x buyumeli ve bu, bearoff
 pozisyonlarini orneklemek degil **uretme**k demek.
 
-### 103.12 Dosyalar
+
+### 103.13 Sizinti denetimi
+
+`reference_corpus_v3.json` `leakFilter` blogu `{trainingHashes: 0, kept: 9656,
+removed: 0}` diyor -- sizinti filtresi v3'e **hic uygulanmamis**. `eval_v4`
+v3'ten turetildigi icin modelin egitildigi pozisyonlari icerebilir; bu ER'yi
+iyimser gosterir.
+
+Egitim npz'si tahtalari degil 221'lik vektorleri sakliyor, yani tahta hash'i
+ile karsilastirma yapilamaz. `leakcheck.py` vektor parmak izi kullanir
+(`x @ asallar mod 2^64`, 1e-6 yuvarlama) ve 3.681.651 egitim satirinin
+tamamiyla karsilastirir.
+
+| buyukluk | deger |
+|---|---|
+| egitim satiri | 3.681.651 |
+| farkli parmak izi | 3.376.916 |
+| eval_v4 vaka | 1599 |
+| sizan vaka | **12 (%0,75)** |
+
+Faza gore: contact 10/693 (%1,44), bar 2/517 (%0,39), race 0/115,
+bearoff 0/274.
+
+12 vakayi cikarinca ER:
+
+| kol | tam | sizintisiz | fark |
+|---|---|---|---|
+| P4 | 0,004840 | 0,004876 | +0,000037 |
+| P3c | 0,005814 | 0,005858 | +0,000044 |
+| N | 0,006143 | 0,006169 | +0,000026 |
+
+12 sizan vakanin hepsi P4 ve P3c icin **sifir kayip** (N icin 12'de 11) --
+modeller onlari ezberlemis. Yani sizinti gercek ve yonlu, ama **0,00004**,
+sigma_set'ten (0,00026) alti kat kucuk. Ayrica her kolu ayni sekilde
+vuruyor, yani esli karsilastirma etkilenmiyor.
+
+**Sonuc: `eval_v4` pratikte sizintisiz.** Dislama listesi gerekmiyor. v3'un
+`leakFilter` blogu gelecekteki korpuslar icin yine de duzeltilmeli.
+
+### 103.14 Dosyalar
 
 - `ml/artifacts/f848/README.md` -- bu fazin yazimi.
 - `ml/artifacts/f848/analyze_v4.py` -- kol basina `value_diag` ciktilarini
@@ -13138,3 +13177,5 @@ pozisyonlarini orneklemek degil **uretme**k demek.
   olcumleri ve esli testi.
 - `ml/artifacts/f848/tail.py`, `tail.json` -- kayip kuyrugu analizi ve
   havuz tavani.
+- `ml/artifacts/f848/leakcheck.py`, `leakcheck.json` -- vektor parmak
+  iziyle sizinti denetimi.

@@ -1,0 +1,22 @@
+{
+  "evalCases": 1599,
+  "leakCount": 12,
+  "leakNames": [
+    "v2-3913",
+    "v2-5054",
+    "v2-5711",
+    "v2-2762",
+    "v2-4052",
+    "v2-7391",
+    "v2-1905",
+    "v2-7329",
+    "v2-1278",
+    "v2-0748",
+    "v2-4393",
+    "v2-5999"
+  ],
+  "leakShare": 0.0075046904315197,
+  "method": "x @ primes mod 2^64, 1e-6 yuvarlama",
+  "trainFingerprints": 3376916,
+  "trainPositions": 3681651
+}

@@ -8554,7 +8554,35 @@ self-disi bearoff var. En buyuk temsili kume **N = 1643** (contact 712, bar
 **Hassasiyet bearoff'a bagli.** sigma_set'i yariya indirmek icin bearoff
 havuzu 4x buyumeli -- yani bearoff pozisyonlari uretilmeli.
 
-### 108.7 Dosyalar
+
+### 108.8 Sizinti denetimi
+
+v3'un `leakFilter` blogu `trainingHashes: 0` diyor -- filtre hic
+uygulanmamis. Egitim npz'si vektor sakladigi icin tahta hash'i
+karsilastirilamaz; `leakcheck.py` vektor parmak izi kullanir
+(`x @ asallar mod 2^64`, 1e-6 yuvarlama) ve 3.681.651 egitim satirinin
+tamamiyla karsilastirir.
+
+| buyukluk | deger |
+|---|---|
+| egitim satiri | 3.681.651 |
+| farkli parmak izi | 3.376.916 |
+| eval_v4 vaka | 1599 |
+| sizan vaka | **12 (%0,75)** |
+
+Faza gore: contact 10/693, bar 2/517, race 0, bearoff 0.
+
+12 vakayi cikarinca ER: P4 0,004840 -> 0,004876 (+0,000037), P3c
+0,005814 -> 0,005858 (+0,000044), N 0,006143 -> 0,006169 (+0,000026).
+
+Sizan 12 vakanin hepsi P4/P3c icin sifir kayip -- ezberlenmis. Sizinti
+gercek ve yonlu ama 0,00004, sigma_set'ten alti kat kucuk; her kolu ayni
+vurdugu icin esli karsilastirma etkilenmiyor.
+
+**Sonuc: `eval_v4` pratikte sizintisiz.** v3'un `leakFilter` blogu
+gelecekteki korpuslar icin duzeltilmeli.
+
+### 108.9 Dosyalar
 
 - `ml/artifacts/f848/README.md`, `ml/artifacts/f848/analyze_v4.py`
 - `ml/artifacts/f848/value_diag_v4_<kol>.json` (on kosu)
@@ -8569,3 +8597,4 @@ havuzu 4x buyumeli -- yani bearoff pozisyonlari uretilmeli.
   `race_analysis.json` -- race olcumleri ve esli testi.
 - `ml/artifacts/f848/tail.py`, `tail.json` -- kayip kuyrugu ve havuz
   tavani.
+- `ml/artifacts/f848/leakcheck.py`, `leakcheck.json` -- sizinti denetimi.
