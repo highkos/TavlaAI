@@ -8076,3 +8076,28 @@ ppg.** 0-ply kapisi modeli kucumsuyor.
 
 Sonuc: raporlanan sayi "-0.13 ppg vs gnubg 2-ply" olmali. 0-ply kapisi hizli
 iterasyon icin kalir ama raporlanan sonuc olamaz. Siradaki hedef 2-ply.
+
+
+### 104.1 Eslesmis kol-kol kapisi P4 ile P3c'yi ayiramiyor
+
+Iki kol ayni tohum ve `--checkpoint` ile yeniden kosuldu; ikisi de ilk
+sonucunu birebir uretti (kosum belirlenimci). Eslesmis test
+(`ml/f823_ppg_compare.py`):
+
+| alan | deger |
+|---|---|
+| ortak cift | 1000 |
+| fark (P4 - P3c) | +0.0190 |
+| %95 GA | [-0.0980, +0.1360] |
+| SE | 0.0591 |
+| ayni skorlu cift | 410 (0.410) |
+| anlamli | hayir |
+
+Eslesme farkin varyansini %40, SE'sini %22 dusuruyor (1.66x daha az cift).
+Yetmiyor: 0.019 ppg'yi cozmek 37.000 cift = 74.000 oyun = ~110 saat ister.
+Korelasyon yalnizca 0.40 cunku ciftlerin %41'i ayni oyunu oynuyor; kalaninda
+ortak zar dizisi farkli tahtalara dusuyor.
+
+**P4 ile P3c ppg'de ayirt edilemiyor.** Terfi uc olcumun (ppg, bar, bearoff)
+uyusmasina dayaniyor, tek bir anlamli teste degil. Arm secimi bundan sonra
+coklu-olcum uyusmasina dayanmali.

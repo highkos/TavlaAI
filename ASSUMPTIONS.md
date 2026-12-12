@@ -12057,3 +12057,29 @@ karsi olculdu ve modeli kucumsuyor.
 **Sinir.** Geciskenlik varsayimi test edilmedi: gnubg'nin kendine-oynama
 seviye farki baska bir rakibe gecmeyebilir. Tek tohum, tek rakip, 2000 oyun.
 2-ply hala dunya sampiyonu degil; bar 3-ply ve uzeri, arti kup.
+
+### F8-45.2 Eslesmis ppg kapisi arm'lari ayiramaz
+
+**Varsayim.** Iki kolu ayni tohum ve denetim noktasi ile kosup cift basina
+skorlari karsilastirmak, bagimsiz iki kosumdan cok daha guclu bir test verir.
+
+**Kanit.** P3c ve P4 ayni tohumla (2026) 1000 cift kosuldu; ikisi de ilk
+sonucunu birebir uretti. Eslesmis fark (P4 - P3c) +0.0190 [-0.0980, +0.1360],
+SE 0.0591, anlamli degil. Ayni skorlu cift 410/1000 (0.410).
+corr(cift toplamlari) 0.398, corr(oyun basina) 0.518. Farkin sd'si 1.8698,
+bagimsiz olsaydi 2.4092 (varyans orani 0.602). SE 0.0591 vs bagimsiz 0.0762.
+
+**Sonuc.** Eslesme varyansi %40, SE'yi %22 dusuruyor -- ayni guc icin 1.66x
+daha az cift. Gercek ama kucuk. 0.019 ppg'lik bir farki cozmek 37.000 cift
+(74.000 oyun, ~110 saat) ister. **Eslesmis kapi bu olcekte kol-kol
+sorularini cozemez.**
+
+**Neden.** Zar dizisi cift basina tohumdan uretilip ply indeksi ile
+adresleniyor, ama oyunlar dallaniyor: ciftlerin yalnizca %41'i ayni oyunu
+oynuyor, kalaninda ortak zar dizisi farkli tahtalara uygulaniyor. Bu yuzden
+korelasyon 0.40'ta kaliyor.
+
+**Sonuc (yontem).** Arm secimi **birden fazla bagimsiz olcumun uyusmasina**
+dayanmali (ppg, faz basina kontrol oranlari, self-play ER, valCe), tek bir
+anlamli teste degil. P4'un terfisi tam olarak boyle bir tutarlilik
+argumanidir: ppg, bar ve bearoff'ta ayni anda en iyi.

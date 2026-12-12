@@ -57,6 +57,75 @@ suggest.
    self-play level difference does not transfer to a different opponent. A
    direct 0-ply-vs-2-ply run with the same harness would settle it.
 
+## 6. The paired arm-vs-arm gate -- and it does not separate P4 from P3c
+
+F8-44 showed the control gate cannot separate the arms. The obvious fix is a
+**paired** ppg comparison: run both arms with the same seed and the same
+`--checkpoint`, then compare per-pair scores. `ml/f823_ppg_compare.py` does
+exactly this.
+
+Both arms were re-run with `--checkpoint` at seed 2026, 1000 pairs each.
+
+**First, the harness is deterministic.** Both re-runs reproduced their
+original numbers bit for bit:
+
+| arm | original | re-run with checkpoint |
+|---|---|---|
+| P3c | -0.0135 [-0.0735, +0.0465], 0.5005 | **identical** |
+| P4 | -0.0040 [-0.0630, +0.0555], 0.5035 | **identical** |
+
+**Second, the paired test.**
+
+| field | value |
+|---|---|
+| common pairs | 1000 |
+| difference (P4 - P3c) | **+0.0190** |
+| 95% CI | **[-0.0980, +0.1360]** |
+| SE | 0.0591 |
+| identical pairs | 410 (0.410) |
+| significant | **no** |
+
+**P4 and P3c are statistically indistinguishable on ppg.** The 0.0095 ppg
+gap between their independent runs is noise. P4's promotion rests on the
+*combination* of ppg (best), bar (best) and bearoff (best) -- a consistency
+argument, not a single significant test.
+
+### 6.1 How much does pairing actually buy?
+
+| quantity | value |
+|---|---|
+| corr(pair sums) | 0.398 |
+| corr(per game) | 0.518 |
+| sd of difference | 1.8698 |
+| sd if independent | 2.4092 |
+| variance ratio | 0.602 |
+| SE of difference (paired) | 0.0591 |
+| SE of difference (independent) | 0.0762 |
+
+Pairing cuts the variance of the difference by **40%** and the SE by **22%**,
+so it needs **1.66x fewer pairs** for the same power. Real, but modest.
+
+**It is not enough.** To resolve a 0.019 ppg difference at 95% confidence the
+SE would have to fall to about 0.0097, which needs **37x more pairs** --
+37,000 pairs, 74,000 games, roughly 110 hours. The paired gate cannot settle
+arm-vs-arm questions at this scale.
+
+### 6.2 Why pairing helps less than expected
+
+The dice sequence is generated **per pair from the seed** and indexed by ply,
+so both arms see the same dice at the same ply index. But the games diverge:
+the same dice land on different positions. Only **41%** of pairs play out
+identically, and for the other 59% the shared dice sequence is applied to
+different boards, which is why the correlation is only 0.40 rather than the
+0.9+ that common random numbers usually deliver.
+
+**Conclusion: the paired gate is a small improvement, not a solution.** The
+honest position is that 2000-game ppg runs cannot separate arms that are
+within about 0.06 ppg of each other, and no cheap design fixes that. Arm
+selection has to rest on **agreement across several independent measures**
+(ppg, per-phase control ratios, self-play ER, valCe) rather than on one
+significant test.
+
 ## 4. Files
 
 | file | what |
@@ -64,6 +133,8 @@ suggest.
 | `ppg_P4_2ply.json` / `.md` | the 2-ply measurement |
 | `run_a.ps1` | the 2-ply run |
 | `run_b.ps1` | the paired arm-vs-arm checkpoint runs |
+| `paired_P3c_P4.json` / `.md` | the paired P3c-vs-P4 comparison |
+| `corr.py` | the correlation and variance-ratio arithmetic |
 
 ## 5. Risks
 
@@ -75,3 +146,8 @@ suggest.
   intermediate-to-advanced human strength; the world-champion bar is 3-ply
   and above, plus the cube.
 - **Cubeless money game only.** No cube, no match play.
+- **P4 and P3c are statistically indistinguishable on ppg** (+0.0190
+  [-0.0980, +0.1360]). The promotion is a consistency argument across three
+  measures, not a significant test.
+- **The paired gate buys only 1.66x.** Resolving a 0.019 ppg difference would
+  need 37,000 pairs. Arm selection cannot rest on one significant test.

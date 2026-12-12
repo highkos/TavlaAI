@@ -1,0 +1,36 @@
+{
+  "reportVersion": 1,
+  "control": {
+    "path": "ml\\runs\\f845\\ck_P3c.jsonl",
+    "pairs": 1000,
+    "games": 2000,
+    "ppg": -0.0135,
+    "ppgCiLow": -0.0735,
+    "ppgCiHigh": 0.0465,
+    "ppgStdError": 0.030808009376148603,
+    "winRate": 0.5005
+  },
+  "treatment": {
+    "path": "ml\\runs\\f845\\ck_P4.jsonl",
+    "pairs": 1000,
+    "games": 2000,
+    "ppg": -0.004,
+    "ppgCiLow": -0.063,
+    "ppgCiHigh": 0.0555,
+    "ppgStdError": 0.030073979153265623,
+    "winRate": 0.5035
+  },
+  "paired": {
+    "pairs": 1000,
+    "games": 2000,
+    "diffMean": 0.019,
+    "diffCiLow": -0.098,
+    "diffCiHigh": 0.136,
+    "diffStdError": 0.05912812473886801,
+    "identicalPairs": 410,
+    "identicalRate": 0.41,
+    "significant": false,
+    "resamples": 20000,
+    "alpha": 0.05
+  }
+}

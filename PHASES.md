@@ -12352,3 +12352,69 @@ daha iyi.
 - 2-ply hala dunya sampiyonu degil. gnubg 2-ply kabaca orta-ileri insan
   seviyesi; dunya sampiyonu bari 3-ply ve uzeri, arti kup.
 - Yalniz kupsuz para oyunu. Kup yok, mac yok.
+
+
+### 99.5 Eslesmis kol-kol kapisi -- P4 ile P3c'yi ayiramiyor
+
+F8-44 kontrol kapisinin arm'lari ayiramadigini gosterdi. Bariz duzeltme
+**eslesmis** ppg karsilastirmasi: iki kolu ayni tohum ve `--checkpoint` ile
+kosup cift basina skorlari karsilastirmak. `ml/f823_ppg_compare.py` tam bunu
+yapiyor.
+
+**Once: kosum belirlenimci.** Iki kol da yeniden kosuldu ve ilk sonuclarini
+birebir uretti.
+
+| arm | ilk kosum | denetim noktali yeniden kosum |
+|---|---|---|
+| P3c | -0.0135 [-0.0735, +0.0465], 0.5005 | **ayni** |
+| P4 | -0.0040 [-0.0630, +0.0555], 0.5035 | **ayni** |
+
+**Sonra: eslesmis test.**
+
+| alan | deger |
+|---|---|
+| ortak cift | 1000 |
+| fark (P4 - P3c) | **+0.0190** |
+| %95 GA | **[-0.0980, +0.1360]** |
+| SE | 0.0591 |
+| ayni skorlu cift | 410 (0.410) |
+| anlamli | **hayir** |
+
+**P4 ile P3c ppg'de istatistiksel olarak ayirt edilemiyor.** Bagimsiz
+kosumlar arasindaki 0.0095 ppg fark gurultu. P4'un terfisi ppg (en iyi), bar
+(en iyi) ve bearoff (en iyi) **bilesimine** dayaniyor -- bir tutarlilik
+argumani, tek bir anlamli test degil.
+
+#### 99.5.1 Eslesme ne kadar kazandiriyor?
+
+| buyukluk | deger |
+|---|---|
+| corr(cift toplamlari) | 0.398 |
+| corr(oyun basina) | 0.518 |
+| farkin sd'si | 1.8698 |
+| bagimsiz olsaydi sd | 2.4092 |
+| varyans orani | 0.602 |
+| farkin SE'si (eslesmis) | 0.0591 |
+| farkin SE'si (bagimsiz) | 0.0762 |
+
+Eslesme farkin varyansini **%40**, SE'sini **%22** dusuruyor; ayni guc icin
+**1.66x daha az cift** gerekiyor. Gercek ama kucuk.
+
+**Yetmiyor.** 0.019 ppg'lik bir farki %95 guvenle cozmek icin SE'nin ~0.0097'ye
+inmesi gerekir; bu **37x daha fazla cift** demek -- 37.000 cift, 74.000 oyun,
+kabaca 110 saat. Eslesmis kapi bu olcekte kol-kol sorularini cozemez.
+
+#### 99.5.2 Eslesme neden beklenenden az kazandiriyor?
+
+Zar dizisi **cift basina tohumdan** uretiliyor ve ply indeksi ile adresleniyor,
+yani iki kol ayni ply'de ayni zari goruyor. Ama oyunlar dallaniyor: ayni zar
+farkli pozisyonlara dusuyor. Ciftlerin yalnizca **%41**'i birebir ayni oyunu
+oynuyor; kalan %59'da ortak zar dizisi farkli tahtalara uygulaniyor. Bu yuzden
+korelasyon 0.40'ta kaliyor (ortak rassal sayilarin normalde verdigi 0.9+
+yerine).
+
+**Sonuc: eslesmis kapi kucuk bir iyilesme, cozum degil.** Durust konum: 2000
+oyunluk ppg kosulari birbirine ~0.06 ppg'den yakin arm'lari ayiramaz ve bunu
+duzelten ucuz bir tasarim yok. Arm secimi **birden fazla bagimsiz olcumun
+uyusmasina** (ppg, faz basina kontrol oranlari, self-play ER, valCe) dayanmali,
+tek bir anlamli teste degil.
