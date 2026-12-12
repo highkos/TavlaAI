@@ -8101,3 +8101,77 @@ ortak zar dizisi farkli tahtalara dusuyor.
 **P4 ile P3c ppg'de ayirt edilemiyor.** Terfi uc olcumun (ppg, bar, bearoff)
 uyusmasina dayaniyor, tek bir anlamli teste degil. Arm secimi bundan sonra
 coklu-olcum uyusmasina dayanmali.
+
+## 105. F8-46 -- Etiket derinligi ve egitim butcesi: bagimlilik sirasi
+
+**Karar.** 3-ply etiketleri uzun egitimden **sonra** gelir. Once 400-600K adim
+mevcut 2-ply korpusta kosulur, 2-ply'de olculur, ve ancak korpus ER'si ~0.001
+seviyesine inerse etiket derinligi konusulur.
+
+### 105.1 Neden: iki tavan, biri baglayici
+
+Sistemin iki tavani var ve karistiriliyorlardi:
+
+| tavan | nerede | buyukluk | baglayici mi |
+|---|---|---|---|
+| **Ogrenme tavani** | modelin kendi etiketine uzakligi | **0.1335 ppg** (2-ply'e karsi) | **evet** |
+| **Etiket tavani** | 2-ply -> 3-ply bilgi farki | **<= 0.0625 ppg** (anlamsiz) | hayir |
+
+Ogrenme tavani etiket tavaninin **en az 2.1 kati** ve etiket tavani olculmemis
+(400 oyunda GA sifiri dislamiyor). Baglayici olani yukseltmek gerekir; digerini
+yukseltmek olcumu degistirmez.
+
+### 105.2 Neden: `dist` 3-ply uretilemez
+
+Mimari bir kisit. `best_dist` alani gnubg `eval` protokolunden gelir ve `eval`
+en fazla 2-ply sutun uretir (F6-32). `label-policy --plies 3` cagrisi
+`--dist-plies 2` ile birlikte verilmezse dagilim etiketi **tum satirlarda bos
+kalir** (`gnubg_distill.py:2441`). Sonuc: 3-ply korpus, `dist_weight 2.0` KL
+terimini 2-ply olarak korur. Yalnizca top-1 ve aday equity'leri derinlesir.
+
+Bu, 3-ply yukseltmesini **kismi** yapar: F8-38'in en guclu sinyali (aday basina
+6 sinifli dagilim) yukseltilmez.
+
+### 105.3 Neden: maliyet egitimde degil etiketlemede
+
+Etiketleme egitimden ~50x pahali:
+
+| bilesen | 100K pozisyon | oran |
+|---|---|---|
+| 2-ply etiketleme (8 dilim) | 21 saat | 1x |
+| 3-ply etiketleme (8 dilim) | 250-310 saat | **14.7x** |
+| 400-600K adim egitim | 4.5-7 saat | 0.3x |
+
+Bu yuzden "egitimi yariya indir" tasarrufu duvar saatinin **%2**'sidir, %50
+degil. Egitim adimi butcenin kucuk kalemidir; onu optimize etmek yanlis
+kalemi optimize etmektir.
+
+### 105.4 Bagimlilik grafigi
+
+```
+teshis (korpus ER)  ->  uzun egitim (2-ply)  ->  2-ply ppg olcumu
+                                                        |
+                                    ER ~0.001 mi?  -----+----- hayir -> 3-ply ERTELENIR
+                                                        |
+                                                       evet
+                                                        |
+                                              3-ply veya 3T rollout
+```
+
+Teshis adimi bedavadir (mevcut `value_diag` ciktisi) ve tum karari belirler.
+P4 icin teshis **0.005994** verdi: kisit ogrenme.
+
+### 105.5 Ucuz alternatif
+
+3-ply `hint` yerine **3T kesik rollout** (F8-06/F8-10, `3t-accepted`):
+5.67 s/pozisyon (8 dilim), yani 3-ply `hint`'in yarisi; `hint` kapsama sorunu
+yok; ve F8-10'da eslesmis `search1` farki GA sifirini dislayarak kabul edildi.
+Etiket derinligi gercekten baglayici hale gelirse ilk denenecek yol budur.
+
+### 105.6 Uygulama
+
+`ml/runs/f846/run_a.ps1` -- P4 tarifi, tek degisken: 200.000 -> 500.000 adim.
+`ml/runs/f846/run_b.ps1` -- P5'in ppg'si, 2-ply (karar) ve 0-ply (tablo
+devami) paralel, `--checkpoint` ile.
+`ml/runs/f846/ladder.py` -- iki val egrisini ortak adimlarda karsilastirir,
+ikiye katlama basina marjinal kazanci ve egri dondu mu sorusunu yanitlar.

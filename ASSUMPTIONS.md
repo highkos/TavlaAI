@@ -12083,3 +12083,43 @@ korelasyon 0.40'ta kaliyor.
 dayanmali (ppg, faz basina kontrol oranlari, self-play ER, valCe), tek bir
 anlamli teste degil. P4'un terfisi tam olarak boyle bir tutarlilik
 argumanidir: ppg, bar ve bearoff'ta ayni anda en iyi.
+
+### F8-46.1 -- Etiket derinligi egitim butcesinden SONRA gelir
+
+**Varsayim (yeni).** 3-ply etiketleri, 400-600K adimlik uzun egitimden
+**sonra** eklenir. Once mevcut 2-ply korpusta butce tuketilir, 2-ply'de
+olculur, ve ancak korpus ER'si ~0.001 seviyesine inerse etiket derinligi
+yukseltilir.
+
+**Gerekce 1 -- kisit ogrenme, etiket degil.** P4'un kendi 2-ply etiketlerine
+karsi held-out korpus ER'si **0.005994** (`value_diag_P4.json`, n = 1000).
+Sifir degil. P4 gnubg 2-ply'in hamlelerini kusursuz oynasaydi ppg'si 0.0000
+olurdu; olculen -0.1335'in tamami ogrenme acigi. Butce kaniti ayni yone
+bakiyor: 5x hesaplama (40K -> 200K) 0.0095 ppg getirdi, acik 0.1335.
+
+**Gerekce 2 -- etiket tavani kucuk ve olculmemis.** gnubg 2-ply vs 3-ply @
+money = **-0.0625 ppg [-0.3600, +0.2400]** (400 oyun, anlamsiz). 0-ply -> 2-ply
+adimi 0.2229 ppg idi; 2 -> 3 adimi **3.6x daha kucuk**. 3-ply'in satin
+alabilecegi ust sinir ~0.06 ppg, modelin tavana uzakligi 0.13 ppg.
+
+**Gerekce 3 -- 3-ply yarim bir yukseltme.** `best_dist` gnubg `eval`'den gelir
+ve `eval` 2-ply'de tavan yapar (F6-32); `--plies 3` ile `--dist-plies 2`
+zorunludur (`gnubg_distill.py:2441`). KL terimi 2-ply kalir. Ayrica kapsama
+%80.5'e duser (F7-03) ve warm-start'in 2-ply bilgisini ne kadar sildigi
+olculmedi.
+
+**Gerekce 4 -- tasarruf %2, %50 degil.** Etiketleme egitimden ~50x pahali:
+100K @ 2-ply 8 dilim = 21 saat, @ 3-ply = 250-310 saat (14.7x; 0.73 -> 10.71
+s/pozisyon). 400-600K adim egitim 4.5-7 saat. Iki senaryo arasindaki fark
+**5 saat = %1.9**.
+
+**Sinir.** Bu varsayim "3-ply bilgi tavanini yukseltir" iddiasini reddetmez;
+yalnizca tavanin **su an baglayici olmadigini** soyler. Korpus ER'si ~0.001'e
+inerse varsayim gecersiz olur ve etiket derinligi oncelik kazanir. O durumda
+ilk denenecek yol 3-ply `hint` degil **3T kesik rollout** (F8-06/F8-10,
+`3t-accepted`, 5.67 s/pozisyon) olmalidir.
+
+**Test.** `ml/runs/f846/ladder.py` iki val egrisini ortak adimlarda
+karsilastirir ve "egri dondu mu" sorusunu yanitlar. Egri 500.000 adimda hala
+iniyorsa butce artirmak hala dogru karardir; donduyse ve ER hala 0.001'in
+uzerindeyse kisit **kapasite** olur (profil `large` -> `xlarge`), etiket degil.

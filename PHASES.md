@@ -12418,3 +12418,110 @@ oyunluk ppg kosulari birbirine ~0.06 ppg'den yakin arm'lari ayiramaz ve bunu
 duzelten ucuz bir tasarim yok. Arm secimi **birden fazla bagimsiz olcumun
 uyusmasina** (ppg, faz basina kontrol oranlari, self-play ER, valCe) dayanmali,
 tek bir anlamli teste degil.
+
+## 100. F8-46 -- Etiket derinligi ile egitim butcesinin sirasi
+
+F8-45 gercek mesafeyi olctu: P4, gnubg 2-ply'a karsi **-0.1335 ppg**
+[-0.1925, -0.0745]. Bu bolum, "3-ply etiketleri uzun egitimden once mi sonra
+mi" sorusunu sayilarla kapatir. Karar: **sonra**. Gerekce uc madde.
+
+### 100.1 Kisit etiket tavani degil, ogrenme
+
+P4'un kendi 2-ply etiketlerine karsi held-out korpus ER'si **0.005994**
+(`value_diag_P4.json`, politika kafasi argmax, n = 1000). Sifir degil. Yani
+model kendi ogretmenini bile tam taklit etmiyor.
+
+Kritik cikarim: P4, gnubg 2-ply'in oynadigi hamleleri **kusursuz** oynasaydi
+ppg'si 0.0000 olurdu. Olculen -0.1335'in tamami **ogrenme/genelleme acigi**,
+etiket acigi degil. Kendi ogretmenine 0.13 ppg geride olan bir modele daha iyi
+ogretmen vermek o 0.13'u kapatmaz.
+
+Butce kaniti ayni yone bakiyor. 40.000 -> 200.000 adim (5x hesaplama) 0-ply
+ppg'yi -0.0135 -> -0.0040 tasidi: **0.0095 ppg**. Kalan acik 0.1335. Azalan
+getiri olmasa bile acigi kapatmak 14 x 5x = **70x** daha fazla hesaplama ister.
+
+### 100.2 Etiket tavaninin kazanci kucuk ve olculmemis
+
+| karsilastirma | baglam | oyun | fark (ppg) | %95 GA | anlamli |
+|---|---|---|---|---|---|
+| 0-ply vs 2-ply | money | 2400 | -0.2229 | [-0.3425; -0.1037] | evet |
+| 2-ply vs 3-ply | money | 400 | **-0.0625** | [-0.3600; +0.2400] | **hayir** |
+
+0-ply -> 2-ply adimi 0.2229 ppg; 2-ply -> 3-ply adimi **3.6x daha kucuk** ve
+400 oyunda anlamli bile degil. 3-ply'in satin alabilecegi ust sinir ~0.06 ppg.
+Modelin tavana uzakligi 0.13 ppg. **Tavan dar bogaz degil.**
+
+### 100.3 3-ply yukseltmesi yarim bir yukseltme
+
+1. **`dist` 3-ply olamaz.** `best_dist` gnubg `eval`'den gelir ve `eval` 2-ply'de
+   tavan yapar (F6-32). `--plies 3` verirken `--dist-plies 2` vermek
+   **zorunludur** (`gnubg_distill.py:2441`). Yani KL terimi -- F8-38'in en guclu
+   sinyali, `dist_weight 2.0` -- 2-ply kalir. Yalnizca top-1 ve aday
+   equity'leri 3-ply olur.
+2. **Kapsama %80.5'e duser.** F7-03: modelin hamlesi `hint` ilk-10 listesinde
+   olmadiginda pozisyon yalnizca alt sinirla raporlanabilir. 2-ply'de kapsama
+   ~%100.
+3. **Warm-start olculmedi.** P4'u yeni korpusta lr 0.001 cosine ile baslatmak
+   2-ply bilgisini kismen siler; bu olculmedi. Ayrica val seti degistigi icin
+   valCe kollar arasi karsilastirilamaz (belgelenmis risk).
+
+### 100.4 Maliyet: tasarruf %50 degil, %2
+
+Olculmus etiketleme hizlari:
+
+| is | hiz | kaynak |
+|---|---|---|
+| 2-ply `hint`, tek surec | 0.73 s/pozisyon | `stage_g_referee.md` (200 poz) |
+| 3-ply `hint`, tek surec | **10.71 s/pozisyon** | `stage_a_ladder.md` (60 poz) |
+| oran | **14.7x** | |
+| 2-ply `label-policy --dists`, 8 dilim | 0.76-0.89 s/pozisyon | F8-41: 20K/253 dk; F8-40: 20K/298 dk |
+| 3T rollout, 8 dilim | 5.67 s/pozisyon | F8-10: 8K/12.6 saat |
+
+| is | sure |
+|---|---|
+| 100K @ 2-ply, 8 dilim | **21 saat** |
+| 100K @ 3-ply, 8 dilim | **250-310 saat (~10-13 gun)** |
+| 164K (`all_dagger3c`) @ 3-ply | **415 saat (~17 gun)** |
+| 400-600K adim egitim | **4.5-7 saat** |
+
+Duvar saati, iki senaryo:
+
+| senaryo | etiketleme | egitim | toplam |
+|---|---|---|---|
+| A: once 2-ply korpus (zaten var), sonra 3-ply | 253 s | 10 s | **263 saat** |
+| B: dogrudan 3-ply | 253 s | 5 s | **258 saat** |
+
+**Tasarruf 5 saat = %1.9.** 2-ply etiketlemeyi de sifirdan saysan bile %9.
+Etiketleme egitimden ~50x pahali oldugu icin egitim adimini yariya indirmek
+duvar saatini yariya indirmiyor.
+
+### 100.5 Karar kurali
+
+```
+0. Teshis (bedava): P4'un held-out korpus ER'si = 0.005994 != 0  -> kisit OGRENME
+1. 400-600K, MEVCUT 2-ply korpusta            (5-7 saat)
+2. 2-ply'de olc, 2000 oyun                     (2 s 40 dk)   <- 0-ply'de olcme
+3. ER ~0.001'e indiyse tavan baglayici oldu -> 3-ply konusulur
+   inmediyse 3-ply 17 gun + yarim yukseltme = para israfi
+```
+
+3. adima gelinirse daha ucuz yol var: **`--rollout-3t`** (F8-06/F8-10,
+`3t-accepted`) 5.67 s/pozisyon -- 3-ply `hint`'in yarisi, `hint` kapsama sorunu
+yok ve zaten dogrulanmis.
+
+### 100.6 "Iki kez odeme yapma" sezgisi
+
+Kullanicinin ilkesi -- 3-ply'a gideceksen bir kez git -- **saglam**. Ama karar
+verilecek yerde degiliz, cunku kisit etiket degil ogrenme. Ayrica "ayni sonuc"
+iddiasi kanitlanamaz: F8-45 eslesmis kapinin 0.019 ppg'yi ayiramadigini gosterdi
+ve 0.019 ppg'yi cozmek 37.000 cift (~110 saat) ister. Iki farkli etiket
+derinligindeki kolu karsilastirmak icin gereken oyun sayisi bu esigin cok
+uzerinde.
+
+### 100.7 Bu asamada yapilan
+
+`ml/runs/f846/run_a.ps1`: P4'un tarifini **tek degiskenle** tekrarlar --
+adim sayisi 200.000 -> **500.000**. Korpus (`all_dagger3c.npz`), profil
+(`large`), simetri (`higgins-value`), agirliklar, tohum (0) ve cosine programi
+birebir ayni. Amac valCe egrisinin nerede dondugunu ve ppg'nin nereye
+oturdugunu olcmek. 3-ply etiketleri bilerek yok.
