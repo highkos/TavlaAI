@@ -8794,3 +8794,33 @@ Ikisini ayirmak icin yalnizca `dist` duzeltilmis bir kol gerekir.
 - `ml/artifacts/f850/relabel.py` -- vektorden geri kuran yeniden etiketleyici.
 - `ml/artifacts/f850/merge.py` -- shard birlestirici ve tutarlilik kontrolleri.
 - `ml/artifacts/f850/run_relabel.ps1`, `run_p6.ps1` -- surucu betikler.
+
+### 108.18 Birlestirme birimleri: `offsets` aday, sayac pozisyon
+
+`offsets` her pozisyonun `x` icindeki **aday** araligini tutar; `best`, `y`,
+`dist` ise **pozisyon** basina bir satirdir. Shard birlestirirken iki sayac
+birlikte yurutulmelidir: `total` (pozisyon) ve `cand_total` (aday). Ilk
+`merge.py` surumu `offsets` tabanina `total`'i koydu ve iddia (`offsets[-1] ==
+x.shape[0]`) ilk gercek kosuda yakaladi. Bu tur hatalar sessiz gecmez, cunku
+`offsets` son elemani dogrudan `x` satir sayisina esit olmak zorundadir.
+
+**Korpus butunlugu.** Birlestirme sonrasi `x` ve `offsets` eski korpusla
+birebir ayni cikti (3681651 aday, 164370 pozisyon). Bu, yeniden etiketlemenin
+pozisyonlari degistirmedigini, yalnizca etiketleri degistirdigini kanitlar --
+A/B karsilastirmasinin gecerliligi buna dayanir.
+
+**Etiket kaymasi nerede birikti.** En iyi hamle uyumu %93,73, `y` farki
+ortalama mutlak 0,0040; buna karsilik `dist` satirlarinin %17,4'unde 0,15'ten
+fazla degisti. Hata `y`'de degil dagilimda birikti, ki `--dist-weight 2.0`
+bu terimi en agir kayip yapar.
+
+**Dagilim tutarliligi.** `dist` satirlari 1,2e-07 icinde toplaniyor, negatif
+yok, NaN yok (eskiden 3719 satir NaN'di) ve `dist @ [1,2,3,-1,-2,-3]` ile `y`
+arasindaki ortalama mutlak fark 0,0006. Bu son esitlik, perspektif
+duzeltmesinin dogrudan olcumudur: eski korpusta ayni fark 0,2830'du.
+
+### 108.19 Dosyalar
+
+- `ml/artifacts/f850/merge.py` -- `cand_total` tabani, tutarlilik iddialari.
+- `ml/runs/f850/all_dagger3c_v2.npz` -- duzeltilmis korpus.
+- `ml/runs/f850/all_dagger3c_v2_merge.json` -- birlestirme raporu.

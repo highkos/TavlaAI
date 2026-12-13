@@ -13488,3 +13488,48 @@ P5 ile birebir ayni receteyle egitilip ER ve ppg ile olculecek.
 - `ml/artifacts/f850/run_p6.ps1` -- P6 egitim + ihracat + olcum recetesi.
 - `ml/runs/f850/shards/` -- shard ciktilari (gitignore'lu).
 - `ml/runs/f850/all_dagger3c_v2.npz` -- duzeltilmis korpus.
+
+### 103.24 F8-50.2 -- Yeniden etiketleme tamamlandi
+
+12 shard, 164370 pozisyon, **0 atlanan**. Sure 11:38 -> 18:27 (6 sa 49 dk duvar
+saati), shard basina 1,11-1,78 sn/pozisyon. 6 fiziksel cekirdekte gnubg 4,75-5,30
+cekirdek doygunlukta calisti; python tarafi 0,3 cekirdek. Tek darboğaz gnubg.
+
+**Birlestirme.** `merge.py` ilk kosuda kendi iddiasina takildi: `offsets`
+birimleri **aday**, `total` ise **pozisyon** sayiyordu. Taban `cand_total`
+yapildi. Bu, iddianin isini yaptigi tek gercek ornekti.
+
+**Korpus karsilastirmasi** (`all_dagger3c.npz` -> `all_dagger3c_v2.npz`):
+
+| olcum | eski | yeni |
+|---|---|---|
+| pozisyon | 164370 | 164370 |
+| aday | 3681651 | 3681651 |
+| `x`, `offsets` | -- | birebir ayni |
+| `maskedCandidateRate` | 0,6404 | 0,0000 |
+| `dist` NaN satiri | 3719 (0,0226) | 0 |
+| `mean abs(dist_equity - y)` | 0,2830 | 0,0006 |
+| `corr(dist_equity, y)` | 0,9557 | 1,0000 |
+| satir toplami sapmasi | 1,2e-07 | 1,2e-07 |
+| negatif olasilik | 0 | 0 |
+| `cand_equity[best] == y` | -- | birebir |
+
+`x` ve `offsets` degismedigi icin korpus **ayni pozisyonlar**, yalnizca
+etiketler yeni. Tek degisken etiketleyici.
+
+**Etiket kaymasi.** En iyi hamle uyumu %93,73 (10305 satir degisti). `y`
+farki ortalama -0,0008, ortalama mutlak 0,0040, p95 0,0170, en buyuk 0,3790.
+Yani degisen satirlar cogunlukla beraberlikler; dagilim etiketi ise satirlarin
+%17,4'unde 0,15'ten fazla degisti. Bu, hatanin `y`'de degil `dist`'te
+biriktigini gosterir -- `--dist-weight 2.0` ile tam da en agir terimde.
+
+**Sirada.** P6, P5 ile birebir ayni receteyle (500000 adim, `large`,
+`higgins-value`, ayni agirliklar, ayni tohum) bu korpusta egitiliyor.
+Olcum: in-sample ER, selfplay ER, bearoff kontrol ER, ppg.
+
+### 103.25 Dosyalar
+
+- `ml/artifacts/f850/merge.py` -- `offsets` tabani aday birimine cevrildi.
+- `ml/runs/f850/all_dagger3c_v2.npz` -- duzeltilmis korpus (gitignore'lu).
+- `ml/runs/f850/all_dagger3c_v2_merge.json` -- birlestirme raporu.
+- `ml/runs/f850/shards/shard_NN.json` -- shard basina etiketleme raporu.

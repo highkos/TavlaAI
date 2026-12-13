@@ -12883,3 +12883,38 @@ yani P6'da iki kaldirac ayni anda hareket eder. Ikisini ayirmak icin yalnizca
 **Test.** P6 (duzeltilmis korpus, P5 ile birebir recete) P5'e karsi ayni
 selfplay ER ve ppg kapisinda kosulur. ER farki belirginse hata maliyeti
 buyuktur; ER ayni kalirsa `dist` terimi modelin kararini belirlemiyor demektir.
+
+### F8-50.2 -- Yeniden etiketleme tamamlandi: korpus artik tutarli
+
+**Sonuc.** 12 shard, 164370 pozisyon, 0 atlanan, 6 sa 49 dk. Birlestirme
+sonrasi `x` ve `offsets` eski korpusla **birebir ayni** (3681651 aday), yani
+pozisyonlar degismedi, yalnizca etiketler degisti. Tek degisken etiketleyici.
+
+| olcum | eski | yeni |
+|---|---|---|
+| `maskedCandidateRate` | 0,6404 | 0,0000 |
+| `dist` NaN satiri | 3719 | 0 |
+| `mean abs(dist_equity - y)` | 0,2830 | 0,0006 |
+| `corr(dist_equity, y)` | 0,9557 | 1,0000 |
+| satir toplami sapmasi | 1,2e-07 | 1,2e-07 |
+| negatif olasilik | 0 | 0 |
+| `cand_equity[best] == y` | -- | birebir |
+
+**Hatanin nerede biriktigi.** En iyi hamle uyumu %93,73 (10305 satir degisti),
+`y` farki ortalama mutlak 0,0040, p95 0,0170. Buna karsilik `dist` satirlarinin
+%17,4'unde 0,15'ten fazla degisti. Yani hata `y`'de degil dagilimda birikti --
+`--dist-weight 2.0` ile tam da en agir kayip teriminde. Bu, F8-50.1'in neden
+P4/P5'in ppg'sini aciklayabilecegini nicel olarak destekler.
+
+**Birlestirme kusuru.** `merge.py` ilk kosuda kendi iddiasina takildi:
+`offsets` birimleri aday, sayac ise pozisyon sayiyordu. Taban `cand_total`
+yapildi. Iki sayac ayrimi `ARCHITECTURE.md` 108.18'de kayitli.
+
+**Sinir.** Iki kaldirac (perspektif + maskeleme) hala ayni anda hareket ediyor.
+P6'nin P5'e karsi farki, ikisinin **toplam** payidir; tek tek paylari bu koldan
+okunamaz. Ayirmak icin yalnizca `dist` duzeltilmis bir kol gerekir.
+
+**Test.** P6 (ayni recete, ayni tohum, 500000 adim) bu korpusta egitiliyor.
+Olcum: in-sample ER, selfplay ER, bearoff kontrol ER, ppg. ER farki belirginse
+hata maliyeti buyuk; ER ayni kalirsa `dist` terimi modelin kararini
+belirlemiyor demektir.
