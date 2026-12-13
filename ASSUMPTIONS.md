@@ -12768,3 +12768,38 @@ ozellik degisikligi olarak sinanmalidir.
 **Test.** Ayni korpusta daha buyuk profil (`large` -> `xlarge`) ornek ici ER'yi
 belirgin dusururse kapasite baglayicidir. Dusurmezse ozellik ya da kayip
 baglayicidir.
+
+### F8-49.4 -- P5'in ppg kazanci olculemiyor: 0,0115 ppg, 0,27 SE
+
+**Varsayim (yeni).** P5'in P4'e gore gercek oyun kazanci 0,0115 ppg
+mertebesinde ve mevcut ppg kapisi bunu goremiyor. Bu yuzden F8-46a'nin
+sonucu ppg ile degil ER ile okunmalidir.
+
+**Olcum.** Ayni betik, ayni tohum, ayni rakip:
+
+| kol | ppg | %95 GA | kazanma | ort. hamle | SE |
+|---|---|---|---|---|---|
+| P4 | -0,1335 | [-0,1925; -0,0745] | 0,4530 | 56,28 | 0,03003 |
+| P5 | -0,1220 | [-0,1815; -0,0635] | 0,4575 | 56,73 | 0,03034 |
+
+2000 oyun, seed 2026, `--gnubg-plies 2 --workers 2`. Fark +0,0115 ppg;
+eslesmemis fark SE'si `sqrt(0,03003^2 + 0,03034^2) = 0,0427`, yani 0,27 SE.
+Beraberlik.
+
+**Neden eslesmemis.** Iki kosum ayni tohumu kullaniyor ama model farkli hamle
+oynadigi anda oyunlar ayrisiyor; esli test yalnizca ilk ayrisma oncesi icin
+gecerli olurdu. `vs_gnubg.py` cift basina sonuc saklamiyor, dolayisiyla
+kosumlar arasi esli karsilastirma kurulamiyor.
+
+**Guc.** Kapi SE'si ~0,03; gnubg 2-ply'ye olan acik ~0,13. %95 guvenle
+gorulebilir en kucuk fark ~0,06 ppg. 0,0115 ppg'lik bir degisim bu kapinin
+altinda. F8-45.2'nin "eslesmis ppg kapisi arm'lari ayiramaz" bulgusu burada
+bir kez daha dogrulandi.
+
+**Sinir.** Bu, P5'in P4'ten daha guclu olmadigini soylemez; yalnizca bu
+orneklemle ayirt edilemedigini soyler. Ayirt etmek icin ~20000 oyun
+(SE ~0,01) ya da dogrudan ER gibi daha dusuk varyansli bir metrik gerekir.
+
+**Test.** `ml/vs_gnubg.py --games 20000 --gnubg-plies 2 --seed 2026` iki kol
+icin kosulursa 0,0115'lik fark ~1,1 SE'ye iner; hala beraberlik. 0,06 ppg'lik
+bir esik icin ~2000 oyun yeterli, 0,01 ppg icin ~70000 oyun gerekir.

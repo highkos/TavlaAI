@@ -8703,6 +8703,18 @@ Daha derin etiket bu bosluga dokunmaz, cunku bosluk etiket kaynakli degil.
 P5'in ornek ici kazanci %4, ornek disi kazanci %18 -- fazladan 300000 adim
 **genelleme** aldi.
 
+**ppg kapisi bunu goremiyor.** Ayni betik, ayni tohum, ayni rakip:
+
+| kol | ppg | %95 GA | kazanma | ort. hamle |
+|---|---|---|---|---|
+| P4 | -0,1335 | [-0,1925; -0,0745] | 0,4530 | 56,28 |
+| P5 | -0,1220 | [-0,1815; -0,0635] | 0,4575 | 56,73 |
+
+2000 oyun, seed 2026, `--gnubg-plies 2 --workers 2`. Fark +0,0115 ppg,
+eslesmemis fark SE'si 0,0427, yani 0,27 SE. Kapi SE'si ~0,03 oldugu icin
+%95 guvenle ancak ~0,06 ppg'lik farklari goruyor. F8-46a'nin sonucu bu yuzden
+ER ile okunmali, ppg ile degil.
+
 **Etiketleyici secimi.** 3-ply `hint` pratikte de uygun degil:
 
 | etiketleyici | sn/pozisyon | pozisyon | aday | maskeli |

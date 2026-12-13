@@ -110,10 +110,25 @@ P5 = P4 with one variable changed, steps 200000 -> 500000.
 | corpus ER (ref_v3) | 0.00747 | 0.00734 | -1.7% |
 | selfplay ER | 0.005114 | 0.004183 | **-18.2%** |
 | bearoff control ER | 0.004623 | 0.004489 | -2.9% |
+| ppg vs gnubg 2-ply | -0.1335 | -0.1220 | +0.0115 (0.27 SE) |
 
 valCe had still not turned at 491000/500000, so the budget is not exhausted --
 but the ER evidence says the remaining headroom is in generalisation, not in
 label depth.
+
+The ppg measurement is the one that does *not* resolve the change:
+
+| arm | ppg | 95% CI | win rate | mean plies |
+|---|---|---|---|---|
+| P4 | -0.1335 | [-0.1925, -0.0745] | 0.4530 | 56.28 |
+| P5 | -0.1220 | [-0.1815, -0.0635] | 0.4575 | 56.73 |
+
+2000 games each, seed 2026, `--gnubg-plies 2 --workers 2`. P5 is nominally
+0.0115 ppg better, but the unpaired standard error of that difference is
+0.0427, so the difference is 0.27 SE -- a tie. This is the same power problem
+F8-45 documented: the ppg gate's SE is ~0.03 and the gap to gnubg 2-ply is
+~0.13, so it can only see changes of order 0.06 ppg or larger. A 0.0115 ppg
+change is invisible to it. The ER measurements above are the informative ones.
 
 ## 7. Conclusion
 
@@ -164,3 +179,4 @@ discards most of the training signal.
 | `insample_er.json` | section 5 numbers |
 | `probe_eval.json` | section 2 cost/coverage for `eval_afterstates` |
 | `diag_2ply_merge.json`, `diag_3ply_merge.json` | labeler stats |
+| `ppg_P4_2ply.json`, `ppg_P5_2ply.json` | section 6 ppg measurements |

@@ -13358,9 +13358,24 @@ P5'in ornek ici ER'i P4'ten yalnizca %4 iyi, ornek disi ER'i %18 iyi. Fazladan
 | korpus ER (ref_v3) | 0,00747 | 0,00734 | -%1,7 |
 | selfplay ER | 0,005114 | 0,004183 | **-%18,2** |
 | bearoff kontrol ER | 0,004623 | 0,004489 | -%2,9 |
+| ppg (gnubg 2-ply) | -0,1335 | -0,1220 | +0,0115 (0,27 SE) |
 
 valCe 491000/500000'de hala donmemis, yani butce tukenmemis -- ama ER kaniti
 kalan payin etiket derinliginde degil genellemede oldugunu soyluyor.
+
+ppg olcumu degisimi **cozemiyor**:
+
+| kol | ppg | %95 GA | kazanma | ort. hamle |
+|---|---|---|---|---|
+| P4 | -0,1335 | [-0,1925; -0,0745] | 0,4530 | 56,28 |
+| P5 | -0,1220 | [-0,1815; -0,0635] | 0,4575 | 56,73 |
+
+Her kol 2000 oyun, seed 2026, `--gnubg-plies 2 --workers 2`. P5 nominal
+olarak 0,0115 ppg iyi, ama farkin eslesmemis standart hatasi 0,0427, yani
+fark 0,27 SE -- beraberlik. Bu F8-45'in belgeledigi guc sorununun aynisi:
+ppg kapisinin SE'si ~0,03 ve gnubg 2-ply'ye olan acik ~0,13, yani kapi ancak
+0,06 ppg mertebesindeki degisimleri goruyor. 0,0115 ppg'lik bir degisim
+ona gorunmez. Bilgi tasiyan olcumler yukaridaki ER satirlari.
 
 **Karar.** 3-ply yeniden etiketleme sonraki adim degil:
 
