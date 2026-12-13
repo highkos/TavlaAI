@@ -41,6 +41,7 @@ def main() -> int:
     offsets = [0]
     per_shard: list[dict] = []
     total = 0
+    cand_total = 0
 
     for path in files:
         d = np.load(path, allow_pickle=True)
@@ -50,8 +51,11 @@ def main() -> int:
         y.append(d["y"])
         dist.append(d["dist"])
         cand.append(d["cand_equity"])
-        offsets.extend(int(v) + total for v in d["offsets"][1:])
+        # offsets are in candidate units, so the base is the running candidate
+        # total, not the running position total.
+        offsets.extend(int(v) + cand_total for v in d["offsets"][1:])
         total += n
+        cand_total += int(d["x"].shape[0])
         per_shard.append(
             {
                 "file": path.name,
