@@ -709,8 +709,17 @@ def label_policy_positions(
             session = dist_session or getattr(referee, "session", referee)
             dplies = plies if dist_plies is None else int(dist_plies)
             try:
+                # F8-50.1: afterstate'te sira **rakiptedir**; gnubg dagilimi ise
+                # sirada olan oyuncunun bakis acisindan basar. Eskiden burada
+                # ``int(turn)`` veriliyordu, yani hamleyi yapan oyuncuya
+                # afterstate'te **bir kez daha** sira veriliyordu. Bu yasal
+                # olmayan pozisyonun dagilimi, dogru dagilimla +0,955
+                # korelasyonlu ama equity'si sistematik olarak ~+0,25 yuksek
+                # cikiyordu (F8-50.1). Deger kafasi ``equity_of_probs`` ile
+                # ayni eksende egitildigi icin hedef de mover bakis acisi
+                # olmak zorunda: once dogru sira, sonra cevirme.
                 tables = session.eval_afterstates(
-                    [best_after["board"]], int(turn), dists=True
+                    [best_after["board"]], -int(turn), dists=True
                 )
             except Exception as exc:  # gnubg hatasi: dagilim olmadan devam et
                 skipped.append(
@@ -719,7 +728,16 @@ def label_policy_positions(
                 tables = []
             if tables:
                 key = "static" if dplies == 0 else str(dplies)
-                best_dist = tables[0].get(key)
+                raw_dist = tables[0].get(key)
+                if raw_dist is not None:
+                    import equity  # noqa: PLC0415
+
+                    best_dist = [
+                        float(v)
+                        for v in equity.flip_f32(
+                            np.asarray(raw_dist, dtype=np.float32)
+                        )
+                    ]
         candidate_3t: list[float] | None = None
         if rollout_3t is not None:
             try:

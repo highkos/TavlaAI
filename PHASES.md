@@ -13425,3 +13425,66 @@ Kanitin isaret ettigi yerler:
   `ml/artifacts/f849/diag_3ply_merge.json` -- etiketleyici istatistikleri.
 - `ml/runs/f846/P5_gammon/` -- 500000 adimlik model (`bestStep` 491000,
   `bestValCe` 0,120590).
+
+### 103.22 F8-50 -- Egitim korpusunun dagilim etiketleri bozukmus
+
+F8-49'un actigi soru "etiketleyiciyi `eval_afterstates(plies=2)`'ye cevirsek
+ne kazaniriz" idi. Cevap aranirken daha agir bir kusur cikti: korpustaki
+6 sinifli sonuc dagilimi (`dist`) etiketlerinin **tamami** yasal olmayan bir
+pozisyondan uretilmisti.
+
+**Kusur.** `label_policy_positions` dagilimi `int(turn)` ile okuyordu. Bir
+afterstate'te sira rakibe gecmistir, yani bu cagri gnubg'ye "sira hala hamleyi
+yapan oyuncuda" olan bir pozisyon degerlendirtir. gnubg sessizce degerlendirir
+ve **rakibin** dagilimini dondurur. Dogrusu `-int(turn)` + `equity.flip_f32`.
+
+**Neden gorunmedi.** Bozuk hedef dogruyla 0,9557 korelasyonda. KL terimi
+"calisiyor" gorunur, valCe dusmeye devam eder; yalnizca buyukluk yanlistir
+(`mean abs` 0,2824, satirlarin %67'si >0,15 sapiyor). `dist` en agir tek kayip
+terimi oldugu icin (`--dist-weight 2.0`) bu, 0,13 ppg'lik acigin buyuk bir
+kismini acikliyor olabilir.
+
+**Kanit.** `dagger2` shard'indan 5 satir 221 boyutlu vektorden geri kuruldu
+(`vecMatch=True`) ve depolanan `dist` degeri `raw(+turn)` ile **birebir**
+eslesti. Ayrintilar: ASSUMPTIONS F8-50.1.
+
+**Duzeltme ve testler.** `ml/gnubg_distill.py` duzeltildi; `_FakeDistSession`
+artik `turns` kaydediyor ve yeni `test_f850_dist_uses_opponent_turn_and_flips_to_mover`
+hem `turns == [-1]` hem cevrilmis dagilimi hem de cevirmenin equity isaretini
+negatifledigini dogruluyor. 280 distill testi geciyor.
+
+**Yeniden etiketleme.** `ml/artifacts/f850/relabel.py` korpusu `x` vektorunden
+geri kurar (pozisyonlar yeniden uretilmez; tek degisken etiketleyici olur) ve
+iki kusuru birden duzeltir: `dist` perspektifi ve `hint`'in adaylarin %64'unu
+atayan maskesi. 20 pozisyonluk duman testi:
+
+| olcum | eski korpus | yeni korpus |
+|---|---|---|
+| `maskedCandidateRate` | 0,6404 | 0,0000 |
+| `mean abs(dist_equity - y)` | 0,3319 | 0,0005 |
+| `corr(dist_equity, y)` | 0,9589 | 0,9999995 |
+| satir toplami sapmasi | -- | 1,2e-07 |
+
+Bas, race (`gammon_race3`, satir 138370+) ve kuyruk bolgeleri ayri ayri
+dogrulandi; atlanan pozisyon yok.
+
+**Maliyet.** 0,36-0,74 sn/pozisyon tek surecte. 164370 pozisyon, 12 shard,
+6 fiziksel cekirdek: ~5,5 saat.
+
+**Sirada.** 12 shard birlestirilip `all_dagger3c_v2.npz` uretilecek, sonra P6
+P5 ile birebir ayni receteyle egitilip ER ve ppg ile olculecek.
+
+### 103.23 Dosyalar
+
+- `ml/gnubg_distill.py` -- `label_policy_positions` dagilim perspektifi
+  duzeltmesi (F8-50.1).
+- `ml/tests/test_gnubg_distill.py` -- `_FakeDistSession.turns`,
+  `test_f850_dist_uses_opponent_turn_and_flips_to_mover`.
+- `ml/artifacts/f850/relabel.py` -- `eval_afterstates` tabanli yeniden
+  etiketleyici (shard'li, `x` vektorunden tahtayi geri kurar).
+- `ml/artifacts/f850/merge.py` -- shard birlestirici; `maskedCandidateRate`,
+  `distRowSumMaxDev`, `distVsYMeanAbs` raporlar.
+- `ml/artifacts/f850/run_relabel.ps1` -- 12 shard'lik paralel surucu.
+- `ml/artifacts/f850/run_p6.ps1` -- P6 egitim + ihracat + olcum recetesi.
+- `ml/runs/f850/shards/` -- shard ciktilari (gitignore'lu).
+- `ml/runs/f850/all_dagger3c_v2.npz` -- duzeltilmis korpus.

@@ -1990,10 +1990,12 @@ class _FakeDistSession:
         self.keys = tuple(keys)
         self.calls = 0
         self.boards: list[list[list[int]]] = []
+        self.turns: list[int] = []
 
     def eval_afterstates(self, boards, turn, *, dists=False):
         self.calls += 1
         self.boards.append([list(b) for b in boards])
+        self.turns.append(int(turn))
         row = [0.4, 0.1, 0.01, 0.4, 0.08, 0.01]
         return [{k: list(row) for k in self.keys} for _ in boards]
 
@@ -2017,7 +2019,35 @@ def test_f804_dist_plies_selects_requested_depth() -> None:
     )
     assert skipped == []
     assert session.calls == 1
-    assert labeled[0].best_dist == pytest.approx([0.4, 0.1, 0.01, 0.4, 0.08, 0.01])
+    # F8-50.1: dagilim mover bakis acisina cevrilir (bkz. asagidaki test).
+    assert labeled[0].best_dist == pytest.approx([0.4, 0.08, 0.01, 0.4, 0.1, 0.01])
+
+
+def test_f850_dist_uses_opponent_turn_and_flips_to_mover() -> None:
+    """F8-50.1: dagilim **rakip** sirada okunur ve mover bakis acisina cevrilir.
+
+    Afterstate'te sira rakiptedir. Eskiden ``int(turn)`` veriliyordu, yani
+    hamleyi yapan oyuncuya afterstate'te bir kez daha sira veriliyordu; bu
+    yasal olmayan pozisyonun dagilimi egitilmis hedef olarak kullaniliyordu.
+    """
+    session = _FakeDistSession(keys=("static", "0", "1", "2"))
+    labeled, _ = gd.label_policy_positions(
+        _PolicyReferee(),
+        [_start_position()],
+        dists=True,
+        plies=2,
+        dist_session=session,
+    )
+    assert session.turns == [-1], "dagilim rakip sirada okunmali"
+    import equity
+
+    expected = equity.flip_f32(np.asarray([0.4, 0.1, 0.01, 0.4, 0.08, 0.01], dtype=np.float32))
+    assert labeled[0].best_dist == pytest.approx([float(v) for v in expected], abs=1e-6)
+    # Cevirme equity'nin isaretini degistirir: ham equity +0,04 ise cevrilmis
+    # dagilimin equity'si -0,04 olmali (mover bakis acisi).
+    assert float(equity.equity_from_exclusive(expected)) == pytest.approx(
+        -0.04, abs=1e-6
+    )
 
 
 def test_f804_dist_plies_defaults_to_policy_plies() -> None:
@@ -2063,6 +2093,7 @@ def test_f804_dist_session_overrides_referee_session() -> None:
     )
     assert skipped == []
     assert labeled[0].best_dist is not None
+    assert session.turns == [-1]
 
 
 def test_f804_dist_plies_zero_uses_static_key() -> None:

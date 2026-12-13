@@ -8747,3 +8747,50 @@ kazanci hala pozitif.
   etiket kumesi, ayni 1000 pozisyon.
 - `ml/artifacts/f849/diag_compare.json`, `insample_er.json`,
   `probe_eval.json`, `diag_2ply_merge.json`, `diag_3ply_merge.json`.
+
+### 108.16 Etiket perspektifi: afterstate'te sira kimde
+
+Etiketleyicinin en kolay kacirilan kusuru perspektif. Bir *afterstate*
+hamlenin uygulanmis hali oldugu icin sira **rakibe** gecmistir. gnubg'ye
+`turn` gecmek, "sira hala hamleyi yapan oyuncuda" olan bir pozisyon
+degerlendirtir; gnubg bunu reddetmez, sessizce degerlendirir ve **rakibin**
+dagilimini dondurur.
+
+Bu kusur iki ozelligi yuzunden zor yakalanir:
+
+1. **Yuksek korelasyon.** Bozuk hedef dogruyla 0,9557 korelasyonda. KL terimi
+   calisir, valCe duser, egri "saglikli" gorunur. Yalnizca buyukluk yanlistir
+   (`mean abs` 0,2824).
+2. **Dogrulama dongusu.** Etiketler korpusa yazildiktan sonra model onlari
+   ogrenir; modelin etiketlere yakinligi etiketin dogrulugunu gostermez.
+
+**Kural.** Afterstate etiketi iki adim ister: `-turn` ile okumak ve sonucu
+`equity.flip_f32` ile oyuncu bakis acisina cevirmek. Cevirme equity isaretini
+negatifler; `y` ve `equity_of_probs` ile ayni uzayda olmasi bunun testidir.
+
+**Dogrulama yontemi.** 221 boyutlu ozellik vektoru (nokta basina tas sayilari
++ bar + toplanan + pip) tamamen tersinirdir. Vektorden tahtayi geri kurup
+gnubg'ye sormak, depolanan etiketin hangi cagridan geldigini **birebir**
+gosterir. `raw(+turn)` depolanan degerle eslesti, `raw(-turn)` eslesmedi; kusur
+boylece mekanik olarak kanitlandi.
+
+**Etki.** `dist` en agir tek kayip terimi (`--dist-weight 2.0`; value 1.0,
+listwise 0.5). Bozuk hedefle egitilen P4 ve P5, kaybin buyuk kismini yanlis
+bir hedefe karsi optimize etti.
+
+**Yeniden etiketleme mimarisi.** `ml/artifacts/f850/relabel.py` pozisyonlari
+yeniden uretmez; `x` vektorunden geri kurar. Boylece tek degisken etiketleyici
+olur ve A/B karsilastirmasi temiz kalir. Ayni gecis `hint`'in adaylarin %64'unu
+atayan maskesini de kaldirir (`maskedCandidateRate` 0,6404 -> 0,0000), yani
+`cand_equity` hedefleri de tam kapsamli hale gelir.
+
+**Sinir.** Iki kaldirac (perspektif ve maskeleme) ayni anda hareket eder.
+Ikisini ayirmak icin yalnizca `dist` duzeltilmis bir kol gerekir.
+
+### 108.17 Dosyalar
+
+- `ml/gnubg_distill.py` -- `label_policy_positions` dagilim perspektifi.
+- `ml/tests/test_gnubg_distill.py` -- perspektif testleri.
+- `ml/artifacts/f850/relabel.py` -- vektorden geri kuran yeniden etiketleyici.
+- `ml/artifacts/f850/merge.py` -- shard birlestirici ve tutarlilik kontrolleri.
+- `ml/artifacts/f850/run_relabel.ps1`, `run_p6.ps1` -- surucu betikler.

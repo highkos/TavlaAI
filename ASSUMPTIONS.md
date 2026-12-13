@@ -12803,3 +12803,83 @@ orneklemle ayirt edilemedigini soyler. Ayirt etmek icin ~20000 oyun
 **Test.** `ml/vs_gnubg.py --games 20000 --gnubg-plies 2 --seed 2026` iki kol
 icin kosulursa 0,0115'lik fark ~1,1 SE'ye iner; hala beraberlik. 0,06 ppg'lik
 bir esik icin ~2000 oyun yeterli, 0,01 ppg icin ~70000 oyun gerekir.
+### F8-50.1 -- Egitim korpusunun `dist` etiketleri yanlis perspektifte uretilmis
+
+**Varsayim (yeni).** `all_dagger3c.npz` icindeki 6 sinifli sonuc dagilimi
+(`dist`) etiketlerinin **tamami** yasal olmayan bir pozisyondan uretildi ve
+oyuncunun degil rakibin bakis acisini tasiyor. Bu, korpusun en agir tek kayip
+terimini bozar; P4 ve P5 bu bozuk hedefle egitildi.
+
+**Kok neden.** `ml/gnubg_distill.py` icindeki `label_policy_positions`
+dagilimi soyle okuyordu:
+
+```python
+session.eval_afterstates([best_after["board"]], int(turn), dists=True)
+```
+
+Bir *afterstate*'te hamle coktan yapilmistir, yani sira **rakibe** gecmistir.
+`int(turn)` gecmek gnubg'ye "sira hala hamleyi yapan oyuncuda" olan bir
+pozisyon degerlendirtir -- satranc tahtasinda olmayan bir durum. gnubg bunu
+sessizce degerlendirir ve rakibin dagilimini dondurur. Dogru cagri
+`-int(turn)` ile okumak ve sonucu `equity.flip_f32` ile oyuncu bakis acisina
+cevirmektir (`y` ve `equity_of_probs` ile ayni uzay).
+
+**Kanit.** `dagger2` shard'indan 5 satir icin 221 boyutlu vektor tersine
+cevrilip tahta yeniden kuruldu (`vecMatch=True`, depolanan `x` ile birebir):
+
+| okuma | ornek satir |
+|---|---|
+| depolanan `dist` | `[0.873 0.060 0.000 0.067 0.000 0.000]` |
+| `raw(+turn)` | `[0.873 0.060 0.000 0.067 0.000 0.000]` (birebir) |
+| `raw(-turn)` | yasal degerlendirme |
+| `flip_f32(raw(-turn))` | oyuncu bakis acisi |
+
+Depolanan deger `raw(+turn)` ile **birebir** ayni, yani hata mekanik olarak
+dogrulandi.
+
+**Neden fark edilmedi.** Bozuk hedef dogruyla cok yuksek korelasyonda:
+
+| olcum | deger |
+|---|---|
+| `corr(dist_equity, y)` | 0,9557 |
+| `mean abs(dist_equity - y)` | 0,2824 |
+| satirlarin >0,15 sapan orani | %67 |
+| 0,002 icinde anlasan oran | %5,3 |
+
+KL terimi "calisiyor" gorunur ve valCe dusmeye devam eder; yalnizca buyukluk
+yanlistir. `cand_equity[best] == y` birebir oldugu icin `y` dogru, `dist`
+yanlisti.
+
+**Agirlik.** `dist` en agir tek kayip terimi: `--dist-weight 2.0`, buna karsi
+`--value-weight 1.0` ve `--value-listwise-weight 0.5`. Bu yuzden hata 0,13
+ppg'lik acigin buyuk bir kismini acikliyor olabilir.
+
+**Duzeltme.** `-int(turn)` + `equity.flip_f32(...)`. Testler:
+`ml/tests/test_gnubg_distill.py` icinde `_FakeDistSession` artik `turns`
+kaydediyor, `test_f804_dist_plies_selects_requested_depth` cevrilmis satiri
+bekliyor, yeni `test_f850_dist_uses_opponent_turn_and_flips_to_mover` hem
+`turns == [-1]` hem cevrilmis dagilimi hem de cevirmenin equity isaretini
+negatifledigini dogruluyor. 280 distill testi geciyor.
+
+**Yeniden etiketleme.** `ml/artifacts/f850/relabel.py` korpusu `x`
+vektorunden geri kurar (pozisyonlar yeniden uretilmez, tek degisken
+etiketleyici olur) ve iki kusuru birden duzeltir:
+
+| olcum | eski korpus | yeni korpus |
+|---|---|---|
+| `maskedCandidateRate` | 0,6404 | 0,0000 |
+| `mean abs(dist_equity - y)` | 0,3319 | 0,0005 |
+| `corr(dist_equity, y)` | 0,9589 | 0,9999995 |
+| satir toplami sapmasi | -- | 1,2e-07 |
+| negatif olasilik | -- | 0 |
+
+20 pozisyonluk duman testi, 0,74 sn/pozisyon, atlanan pozisyon yok.
+
+**Sinir.** Bu, P4/P5'in ppg'sinin ne kadarini acikladigini soylemez; onu P6
+kolu olcer. Ayrica maskeleme kaldirilinca `cand_equity` hedefleri de degisir,
+yani P6'da iki kaldirac ayni anda hareket eder. Ikisini ayirmak icin yalnizca
+`dist` duzeltilmis bir kol gerekir.
+
+**Test.** P6 (duzeltilmis korpus, P5 ile birebir recete) P5'e karsi ayni
+selfplay ER ve ppg kapisinda kosulur. ER farki belirginse hata maliyeti
+buyuktur; ER ayni kalirsa `dist` terimi modelin kararini belirlemiyor demektir.
