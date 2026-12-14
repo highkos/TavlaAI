@@ -8928,3 +8928,60 @@ derinliginden once **kapasite/optimizasyon** sorununa isaret ediyor.
 - `ml/artifacts/f850/run_p7.ps1` -- P7 recetesi.
 - `ml/artifacts/f850/decompose.py` -- terim ayristirmasi.
 - `ml/artifacts/f849/insample_er.py` -- in-sample ER.
+
+### 108.26 Hedef dagiliminin keskinligi ve politika sicakligi
+
+F8-50.5'in "oturtma acigi" yorumu olcumle curutuldu. Bu bolum neden
+curutuldugunu ve yerine gecen kaldiraci anlatir.
+
+**Hedef yumusak, model degil.** `ml/artifacts/f850/sharpness.py` hedef
+dagilimin kendi keskinligini olcuyor. `v2m` korpusunda 1500 pozisyon
+(tohum 11), T=0,1: ortalama p(en iyi) 0,404, medyan 0,342, entropi 1,584,
+en iyi - ikinci fark ortalamasi 0,0780 (medyan 0,0350). Modelin p(en iyi)
+degeri P5 icin 0,4255, P7 icin 0,4264 -- hedefin **uzerinde**. Yani
+in-sample ER'in sifira yakinsamamasi modelin kapasitesi degil, etiketlerin
+kendi belirsizligi. "Oturtma acigi" diye bir sey yok.
+
+**Sicaklik hedefi belirliyor.** `_policy_loss` hedef logitleri
+`eq / policy_temperature` yapar. Tum P4-P7 kosulari 0,1 gecmisti; bu
+deger hedefi oldugu gibi birakip yalnizca olcegi degistiriyordu. Ayni
+receteyle T tarandi (60000 adim, `v2m`, `large`, higgins-value):
+
+| T | top1 | ceHard | p(en iyi) | hedefe oran | selfplay ER |
+|---|---|---|---|---|---|
+| 0,10 | 0,8040 | 1,0242 | 0,4270 | 1,058 | 0,005297 |
+| 0,05 | 0,8140 | 0,7776 | 0,5419 | 1,343 | **0,004410** |
+| 0,03 | 0,8227 | 0,6306 | 0,6219 | 1,541 | 0,004810 |
+| 0,02 | **0,8387** | **0,5359** | 0,6762 | 1,676 | 0,005363 |
+
+`top1` monoton artiyor ama ER artmiyor. Eslesmis bootstrap: t05 - t10 =
+-0,000887, %95 GA [-0,001887, -0,000024] -- **tek anlamli kazanc**.
+t02 - t10 = +0,000066, GA sifiri kapsiyor.
+
+**Neden T=0,02 ER'de geri dusuyor.** ER ortalamasi birkac buyuk vaka
+tarafindan belirleniyor. Ust 10 aykiri vaka (|fark|'a gore) atilinca
+t02 - t10 = -0,000814, GA [-0,001406, -0,000230] -- **anlamli iyi**.
+Faz kirilimi: yaris -0,000473, bar -0,000080, temas **+0,000262**.
+Keskinlestirme tipik vakayi duzeltiyor, temasta birkac felaket hatasi
+uretiyor. Temas fazi en buyuk paya sahip (600/1000) oldugu icin ham ER'de
+kazanc gorunmuyor.
+
+**Mimari sonuc.** Politika kafasinin hedefi yumusak oldugu icin model
+zaten hedefe doyuyordu; `top1`'i artirmanin yolu hedefi keskinlestirmek.
+Ama keskinlestirmenin bir bedeli var: dagilim kuyrugu inceldikce tek bir
+yanlis argmax daha pahaliya mal oluyor. T=0,05 bu dengeyi tutan nokta.
+
+**Duzeltilen yanlis varsayim.** F8-50.5'te "model kendi etiketlerini bile
+oturtamiyor, 2-ply tavanina 4 kat uzak" denmisti. Bu, in-sample ER'i
+etiket tavaninin olcusu sanmaktan geliyordu. Etiketler 2-ply oldugu icin
+tavan ER=0 degil, hedef dagilimin entropisidir. Ayni hata 3-ply
+etiketlemeye gecisi de yanlis gerekceyle one aliyordu.
+
+### 108.27 Dosyalar
+
+- `ml/artifacts/f850/sharpness.py` -- hedef/model keskinlik teshisi.
+- `ml/artifacts/f850/run_tsweep.ps1`, `run_tsweep2.ps1` -- sicaklik taramasi.
+- `ml/artifacts/f850/run_tsweep_er.ps1`, `run_tsweep_er2.ps1` -- ER olcumu.
+- `ml/artifacts/f850/paired_er.py`, `paired_er_trim.py` -- eslesmis bootstrap.
+- `ml/artifacts/f850/er_trim.py`, `er_concentration.py`, `er_phase_diff.py`
+  -- ER kaybinin yapisi.

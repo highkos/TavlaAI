@@ -13754,3 +13754,162 @@ oranda oturtulamaz.
 - `ml/runs/f850/P7_gammon/` -- P7 modeli ve raporlari (gitignore'lu).
 - `ml/runs/f850/er_P7_1000.json`, `control_P7_bearoff.json`,
   `insample_er_v2m.json`, `decompose_P7.json` (gitignore'lu).
+
+### 103.32 F8-50.6 -- Oturtma acigi yok; sicaklik gercek kaldirac
+
+F8-50.5'in sonunda "oturtma acigi" diye bir gozlem birakmistik: in-sample
+ER 0,0035-0,0043, etiketler 2-ply, yani etiketleri tam taklit eden bir
+modelin ER'i ~0 olurdu. Bu, etiket derinligine gecmeden once kapasite /
+optimizasyon sorununa isaret ediyor gibiydi. Bu bolum o gozlemi **curutuyor**
+ve yerine olculmus bir kaldirac koyuyor.
+
+#### 103.32.1 Hedef dagiliminin kendi keskinligi
+
+`ml/artifacts/f850/sharpness.py` yazildi. `v2m` korpusunda 1500 pozisyon
+(tohum 11) uzerinde hedef dagilimin kendi keskinligi olculdu:
+
+| T | hedef p(en iyi) | entropi | en iyi - ikinci fark |
+|---|---|---|---|
+| 0,10 | 0,404 | 1,584 | 0,0780 (medyan 0,0350) |
+| 0,05 | 0,551 | -- | -- |
+| 0,03 | 0,652 | -- | -- |
+| 0,02 | 0,720 | -- | -- |
+| 0,01 | 0,810 | -- | -- |
+
+T=0,10'da hedefin ortalama en-iyi olasiligi **0,404**. Modelin ceHard
+1,0198 degeri p = 0,361'e karsilik geliyor; yani model hedefin kendi
+keskinliginin **%89'una** zaten ulasmis. Modelin p(en iyi) degeri P5 icin
+0,4255, P7 icin 0,4264 -- hedefin 0,4035'inin **uzerinde**.
+
+**Sonuc: oturtma acigi yok.** Gorunen "acik", hedef dagiliminin kendi
+yumusakligiydi. In-sample ER'in sifira yakinsamamasinin nedeni modelin
+kapasitesi degil, etiketlerin kendi belirsizligi.
+
+#### 103.32.2 Sicaklik taramasi (F8-50.6)
+
+`--policy-temperature` egitimde hedef logitleri `eq / T` yapar. Tum
+P4-P7 kosulari acikca 0,1 gecmisti. Ayni recete (`v2m`, `large`,
+higgins-value, 60000 adim, tohum 0, dist-weight 2,0) ile T tarandi
+(`ml/artifacts/f850/run_tsweep.ps1`):
+
+| kol | T | valTop1 | top1 | bestValCe | valValueMse |
+|---|---|---|---|---|---|
+| dw20m | 0,10 | 0,7933 | 0,8012 | 0,125725 | 0,019997 |
+| t05 | 0,05 | **0,8036** | 0,8163 | **0,111171** | 0,019996 |
+| t03 | 0,03 | 0,8031 | 0,8262 | 0,131968 | 0,020294 |
+| t02 | 0,02 | 0,8036 | **0,8380** | 0,165488 | 0,020266 |
+
+Terim ayristirmasi (1500 pozisyon, tohum 11):
+
+| kol | ceHard | ceList | distKL | valMSEBest | sapma | top1 |
+|---|---|---|---|---|---|---|
+| t10 | 1,0242 | 0,1161 | 0,0124 | 0,02164 | +0,0915 | 0,8040 |
+| t05 | 0,7776 | 0,2435 | 0,0125 | 0,02162 | +0,0913 | 0,8140 |
+| t03 | 0,6306 | 0,5653 | 0,0127 | 0,02203 | +0,0932 | 0,8227 |
+| t02 | **0,5359** | 0,9800 | 0,0123 | 0,02201 | +0,0950 | **0,8387** |
+
+Keskinlik (ayni 1500 pozisyon):
+
+| kol | p(en iyi) | hedefe oran | argmax uyumu |
+|---|---|---|---|
+| t10 | 0,4270 | 1,058 | 0,7902 |
+| t05 | 0,5419 | 1,343 | 0,7996 |
+| t03 | 0,6219 | 1,541 | 0,8096 |
+| t02 | 0,6762 | 1,676 | 0,8261 |
+
+`ceList` her zaman T=0,1 hedefine karsi olculdugu icin dusuk T'de buyumesi
+**tanim geregi**; sicakliktan bagimsiz metrik `ceHard` ve `top1`.
+
+#### 103.32.3 ER -- vekil olcum oyun gucune yansiyor mu?
+
+`top1` bir vekil olcumdur. Ayni self-play korpusunda (`ml/runs/f840/
+selfplay_eval.json`), ayni 1000 vakada, ayni tohumla (4242) dort kol
+olculdu (`ml/artifacts/f850/run_tsweep_er.ps1`, `run_tsweep_er2.ps1`):
+
+| kol | T | ER | tam isabet | sifir olmayan vaka |
+|---|---|---|---|---|
+| t10 | 0,10 | 0,005297 | 0,7010 | 251 |
+| t05 | 0,05 | **0,004410** | 0,7290 | 220 |
+| t03 | 0,03 | 0,004810 | 0,7340 | 220 |
+| t02 | 0,02 | 0,005363 | **0,7390** | 208 |
+
+Eslesmis bootstrap (`ml/artifacts/f850/paired_er.py`, 20000 yeniden
+ornek, ayni 1000 vaka):
+
+| karsilastirma | fark | %95 GA | anlamli |
+|---|---|---|---|
+| t05 - t10 | **-0,000887** | [-0,001887, -0,000024] | **evet** |
+| t05 - t03 | -0,000400 | [-0,001303, +0,000352] | hayir |
+| t05 - t02 | -0,000953 | [-0,002293, +0,000196] | hayir |
+| t03 - t10 | -0,000487 | [-0,001721, +0,000719] | hayir |
+| t02 - t10 | +0,000066 | [-0,001089, +0,001370] | hayir |
+
+**T=0,05 tek anlamli kazanc.** T=0,02'de tam isabet en yuksek (0,7390)
+ama ER en kotu -- yani keskinlestirme siralama dogrulugunu artirirken
+buyuk hatalari da buyutuyor.
+
+#### 103.32.4 Neden T=0,02 ER'de geri dusuyor
+
+`ml/artifacts/f850/er_trim.py` ve `er_phase_diff.py` ile kaybin yapisi
+incelendi. ER ortalamasi birkac buyuk vaka tarafindan belirleniyor:
+t10'da ilk 10 vaka toplamin %24,2'si, t02'de %34,4'u.
+
+Ust %k vaka (|fark|'a gore) atildiktan sonra eslesmis bootstrap
+(`ml/artifacts/f850/paired_er_trim.py`):
+
+| atilan | n | t02 - t10 | %95 GA | anlamli |
+|---|---|---|---|---|
+| 0 | 1000 | +0,000066 | [-0,001089, +0,001370] | hayir |
+| 1 | 999 | -0,000220 | [-0,001271, +0,000890] | hayir |
+| 5 | 995 | -0,000671 | [-0,001419, +0,000081] | hayir |
+| 10 | 990 | **-0,000814** | [-0,001406, -0,000230] | **evet** |
+| 25 | 975 | -0,000633 | [-0,001038, -0,000215] | evet |
+| 50 | 950 | -0,000359 | [-0,000592, -0,000127] | evet |
+
+Yani T=0,02 **tipik vakada** T=0,10'dan anlamli iyi; ER'yi yukari ceken
+sey 10 tane aykiri temasta felaket hatasi (ornegin `sp-00630` t02 0,2870
+vs t10 0,0010; `sp-02997` 0,2600 vs 0,0000).
+
+Faz kirilimi (t02 - t10):
+
+| faz | n | t02 ER | t10 ER | fark |
+|---|---|---|---|---|
+| bar | 250 | 0,004524 | 0,004604 | -0,000080 |
+| contact | 600 | 0,006543 | 0,006282 | **+0,000262** |
+| race | 150 | 0,002040 | 0,002513 | **-0,000473** |
+
+Keskinlestirme yarista ve barda kazandiriyor, temasta kaybettiriyor.
+Temas fazi en buyuk paya sahip (600/1000) oldugu icin ham ER'de kazanc
+gorunmuyor.
+
+#### 103.32.5 Sonuc
+
+1. **Oturtma acigi yoktu.** Hedef dagilim T=0,1'de ortalama p(en iyi)
+   0,404; model zaten 0,4255-0,4264. F8-50.5'in "kapasite/optimizasyon
+   sorunu" yorumu **yanlisti** ve geri alindi.
+2. **`--policy-temperature` gercek bir kaldirac.** T=0,10 -> 0,05
+   selfplay ER'de anlamli -0,000887 (%17 goreli) kazanc veriyor. Bu,
+   P4-P7'nin tamaminin kullandigi degerin yanlis oldugu anlamina gelir.
+3. **T=0,05 tatli nokta.** Daha dusuk T siralama dogrulugunu artiriyor
+   ama temasta felaket hatalari uretiyor; ham ER geri donuyor.
+4. **Etiket derinligi (3-ply) hala ikinci sirada** ama artik gerekcesi
+   farkli: tavan etiketlerin belirsizligi, modelin kapasitesi degil.
+
+**Sonraki adim.** T=0,05 ile tam 500000 adimlik P8 kosusu; P5'e karsi
+selfplay ER, bearoff kontrolu, deger teshisi ve terim ayristirmasi.
+
+### 103.33 Dosyalar
+
+- `ml/artifacts/f850/sharpness.py` -- hedef/model keskinlik teshisi.
+- `ml/artifacts/f850/run_tsweep.ps1` -- F8-50.6 sicaklik taramasi (t05/t03/t02).
+- `ml/artifacts/f850/run_tsweep2.ps1` -- F8-50.6b alt uc (t01/t00).
+- `ml/artifacts/f850/run_tsweep_er.ps1` -- t10/t02 ER olcumu.
+- `ml/artifacts/f850/run_tsweep_er2.ps1` -- t05/t03 ER olcumu.
+- `ml/artifacts/f850/paired_er.py` -- eslesmis bootstrap (self-play ER).
+- `ml/artifacts/f850/paired_er_trim.py` -- kirpilmis eslesmis bootstrap.
+- `ml/artifacts/f850/er_trim.py` -- ER kirpilma duyarliligi.
+- `ml/artifacts/f850/er_concentration.py` -- ER yogunlasmasi.
+- `ml/artifacts/f850/er_phase_diff.py` -- ER farkinin faz kirilimi.
+- `ml/runs/f850/tsweep/` -- t05/t03/t02 (ve t01/t00) modelleri (gitignore'lu).
+- `ml/runs/f850/er_t*_1000.json`, `sharpness_tsweep.json`,
+  `decompose_tsweep.json`, `insample_er_tsweep.json` (gitignore'lu).

@@ -13036,3 +13036,41 @@ perspektifi (F8-50.3, F8-50.5), dist agirligi (F8-50.4). Kalan adaylar:
 politika kafasinin kapasitesi/mimarisi, `hint` tabanli aday uretiminin
 kendisi, ve etiket derinligi (2-ply tavan) -- ama artik oturtma acigi
 kapatildiktan **sonra**.
+
+### F8-50.6
+
+**Kabul edilen varsayimlar:**
+
+1. **Hedef dagiliminin kendi keskinligi, in-sample ER'in tabanidir.**
+   Etiketler 2-ply ve T=0,1'de ortalama p(en iyi) 0,404, entropi 1,584.
+   Etiketleri tam taklit eden bir modelin in-sample ER'i 0 degil, bu
+   dagilimin belirsizligi kadardir. In-sample ER'i "etiket tavanina uzaklik"
+   diye okumak yanlisti.
+2. **`--policy-temperature` bir hedef tanimi, bir optimizasyon detayi
+   degil.** `eq / T` hedef dagilimin keskinligini belirler. P4-P7'nin
+   tamaminin 0,1 gecmesi, hedefi hic degistirmeyen bir secimdi.
+3. **`top1` / `ceHard` oyun gucunun vekili degil.** T=0,02'de top1 en
+   yuksek (0,8387) ama ER en kotu (0,005363). Vekil metrik ile oyun gucu
+   ayrisabilir; karar ER ile verilir.
+4. **Ham ER aykiri vakalara duyarli.** Ilk 10 vaka t02'de toplamin
+   %34,4'u. Kirpilmis eslesmis bootstrap, ham ortalamanin gizledigi
+   anlamli farki ortaya cikariyor. Tek basina ham ER yeterli degil.
+
+**Duzeltilen varsayim (F8-50.5 geri alindi):** "Model kendi etiketlerini
+bile oturtamiyor, 2-ply tavanina 4 kat uzak" ifadesi **yanlisti**. Olcum
+modelin hedefin kendi keskinligini astigini gosteriyor (p(en iyi) 0,4255
+vs hedef 0,4035). Buna bagli olarak "once kapasite/optimizasyon, sonra
+etiket derinligi" siralamsi da gecersiz; etiket derinligi (3-ply) hala
+acik bir aday ama gerekcesi artik "oturtma acigi" degil, "hedefin kendi
+belirsizligi".
+
+**Yeni yon.** T=0,05 ile tam 500000 adimlik P8 kosusu. T=0,05, 60000
+adimlik kisa kosuda P5'in 500000 adimlik ER'ine (0,004183) 0,004410 ile
+yaklasiyor; tam butcede gecmesi beklenir.
+
+Acik soru: 0,13 ppg'lik acik hala aciklanmadi. Elenen hipotezler: dist
+perspektifi (F8-50.3, F8-50.5), dist agirligi (F8-50.4), oturtma acigi
+(F8-50.6). Kalan adaylar: politika sicakligi (artik **one gecen** aday,
+T=0,05 ile tam kosu bekliyor), politika kafasinin kapasitesi/mimarisi
+(`xlarge` denenmedi), `hint` tabanli aday uretiminin kendisi, ve etiket
+derinligi (2-ply tavan).
