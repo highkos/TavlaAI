@@ -13913,3 +13913,115 @@ selfplay ER, bearoff kontrolu, deger teshisi ve terim ayristirmasi.
 - `ml/runs/f850/tsweep/` -- t05/t03/t02 (ve t01/t00) modelleri (gitignore'lu).
 - `ml/runs/f850/er_t*_1000.json`, `sharpness_tsweep.json`,
   `decompose_tsweep.json`, `insample_er_tsweep.json` (gitignore'lu).
+
+### 103.34 F8-50.7 -- Aday kumesi tavani ve ER-ppg koprusu
+
+F8-50.6 politika sicakligini one gecen aday yapti ve P8 kosusunu baslatti.
+P8 beklerken iki kalan hipotez **GPU gerektirmeden** olculebildi: (a) `hint`
+tabanli aday uretiminin kendisi bir tavan koyuyor mu, (b) 0,13 ppg'lik fark
+hamle basina ER'den bagimsiz bir mekanizma mi. Ikisi de elendi.
+
+#### 103.34.1 Aday kumesi tavani -- maske en iyi hamleyi atmiyor
+
+F8-50.4 maskeyi *faydali* bulmustu: `v2m` ceHard 1,0242 vs `v2` 1,1779.
+Mekanizma, gnubg `hint` filtresinin reddettigi adaylarin 2-ply equity'sinin
+gurultulu olmasi. Ama bir uyumsuzluk kaliyordu: **egitim maskeli kume
+uzerinden, ER olcumu ise butun yasal afterstate'ler uzerinden** yapiliyor
+(`refgen.legal_after_states`). Maske gercek en iyi hamleyi atiyorsa modelin
+tavani kirilir ve bu, ER farkini aciklayabilirdi.
+
+`mask_recall.py` bunu dogrudan olctu. `best` alani butun yasal adaylar
+uzerinde 2-ply argmax'tir; maske sonradan uygulanir. Soru: `best` maskeli mi?
+
+| Olcum | Deger |
+|---|---|
+| Pozisyon | 164370 |
+| Aday | 3681651 |
+| `best` maskeli | 1043 (**%0,63**) |
+| `best` maskesiz oldugu yerde `best_eq == unmasked_max` | 163327 / 163327 (**birebir**) |
+| Maskeli-`best` pozisyonlarda maskesiz yayilim (max-min) | ort. 0,000278, medyan 0,000000, max 0,037 |
+| Maskesiz aday/pozisyon | ort. 8,05, medyan 10 |
+| Tek maskesiz adayli pozisyon | 12040 (**%7,32**) |
+
+Yani maske en iyi hamleyi **anlamli bicimde asla atmiyor**: attigi 1043
+pozisyonun tamaminda butun maskesiz adaylar birbirine esit (yayilim
+medyani 0,0000). Aday kumesi tavani yoktur; bu hipotez elenmistir.
+
+Yan bulgu: pozisyonlarin %7,32'sinde tek maskesiz aday var. Bu pozisyonlar
+politika kaybina **sifir** katki yapar (tek adayli softmax), yani korpusun
+yaklasik 1/13'u yalnizca deger kafasini egitiyor.
+
+#### 103.34.2 ER-ppg koprusu -- ppg farki ayri bir mekanizma degil
+
+0,13 ppg'lik acik, F8-50.3'ten beri "aciklanmamis" sayiliyordu. Oysa
+muhasebe kapaniyor: bir oyunda oyuncu basina ~28 karar noktasi var
+(`vs_gnubg.py` ciktisindaki `meanPlies` 56,3 / 2), ER bu kararlarin
+ortalamasidir, dolayisiyla beklenen ppg kaybi kabaca `ER * 28,1` olmali.
+
+`er_ppg_bridge.py` bunu iki modelde kontrol etti:
+
+| Model | ER | Karar/oyun | Beklenen ppg | Olculen ppg | Oran |
+|---|---|---|---|---|---|
+| P5 | 0,004183 | 28,37 | 0,1187 | 0,1220 | **1,028** |
+| P4 | 0,005114 | 28,14 | 0,1439 | 0,1335 | **0,928** |
+
+Iki modelde de tahmin olcumle %7-8 icinde ortusuyor. Yani **ppg farki,
+hamle basina ER'in ta kendisidir**; ppg'yi aciklamak icin ek bir mekanizmaya
+gerek yok. (Kalan %7-8 sapma beklenir: ER dengelenmis bir orneklemde
+olculuyor -- `--bearoff-share 0,14` -- ve hatalarin birikmesini hesaba
+katmiyor.)
+
+Bunun pratik sonucu bir hedef tablosudur. 2-ply'a karsi istenen ppg'ye
+ulasmak icin gereken ER:
+
+| Hedef ppg | Gereken ER | P5'e gore |
+|---|---|---|
+| -0,10 | 0,00356 | 1,18x iyi |
+| -0,05 | 0,00178 | 2,35x iyi |
+| -0,02 | 0,00071 | 5,87x iyi |
+| -0,01 | 0,00036 | 11,7x iyi |
+
+P5 su an 0,004183 ile -0,118 ppg'de. Yani 0,13 ppg'lik acigi kapatmak
+**ER'i dusurmekten** baska bir sey gerektirmiyor; "kayip mekanizma" aramak
+yanlis yondu.
+
+#### 103.34.3 Kapasite on kaniti -- `xlarge` kucuk ama tutarli kazanc
+
+F8-50.8'in sorusu (politika kafasi kapasitesi) icin eski taramalarda zaten
+`xlarge` (1024,1024,512) kollari var. Farkli bir hakem (`eval`, 2-ply) ve
+farkli korpus (`v2`, stride 3) ile olculmus olsalar da yon bilgisi verirler:
+
+| Tarama | Kol | Tohum | N | ER | exact |
+|---|---|---|---|---|---|
+| 100k | medium | 3 | 300 | 0,013772 | 0,6489 |
+| 100k | large | 3 | 300 | 0,012983 | 0,6533 |
+| 100k | **xlarge** | 3 | 300 | **0,012500** | **0,6700** |
+| 30k | medium | 3 | 500 | 0,018679 | 0,6427 |
+| 30k | large | 3 | 500 | 0,018665 | 0,6367 |
+| 30k | **xlarge** | 3 | 500 | **0,017263** | **0,6500** |
+
+`xlarge` her iki taramada da en iyi: ER -%3,7 / -%7,5, exact +1,7 / +1,3 pp.
+Tutarli ama kucuk. 0,13 ppg'lik acigi tek basina kapatmaz; yine de P8
+recetesine bedava bir iyilestirme olarak eklenebilir. F8-50.8 bunu guncel
+ER kosumuyla dogrulayacak.
+
+#### 103.34.4 Sonuc
+
+- Aday kumesi tavani **yok**: maske en iyi hamleyi atmiyor (%0,63, ve o
+  pozisyonlarda butun adaylar esit).
+- ppg farki **ayri bir mekanizma degil**: `ER * 28,1` olculen ppg'yi %7-8
+  icinde veriyor. Acigi kapatmak ER'i dusurmek demek.
+- Kapasite (`xlarge`) kucuk ama tutarli bir kazanc veriyor; yon dogru,
+  buyukluk yetersiz.
+- Kalan tek buyuk kaldirac politika sicakligi; P8 (T=0,05, 500000 adim)
+  kosuyor.
+
+### 103.35 Dosyalar
+
+- `ml/artifacts/f850/mask_recall.py` -- maske en iyi hamleyi atiyor mu.
+- `ml/artifacts/f850/er_ppg_bridge.py` -- ER ile ppg arasindaki muhasebe.
+- `ml/artifacts/f850/run_p8.ps1` -- P8 recetesi (T=0,05, 500000 adim) ve
+  olcum zinciri.
+- `ml/artifacts/f850/run_capacity.ps1` -- F8-50.8 `xlarge` vs `medium`.
+- `ml/runs/f850/mask_recall.json`, `bridge_P4.json`, `bridge_P5.json`
+  (gitignore'lu).

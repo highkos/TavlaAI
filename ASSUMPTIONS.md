@@ -13074,3 +13074,78 @@ perspektifi (F8-50.3, F8-50.5), dist agirligi (F8-50.4), oturtma acigi
 T=0,05 ile tam kosu bekliyor), politika kafasinin kapasitesi/mimarisi
 (`xlarge` denenmedi), `hint` tabanli aday uretiminin kendisi, ve etiket
 derinligi (2-ply tavan).
+
+### F8-50.7
+
+**Varsayim:** Egitim korpusundaki aday maskesi, pozisyonun gercek en iyi
+hamlesini disarida birakmaz; dolayisiyla aday kumesi modelin tavanini
+kirmaz.
+
+**Dayanak:** `mask_recall.py`, `v2m` korpusunda (164370 pozisyon, 3681651
+aday) `best` alaninin butun yasal adaylar uzerinde 2-ply argmax oldugunu
+ve maskenin onu yalnizca 1043 pozisyonda (%0,63) maskelendigini gosterdi.
+O 1043 pozisyonun tamaminda maskesiz adaylar birbirine esit (yayilim
+medyani 0,0000, ortalamasi 0,000278, maksimumu 0,037). `best` maskesiz
+oldugu 163327 pozisyonun tamaminda `best_eq == unmasked_max` birebir.
+
+**Sonuc:** Aday kumesi tavani hipotezi elendi. F8-50.4'un "maske faydali"
+bulgusu ile celismiyor: maske gurultulu adaylari atiyor ama en iyi hamleyi
+atmiyor.
+
+**Yan bulgu:** Pozisyonlarin %7,32'sinde tek maskesiz aday var; bu
+pozisyonlar politika kaybina sifir katki yapar (tek adayli softmax). Yani
+korpusun yaklasik 1/13'u yalnizca deger kafasini egitiyor.
+
+---
+
+**Varsayim:** 2-ply'a karsi olculen ppg farki, hamle basina ER'den
+bagimsiz bir mekanizma gerektirmez; `ER * (meanPlies / 2)` ppg kaybini
+aciklar.
+
+**Dayanak:** `er_ppg_bridge.py` iki modelde kontrol edildi. P5: ER 0,004183,
+`meanPlies` 56,731 -> karar/oyun 28,37, beklenen ppg 0,1187, olculen 0,1220,
+oran **1,028**. P4: ER 0,005114, `meanPlies` 56,275 -> 28,14, beklenen
+0,1439, olculen 0,1335, oran **0,928**.
+
+**Sonuc:** Iki modelde de tahmin olcumle %7-8 icinde ortusuyor. 0,13 ppg'lik
+acik "kayip bir mekanizma" degildir; hamle basina ER'in kendisidir. Kalan
+sapma beklenir, cunku ER dengelenmis bir orneklemde olculur
+(`--bearoff-share 0,14`) ve hatalarin birikmesini hesaba katmaz.
+
+**Turetilen hedef tablosu** (2-ply'a karsi, `ER = ppg / 28,1`):
+
+| Hedef ppg | Gereken ER | P5'e gore |
+|---|---|---|
+| -0,10 | 0,00356 | 1,18x iyi |
+| -0,05 | 0,00178 | 2,35x iyi |
+| -0,02 | 0,00071 | 5,87x iyi |
+| -0,01 | 0,00036 | 11,7x iyi |
+
+**Sonuc:** Acigi kapatmak ER'i dusurmekten baska bir sey gerektirmiyor.
+"Aciklanmamis ppg" aramak yanlis yondu; butun kaldiraclar ER uzerinden
+olculmelidir.
+
+---
+
+**Varsayim:** Politika kafasi kapasitesi (`xlarge`, 1024,1024,512) `large`
+(512,512,512) ve `medium` (256,256,128) uzerinde kucuk ama tutarli bir
+kazanc verir.
+
+**Dayanak:** Eski taramalar (`capacity30k_sweep`, `capacity100k_rd_sweep`),
+her kol 3 tohum. 100k: `xlarge` ER 0,012500 / exact 0,6700, `large` 0,012983
+/ 0,6533, `medium` 0,013772 / 0,6489. 30k: `xlarge` 0,017263 / 0,6500,
+`large` 0,018665 / 0,6367, `medium` 0,018679 / 0,6427.
+
+**Sonuc:** `xlarge` her iki taramada da en iyi (ER -%3,7 / -%7,5, exact
++1,7 / +1,3 pp). Yon dogru, buyukluk yetersiz: tek basina 0,13 ppg'yi
+kapatmaz. Bu olcumler farkli hakem (`eval`, 2-ply) ve farkli korpus (`v2`,
+stride 3) ile yapildi; F8-50.8 guncel ER kosumuyla dogrulayacak.
+
+---
+
+**Acik soru (guncel):** 0,13 ppg'lik acik artik "aciklanmamis" degil --
+ER'in kendisi. Elenen hipotezler: dist perspektifi (F8-50.3, F8-50.5), dist
+agirligi (F8-50.4), oturtma acigi (F8-50.6), aday kumesi tavani (F8-50.7).
+Kalan kaldiraclar: politika sicakligi (P8 kosuyor, T=0,05), politika kafasi
+kapasitesi (`xlarge`, kucuk kazanc), ve ER'i dogrudan hedefleyen bir kayip
+fonksiyonu.

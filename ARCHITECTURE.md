@@ -8985,3 +8985,66 @@ etiketlemeye gecisi de yanlis gerekceyle one aliyordu.
 - `ml/artifacts/f850/paired_er.py`, `paired_er_trim.py` -- eslesmis bootstrap.
 - `ml/artifacts/f850/er_trim.py`, `er_concentration.py`, `er_phase_diff.py`
   -- ER kaybinin yapisi.
+
+### 108.28 F8-50.7 -- Aday kumesi tavani ve ER-ppg koprusu
+
+Iki teshis araci, ikisi de GPU gerektirmez.
+
+#### 108.28.1 `mask_recall.py` -- maske en iyi hamleyi atiyor mu
+
+Egitim maskeli aday kumesi uzerinden, ER olcumu butun yasal afterstate'ler
+uzerinden yapilir. Bu uyumsuzluk bir tavan yaratabilir. Arac, korpustaki
+`best` alaninin (butun yasal adaylar uzerinde 2-ply argmax) maskeli olup
+olmadigini ve maskesizlerin maksimumunun gercek en iyiye esit olup
+olmadigini sayar.
+
+```
+python ml/artifacts/f850/mask_recall.py --corpus ml/runs/f850/all_dagger3c_v2m.npz
+```
+
+Cikti alanlari: `bestMasked`, `bestMaskedRate`, `bestNotEqualUnmaskedMax`,
+`maskedBestSpread{Mean,Median,Max}`, `unmaskedPerPosition{Mean,Median}`,
+`positionsWithOneUnmasked`, `verdict`.
+
+`v2m` sonucu: `bestMasked` 1043 (%0,63), `bestNotEqualUnmaskedMax` 0,
+`maskedBestSpreadMedian` 0,0. Maske en iyi hamleyi anlamli bicimde
+atmiyor. `positionsWithOneUnmasked` 12040 (%7,32) -- bu pozisyonlar
+politika kaybina sifir katki yapar.
+
+#### 108.28.2 `er_ppg_bridge.py` -- ER ile ppg arasindaki muhasebe
+
+`vs_gnubg.py` ciktisindaki `meanPlies` oyun basina toplam ply sayisidir;
+oyuncu basina karar sayisi `meanPlies / 2`. ER bu kararlarin ortalamasi
+oldugu icin beklenen ppg kaybi `ER * meanPlies / 2` olmalidir.
+
+```
+python ml/artifacts/f850/er_ppg_bridge.py --er er_P5_1000.json --ppg ppg_P5_2ply.json
+```
+
+Cikti: `erMean`, `meanPlies`, `decisionsPerPlayer`, `predictedPpgLoss`,
+`observedPpgLoss`, `ratio`, `residualPpg`.
+
+Sonuc: P5 oran 1,028 (0,1187 tahmin vs 0,1220 olcum), P4 oran 0,928
+(0,1439 vs 0,1335). Iki modelde de %7-8 icinde. Yani ppg farki hamle
+basina ER'in ta kendisidir; ayri bir mekanizma yoktur. Kalan sapma
+beklenir: ER dengelenmis orneklemde olculur (`--bearoff-share 0,14`) ve
+hatalarin birikmesini hesaba katmaz.
+
+Turetilen hedef tablosu (2-ply'a karsi): -0,10 ppg icin ER 0,00356;
+-0,05 icin 0,00178; -0,02 icin 0,00071; -0,01 icin 0,00036.
+
+#### 108.28.3 Kapasite on kaniti
+
+Eski taramalarda (`capacity30k_sweep`, `capacity100k_rd_sweep`) `xlarge`
+(1024,1024,512) kollari zaten var. Farkli hakem (`eval`, 2-ply) ve farkli
+korpus (`v2`, stride 3) ile olculdukleri icin dogrudan karsilastirilamaz,
+ama yon bilgisi verirler: `xlarge` 100k'da ER 0,012500 vs `large` 0,012983
+(exact 0,6700 vs 0,6533), 30k'da 0,017263 vs 0,018665 (exact 0,6500 vs
+0,6367). Tutarli ama kucuk bir kazanc; tek basina 0,13 ppg'yi kapatmaz.
+
+### 108.29 Dosyalar
+
+- `ml/artifacts/f850/mask_recall.py` -- maske en iyi hamleyi atiyor mu.
+- `ml/artifacts/f850/er_ppg_bridge.py` -- ER ile ppg arasindaki muhasebe.
+- `ml/artifacts/f850/run_p8.ps1` -- P8 recetesi ve olcum zinciri.
+- `ml/artifacts/f850/run_capacity.ps1` -- F8-50.8 `xlarge` vs `medium`.
