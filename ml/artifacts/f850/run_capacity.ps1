@@ -1,0 +1,47 @@
+# F8-50.8: politika kafasi kapasitesi -- `xlarge` denenmedi.
+#
+# F8-50.6 oturtma acigini curuttu: model hedefin kendi keskinligini asiyor
+# (p(en iyi) 0,4255 vs hedef 0,4035). Yani kapasite eksigi yok.
+# Ama bu *mevcut* kapasiteyle olculdu. `large` (512,512,512) ile
+# `xlarge` (1024,1024,512) arasindaki fark hic olculmedi.
+#
+# Ayni recete, ayni T=0,05, tek degisken --profile.
+$ErrorActionPreference = "Continue"
+$root = "F:\Projects\VijualStudioski\TavlaAI_Project"
+Set-Location $root
+$env:PYTHONIOENCODING = "utf-8"
+$env:PYTHONPATH = "$root\ml"
+$py = "C:\Program Files\Python310\python.exe"
+$run = "ml/runs/f850/cap"
+$v2m = "ml/runs/f850/all_dagger3c_v2m.npz"
+$eval = "ml/runs/f840/selfplay_eval.json"
+
+$arms = @(
+    @{ name = "xl"; profile = "xlarge" },
+    @{ name = "md"; profile = "medium" }
+)
+
+Write-Output "=== F8-50.8 basladi $(Get-Date -Format o) ==="
+foreach ($a in $arms) {
+    $dir = "$run/$($a.name)"
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    Write-Output "--- $($a.name) ($($a.profile)) basladi $(Get-Date -Format o)"
+    & $py ml/phase_experts.py train `
+        --data $v2m --out-dir $dir `
+        --profile $a.profile --symmetry --symmetry-mode higgins-value --steps 60000 --lr 0.001 --batch 32 `
+        --value-weight 1.0 --dist-weight 2.0 --policy-temperature 0.05 `
+        --value-target cand --value-listwise-weight 0.5 `
+        --value-listwise-temperature 0.05 `
+        --val-fraction 0.1 --patience 0 --eval-every 1000 `
+        --weight-decay 0.0001 --lr-schedule cosine --lr-final-ratio 0.1 `
+        --seed 0 --device cuda --quiet
+    if ($LASTEXITCODE -ne 0) { Write-Output "DURDURULDU: $($a.name)"; exit 1 }
+    & $py ml/export_onnx.py --checkpoint "$dir/checkpoint.pt" --out "$dir/model.onnx" `
+        --output-version 2 --profile $a.profile
+    if ($LASTEXITCODE -ne 0) { Write-Output "DURDURULDU: ihracat $($a.name)"; exit 1 }
+    & $py ml/runs/f839/selfplay_shift.py er --model "$dir/model.onnx" --selfplay $eval `
+        --limit 1000 --plies 2 --seed 4242 --out "$run/er_$($a.name)_1000.json"
+    if ($LASTEXITCODE -ne 0) { Write-Output "DURDURULDU: ER $($a.name)"; exit 1 }
+    Write-Output "--- $($a.name) bitti $(Get-Date -Format o)"
+}
+Write-Output "=== F8-50.8 TAMAM $(Get-Date -Format o) ==="
