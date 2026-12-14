@@ -12918,3 +12918,40 @@ okunamaz. Ayirmak icin yalnizca `dist` duzeltilmis bir kol gerekir.
 Olcum: in-sample ER, selfplay ER, bearoff kontrol ER, ppg. ER farki belirginse
 hata maliyeti buyuk; ER ayni kalirsa `dist` terimi modelin kararini
 belirlemiyor demektir.
+
+### F8-50.3 -- valCe coktu, oyun gucu artmadi
+
+P6 duzeltilmis korpusta egitildi ve **hipotez curudu**. valCe 0,120590 ->
+0,024006 (5x iyi) ama oyun gucu her olcumde geriledi: selfplay ER
+0,00418 -> 0,00527, in-sample ER 0,003602 -> 0,004567, value_diag
+politika 0,005823 -> 0,006308, bearoff kontrol 0,001442 -> 0,001668.
+P5 hala en iyi model.
+
+Terim bazinda ayristirma sebebi veriyor: P6 `distKL`'yi yariya indirdi
+(0,0225 -> 0,0127), `valMSE`'yi %15 dusurdu (0,05611 -> 0,04777), equity
+sapmasini %21 azaltti (+0,1358 -> +0,1075) -- ama politika CE'si
+1,0251 -> 1,1688 **kotulesti**. valCe'deki dusus neredeyse tamamen
+`dist` teriminden.
+
+Kabul edilen varsayimlar:
+
+1. **valCe model secme kriteri degildir.** `--dist-weight 2.0` ile en
+   agir terim; hedef duzeltilince terim keskinlesiyor ve valCe'yi
+   domine ediyor. Kabul kriteri ER olcumudur (selfplay + in-sample +
+   bearoff kontrol), valCe degil.
+2. **Korpus duzeltmesi gercekti, getirisi oyun gucune yansimadi.**
+   Eski korpusta 3719 NaN `dist` satiri ve %64 maskeli aday vardi;
+   yeni korpusta ikisi de sifir, `cand_equity[best] == y` tam. Yani
+   veri artik tutarli. 0,13 ppg'lik acik bu hatadan gelmiyor.
+3. **Iki kol birden degisti.** F8-50.1 hem `dist` hedefini duzeltti hem
+   maskelemeyi kaldirdi (listwise hedef 8 -> 22,4 aday). Politika
+   gerilemesinin hangisinden geldigi bu kosuda ayrilamaz; F8-50.4
+   taramasi `--dist-weight` (2.0 / 0.5 / 0.0) ile maskelemeyi
+   (`v2` / `v2m`) ayri ayri degistirir.
+4. **P5 warm-start hala denenmedi.** `--warm-start` mevcut; P5'in
+   politika kafasini koruyup deger/dagilim kafalarini iyilestirmek
+   mumkun olabilir. Tarama sonucuna gore sirada.
+
+Acik soru: 0,13 ppg'lik acik hala aciklanmadi. Bir sonraki hipotez
+politika kafasinin kapasitesi/mimarisi ya da `hint` tabanli aday
+uretiminin kendisi.

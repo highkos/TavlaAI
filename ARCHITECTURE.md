@@ -8824,3 +8824,33 @@ duzeltmesinin dogrudan olcumudur: eski korpusta ayni fark 0,2830'du.
 - `ml/artifacts/f850/merge.py` -- `cand_total` tabani, tutarlilik iddialari.
 - `ml/runs/f850/all_dagger3c_v2.npz` -- duzeltilmis korpus.
 - `ml/runs/f850/all_dagger3c_v2_merge.json` -- birlestirme raporu.
+
+### 108.20 valCe ile ER ayrismasi: agirlikli kayip terimleri
+
+`--dist-weight 2.0` kaybin en agir terimidir (deger 1.0, listwise 0.5).
+F8-50.1'de `dist` hedefi duzeltilince bu terim artik dogru bir hedefe
+karsi olculuyor ve valCe 0,1206 -> 0,0240 dustu. Ama ayni kosuda
+politika CE'si 1,0251 -> 1,1688 **kotulesti** ve oyun gucu her olcumde
+geriledi.
+
+Mekanizma: `loss = ce + 1.0*vloss + 0.5*vlist + 2.0*kl + rank*rloss`.
+`kl` terimi `best_probs` (en iyi adayin 6 sinifli olasiligi) ile hedef
+`dist` arasinda. Hedef dogru oldugunda bu terim cok daha keskin bir
+kisit haline gelir; 2.0 agirligiyla kapasiteyi politika kafasindan
+`dist` kafasina ceker. valCe bu yuzden duserken top1 ve ER duser.
+
+Sonuc: valCe tek basina model secme kriteri degildir. Bir kosuda valCe
+%80 iyilesirken ER %26 kotulesebilir. Kabul kriteri her zaman ER
+(selfplay + in-sample + bearoff kontrol) olmalidir.
+
+Ikinci karisiklik: F8-50.1 duzeltmesi maskelemeyi de kaldirdi. Eski
+korpus adaylarin %64'unu maskeliyordu (NaN), yeni korpus hicbirini.
+Yani listwise hedef 8 aday yerine ortalama 22,4 aday uzerinde. Politika
+gerilemesinin hangi koldan geldigi tek kosuda ayrilamaz; F8-50.4
+taramasi `--dist-weight` ile maskelemeyi ayri ayri degistirir.
+
+### 108.21 Dosyalar
+
+- `ml/artifacts/f850/run_sweep.ps1` -- F8-50.4 tarama surucusu.
+- `ml/runs/f850/all_dagger3c_v2m.npz` -- v2 etiketler + v1 maske
+  (gitignore'lu); maskeleme kolunu izole eder.

@@ -13533,3 +13533,72 @@ Olcum: in-sample ER, selfplay ER, bearoff kontrol ER, ppg.
 - `ml/runs/f850/all_dagger3c_v2.npz` -- duzeltilmis korpus (gitignore'lu).
 - `ml/runs/f850/all_dagger3c_v2_merge.json` -- birlestirme raporu.
 - `ml/runs/f850/shards/shard_NN.json` -- shard basina etiketleme raporu.
+
+### 103.26 F8-50.3 -- P6 egitildi: valCe coktu, oyun gucu artmadi
+
+P6, duzeltilmis korpusta (`all_dagger3c_v2.npz`) P5 ile birebir ayni
+receteyle egitildi: 500000 adim, `large`, `higgins-value`, `--dist-weight
+2.0`, `--value-weight 1.0`, `--value-listwise-weight 0.5`, tohum 0.
+Egitim 8 sa 28 dk surdu (18:37 -> 03:05), ihracat + teshis 03:33'te bitti.
+
+**Egitim metrikleri.**
+
+| metrik | P5 | P6 | degisim |
+|---|---|---|---|
+| bestStep | 500000 | 488000 | -- |
+| bestValCe | 0,120590 | **0,024006** | 5,0x iyi |
+| train top1 | 0,8337 | 0,8003 | kotu |
+| valTop1 | 0,8248 | 0,7940 | kotu |
+| parametre | 642567 | 642567 | ayni |
+
+valCe'nin 5 kat dusmesi tek basina bir zafer gibi gorunuyor. Degil.
+
+**Oyun gucu: her olcumde P6 daha kotu.**
+
+| olcum | P4 | P5 | P6 |
+|---|---|---|---|
+| selfplay ER (1000, 2-ply) | 0,00511 | **0,00418** | 0,00527 |
+| selfplay tam-eslesme | 0,7090 | **0,7190** | 0,7070 |
+| in-sample ER (yeni korpus, 2000) | 0,00375 | **0,003602** | 0,004567 |
+| in-sample tam-eslesme | 0,8090 | 0,8070 | 0,7905 |
+| value_diag politika yolu | -- | **0,005823** | 0,006308 |
+| value_diag tam-eslesme | -- | 0,745 | 0,724 |
+| value_diag deger yolu | -- | 0,007340 | 0,008008 |
+| bearoff kontrol `policy_vs_gnubg0` | -- | **0,001442** [0,000451, 0,002539] | 0,001668 [0,000761, 0,002636] |
+
+Yani: korpus gercekten bozuktu, duzeltme gercekten ise yaradi, ama
+duzeltmenin getirisi **oyun gucune yansimadi**. P5 hala en iyi model.
+
+**Neden? Terim bazinda ayristirma.** 1500 pozisyon, tohum 11, ayni
+korpus, ayni maske:
+
+| model | CE | distKL | valMSE | listKL | bestProbsEq-y |
+|---|---|---|---|---|---|
+| P4 | 1,0188 | 0,0222 | 0,05678 | 0,0702 | +0,1356 |
+| P5 | 1,0251 | 0,0225 | 0,05611 | 0,0693 | +0,1358 |
+| P6 | **1,1688** | **0,0127** | **0,04777** | 0,0734 | **+0,1075** |
+
+P6 hedefe daha yakin: distKL yariya indi, valMSE %15 dustu, equity
+sapmasi %21 azaldi. Ama **politika CE'si 1,0251 -> 1,1688 kotulesti**.
+valCe'deki dususun neredeyse tamami `dist` teriminden geliyor; politika
+kafasi gerilemis. valCe bu yuzden yaniltici bir metrik: `--dist-weight
+2.0` ile en agir terim, artik dogru olan hedef.
+
+**Iki supheli, ikisi de ayni anda degisti.** F8-50.1 duzeltmesi iki seyi
+birden getirdi: (a) `dist` hedefi artik dogru, (b) maskeleme kalkti, yani
+listwise hedef 8 aday yerine ortalama 22,4 aday uzerinde. P6'nin
+gerilemesi hangisinden geliyor, bu kosuda ayrilamaz. F8-50.4 taramasi
+tam bunu ayirir.
+
+**Ders.** valCe tek basina model secme kriteri olamaz. Bu kosuda valCe
+%80 iyilesirken oyun gucu %26 kotulesti. ER olcumu (selfplay + in-sample
++ bearoff kontrol) zorunlu.
+
+### 103.27 Dosyalar
+
+- `ml/artifacts/f850/run_p6.ps1` -- P6 recetesi (egitim -> ihracat ->
+  value_diag -> selfplay ER -> bearoff kontrol).
+- `ml/runs/f850/P6_gammon/` -- P6 modeli ve raporlari (gitignore'lu).
+- `ml/runs/f850/er_P6_1000.json` -- selfplay ER.
+- `ml/runs/f850/control_P6_bearoff.json` -- bearoff kontrol ER.
+- `ml/runs/f850/insample_er_v2.json` -- P4/P5/P6 in-sample ER.
