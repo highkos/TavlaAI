@@ -8854,3 +8854,35 @@ taramasi `--dist-weight` ile maskelemeyi ayri ayri degistirir.
 - `ml/artifacts/f850/run_sweep.ps1` -- F8-50.4 tarama surucusu.
 - `ml/runs/f850/all_dagger3c_v2m.npz` -- v2 etiketler + v1 maske
   (gitignore'lu); maskeleme kolunu izole eder.
+
+### 108.22 Maskeleme neden politika kafasini koruyor
+
+`cand_equity` sutununda `nan` olan adaylar listwise hedeften dusuyor
+(`_policy_loss`: `labelled = mb & ~torch.isnan(eq)`). Eski korpusta
+adaylarin %64'u `nan` idi; F8-50.1 bunlari da 2-ply equity ile
+etiketleyince maske orani 0'a indi ve listwise hedef 8 -> 22,4 adaya
+cikti.
+
+Olcum (60000 adim, ayni recete, tek degisken korpus):
+
+| korpus | ceHard | valTop1 | valMSEBest |
+|---|---|---|---|
+| v2 (maskesiz) | 1,1779 | 0,7872 | 0,02565 |
+| v2m (maskeli) | 1,0242 | 0,7933 | 0,02164 |
+
+Mekanizma: gnubg `hint` **hareket filtresinden** gecmis bir aday listesi
+dondurur. Listenin disindaki adaylar tam olarak filtrenin eledigi
+adaylardir; 2-ply equity'leri gurultulu ve cogu zaman en iyi hamle
+degildir. Siralama hedefine eklenince sinyali seyreltirler. Politika
+kafasi icin dogru hedef **kuretilmis** aday kumesidir, tum yasal hamleler
+degil.
+
+`--dist-weight` bu resimde etkisiz: 2,0 / 0,5 / 0,0 icin valTop1 0,7872 /
+0,7833 / 0,7866. Agirlik dusurmek yalnizca valCe ve valValueMse'yi
+kotulestiriyor.
+
+### 108.23 Dosyalar
+
+- `ml/artifacts/f850/decompose.py` -- `ceHard` / `ceList` / `distKL` /
+  `valMSEBest` / `valMSECand` / `listKL` / equity sapmasi / top1.
+- `ml/artifacts/f850/run_p7.ps1` -- v2m korpusuyla P7.

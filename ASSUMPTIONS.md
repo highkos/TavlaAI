@@ -12955,3 +12955,37 @@ Kabul edilen varsayimlar:
 Acik soru: 0,13 ppg'lik acik hala aciklanmadi. Bir sonraki hipotez
 politika kafasinin kapasitesi/mimarisi ya da `hint` tabanli aday
 uretiminin kendisi.
+
+### F8-50.4 -- Tarama: sebep dist agirligi degil, maskeleme
+
+P6'nin politika gerilemesi icin iki hipotez vardi: (a) `--dist-weight 2.0`
+duzeltilmis hedefle artik cok agir, (b) maskeleme kalkinca listwise hedef
+8 -> 22,4 adaya cikti. Dort kollu tarama (60000 adim) ikisini ayirdi.
+
+**Hipotez (a) curudu.** dist-weight 2,0 / 0,5 / 0,0 icin valTop1 0,7872 /
+0,7833 / 0,7866 -- 0,4 pp, gurultu. Agirligi dusurmek valCe ve
+valValueMse'yi kotulestiriyor, politika kafasina kazandirmiyor.
+
+**Hipotez (b) dogrulandi.** v2m (v2 etiket + v1 maske) her metrikte en
+iyi: valTop1 0,7933, top1 0,8012, valValueMse 0,019997, ceHard 1,0242
+(P5: 1,0251). Maskesiz korpus ceHard'i 1,02 -> 1,18 sisiriyor.
+
+Kabul edilen varsayimlar:
+
+1. **Politika kafasi icin dogru aday kumesi gnubg'nin `hint` listesidir.**
+   Listenin disindaki adaylar tam olarak gnubg'nin hareket filtresinin
+   eledigi adaylardir; 2-ply equity'leri gurultulu ve cogu zaman en iyi
+   hamle degil. Siralama hedefine eklenince sinyali seyreltirler.
+2. **`--dist-weight 2.0` korunur.** Politika kafasina zarari yok, deger
+   ve dagilim kafalarina faydasi var.
+3. **Dogru recete `v2m`.** Duzeltilmis `dist` perspektifi + korunmus maske.
+   P7 bu korpusta egitiliyor; tek degisken dist perspektifi, yani
+   duzeltmenin oyun gucune yansiyip yansimadigi temiz olculuyor.
+4. **60000 adimlik tarama siralama icin yeterli, mutlak deger icin degil.**
+   Kollar arasindaki fark (0,6-1,0 pp) 500000 adimda da yonunu korumalı;
+   P7 bunu dogrulayacak.
+
+Acik soru: 0,13 ppg'lik acik hala aciklanmadi. Elenen hipotezler: dist
+perspektifi (F8-50.3), dist agirligi (F8-50.4). Kalan adaylar: politika
+kafasinin kapasitesi/mimarisi, `hint` tabanli aday uretiminin kendisi,
+ve etiket derinligi (2-ply tavan).

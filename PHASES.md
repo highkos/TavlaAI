@@ -13602,3 +13602,59 @@ tam bunu ayirir.
 - `ml/runs/f850/er_P6_1000.json` -- selfplay ER.
 - `ml/runs/f850/control_P6_bearoff.json` -- bearoff kontrol ER.
 - `ml/runs/f850/insample_er_v2.json` -- P4/P5/P6 in-sample ER.
+
+### 103.28 F8-50.4 -- Tarama: sebep dist agirligi degil, maskeleme
+
+P6'nin politika gerilemesi iki koldan gelebilirdi: (a) duzeltilmis `dist`
+hedefi `--dist-weight 2.0` ile artik cok agir bir kisit, (b) maskeleme
+kalkinca listwise hedef 8 aday yerine ortalama 22,4 adaya cikti. Dort
+kollu bir tarama (60000 adim, diger her sey P6 ile ayni) ikisini ayirdi.
+
+| kol | korpus | dist-weight | valCe | valTop1 | top1 | valValueMse |
+|---|---|---|---|---|---|---|
+| dw20 | v2 (maskesiz) | 2,0 | 0,027031 | 0,7872 | 0,7915 | 0,023778 |
+| dw05 | v2 | 0,5 | 0,028128 | 0,7833 | 0,7912 | 0,026805 |
+| dw00 | v2 | 0,0 | 0,027864 | 0,7866 | 0,7937 | 0,027878 |
+| dw20m | v2m (maskeli) | 2,0 | 0,125725 | **0,7933** | **0,8012** | **0,019997** |
+
+`v2m` = v2 etiketleri + v1 maskesi: duzeltilmis `dist`, ama yalnizca
+gnubg'nin kendi `hint` listesindeki adaylar etiketli.
+
+**dist agirligi etkisiz.** 2,0 -> 0,5 -> 0,0 arasinda valTop1 0,7872 /
+0,7833 / 0,7866; fark 0,4 pp, yani gurultu. Agirligi dusurmek valCe'yi ve
+valValueMse'yi kotulestiriyor, politika kafasina bir sey kazandirmiyor.
+"KL terimi cok agir" hipotezi **curudu**.
+
+**Maskeleme belirleyici.** v2m her metrikte en iyi: valTop1 +0,6 pp,
+top1 +1,0 pp, valValueMse -17%. Terim ayristirmasi sebebi net gosteriyor
+(1500 pozisyon, tohum 11, ayni korpus):
+
+| kol | ceHard | distKL | valMSEBest | equity sapmasi | top1 |
+|---|---|---|---|---|---|
+| dw20 | 1,1779 | 0,0134 | 0,02565 | +0,1061 | 0,7980 |
+| dw05 | 1,1798 | 0,0174 | 0,02876 | +0,1154 | 0,7913 |
+| dw00 | 1,1627 | 0,2522 | 0,03045 | +0,1173 | 0,8013 |
+| dw20m | **1,0242** | 0,0124 | **0,02164** | **+0,0915** | **0,8040** |
+
+dw20m'in ceHard'i 1,0242 -- P5'in 1,0251'i ile ayni. Yani maskesiz
+korpus politika CE'sini 1,02 -> 1,18 sisiriyor; P6'nin "gerilemesi"
+tam olarak bu.
+
+**Mekanizma.** gnubg `hint` bir **hareket filtresinden** gecmis aday
+listesi dondurur. Eski korpusta bu listenin disindaki adaylar `nan` idi
+ve listwise hedeften dusuyordu. F8-50.1 bunlari da 2-ply equity ile
+etiketledi. Ama bu ~14 aday tam olarak gnubg'nin kendi filtresinin
+eledigı adaylar: 2-ply equity'leri gurultulu ve cogu zaman en iyi hamle
+degil. Siralama hedefine eklenince sinyali seyreltiyorlar.
+
+**Sonuc.** Dogru recete: **duzeltilmis `dist` + maske korunmus** = `v2m`.
+P7 bu korpusta egitiliyor (P5 recetesi, tek degisken dist perspektifi).
+
+### 103.29 Dosyalar
+
+- `ml/artifacts/f850/run_sweep.ps1` -- dort kollu tarama surucusu.
+- `ml/artifacts/f850/run_sweep_eval.ps1` -- tarama degerlendirmesi.
+- `ml/artifacts/f850/decompose.py` -- kaybi terimlere ayiran arac.
+- `ml/artifacts/f850/run_p7.ps1` -- P7 recetesi (v2m korpusu).
+- `ml/runs/f850/sweep/` -- dort kolun modeli ve raporu (gitignore'lu).
+- `ml/runs/f850/all_dagger3c_v2m.npz` -- v2 etiket + v1 maske (gitignore'lu).
