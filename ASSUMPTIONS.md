@@ -12989,3 +12989,50 @@ Acik soru: 0,13 ppg'lik acik hala aciklanmadi. Elenen hipotezler: dist
 perspektifi (F8-50.3), dist agirligi (F8-50.4). Kalan adaylar: politika
 kafasinin kapasitesi/mimarisi, `hint` tabanli aday uretiminin kendisi,
 ve etiket derinligi (2-ply tavan).
+
+### F8-50.5
+
+**Soru.** F8-50.4 taramasi dogru receteyi belirledi: duzeltilmis `dist`
+perspektifi + korunmus maske (`v2m`). Bu recete 60000 adimda P5'in
+ceHard'ini yakaladi (1,0242 vs 1,0251). 500000 adimda oyun gucune yansir
+mi?
+
+**Cevap: hayir.** P7 (500000 adim, `v2m`) her **hedef** metriginde en iyi
+-- ceHard 1,0198, distKL 0,0114, valMSEBest 0,02101, equity sapmasi
++0,0925 -- ve bearoff kontrolunde en iyi (0,001038 vs P5 0,001442, P6
+0,001668). Ama selfplay ER'de P5 ile istatistiksel olarak ayni:
+P7 - P5 = +0,000410, %95 GA [-0,000358, +0,001330]. P5 hala en iyi model.
+
+**Duzeltme yine de kalici.** `dist` perspektifi hatasi gercek bir hataydi.
+Duzeltilmis hedef deger ve dagilim kafalarini belirgin iyilestiriyor
+(distKL yariya, equity sapmasi %32, valMSEBest %34 azaliyor) ve politika
+kafasina zarar vermiyor. Geri alinmamali.
+
+Kabul edilen varsayimlar:
+
+1. **Hedef metriklerinde iyilesme oyun gucune otomatik yansimaz.** Deger
+   kafasi zaten politika kafasindan kotu (`value` yolu 0,007839 vs
+   `policy` 0,006224). Deger kafasini iyilestirmek, oyun gucunu
+   sinirlayan sey degil. Bu yuzden valCe / valValueMse iyilesmesi tek
+   basina bir sonraki adimi belirlememeli.
+2. **Korpuslar arasi `top1` / `valTop1` / `valCe` karsilastirilamaz.**
+   Etiketler farkli (hamle uyumu %93,73). Adil karsilastirma ayni
+   korpusta terim ayristirmasidir.
+3. **Eslesmis bootstrap dogru arac.** Ayni 1000 vaka uzerinde farklarin
+   yeniden orneklenmesi, bagimsiz ornekleme gore cok daha dar GA veriyor;
+   P5 - P6 farki (P = 0,003) bununla anlamli cikti.
+4. **In-sample ER etiket tavanini degil oturtma acigini olcuyor.**
+   Etiketler 2-ply; etiketleri tam taklit eden modelin in-sample ER'i ~0
+   olurdu. Olculen 0,0035-0,0043, yani 2-ply tavanina 4 kat uzak.
+
+**Yeni yon.** 3-ply etiketlemeye gecmeden once **oturtma acigini** kapatmak
+gerekir. Aksi halde daha derin etiket de ayni oranda oturtulamaz ve
+kazanc gorunmez. Onceki adaylar (politika kafasi kapasitesi/mimarisi,
+`hint` tabanli aday uretimi) bu acigi aciklamak icin oncelik kazandi;
+etiket derinligi (3-ply) **ikinci** siraya dustu.
+
+Acik soru: 0,13 ppg'lik acik hala aciklanmadi. Elenen hipotezler: dist
+perspektifi (F8-50.3, F8-50.5), dist agirligi (F8-50.4). Kalan adaylar:
+politika kafasinin kapasitesi/mimarisi, `hint` tabanli aday uretiminin
+kendisi, ve etiket derinligi (2-ply tavan) -- ama artik oturtma acigi
+kapatildiktan **sonra**.

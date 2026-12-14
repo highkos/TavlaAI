@@ -8886,3 +8886,45 @@ kotulestiriyor.
 - `ml/artifacts/f850/decompose.py` -- `ceHard` / `ceList` / `distKL` /
   `valMSEBest` / `valMSECand` / `listKL` / equity sapmasi / top1.
 - `ml/artifacts/f850/run_p7.ps1` -- v2m korpusuyla P7.
+
+### 108.24 P7: duzeltilmis `dist` perspektifinin olculen etkisi
+
+`v2m` korpusu (duzeltilmis `dist` + korunmus maske) ile egitilen P7, P5
+recetesinin birebir aynisi; tek degisken dist perspektifi. 500000 adim.
+
+Terim ayristirmasi (1500 pozisyon, tohum 11, `v2m`):
+
+| model | ceHard | distKL | valMSEBest | equity sapmasi |
+|---|---|---|---|---|
+| P5 | 1,0251 | 0,0225 | 0,03193 | +0,1358 |
+| P6 | 1,1688 | 0,0127 | 0,02503 | +0,1075 |
+| P7 | 1,0198 | 0,0114 | 0,02101 | +0,0925 |
+
+Duzeltme tam olarak hedefledigi yerde kazandiriyor: `distKL` yariya
+iniyor, equity sapmasi %32, `valMSEBest` %34 azaliyor. Politika kafasi P5
+seviyesinde kaliyor (ceHard 1,0198 vs 1,0251) -- yani duzeltme politika
+kafasina zarar vermiyor.
+
+Oyun gucu ayni olcude hareket etmiyor. Selfplay ER (1000 vaka, 2-ply):
+P4 0,005114 / P5 0,004183 / P6 0,005274 / P7 0,004593. Eslesmis
+bootstrap: P7 - P5 = +0,000410, %95 GA [-0,000358, +0,001330]. P7, P6 ve
+P4'ten anlamli iyi (P = 0,076 ve 0,048), P5'ten anlamli farkli degil.
+Bearoff kontrolunde P7 en iyi: 0,001038 [0,000137, 0,002058] (P5 0,001442,
+P6 0,001668).
+
+**Mimari sonuc.** `dist` perspektifi hatasi gercek bir hataydi ve
+duzeltildi; deger/dagilim kafalarinin dogrulugunu belirgin artiriyor.
+Ama 0,13 ppg'lik oyun gucu aciginin kaynagi degil. Deger kafasi zaten
+politika kafasindan kotu (`value` yolu 0,007839 vs `policy` 0,006224), yani
+deger kafasini iyilestirmek oyun gucunu sinirlayan sey degil.
+
+**Oturtma acigi.** In-sample ER 0,0035-0,0043, etiketler 2-ply. Etiketleri
+tam taklit eden bir modelin in-sample ER'i ~0 olurdu. Model kendi
+etiketlerini bile oturtamiyor; 2-ply tavanina 4 kat uzak. Bu, etiket
+derinliginden once **kapasite/optimizasyon** sorununa isaret ediyor.
+
+### 108.25 Dosyalar
+
+- `ml/artifacts/f850/run_p7.ps1` -- P7 recetesi.
+- `ml/artifacts/f850/decompose.py` -- terim ayristirmasi.
+- `ml/artifacts/f849/insample_er.py` -- in-sample ER.

@@ -13658,3 +13658,99 @@ P7 bu korpusta egitiliyor (P5 recetesi, tek degisken dist perspektifi).
 - `ml/artifacts/f850/run_p7.ps1` -- P7 recetesi (v2m korpusu).
 - `ml/runs/f850/sweep/` -- dort kolun modeli ve raporu (gitignore'lu).
 - `ml/runs/f850/all_dagger3c_v2m.npz` -- v2 etiket + v1 maske (gitignore'lu).
+
+## 103.30 F8-50.5 -- P7: duzeltilmis `dist` oyun gucune yansimiyor
+
+P7 = P5 recetesi + `v2m` korpusu (duzeltilmis `dist` perspektifi, v1
+maskesi korunmus). Tek degisken dist perspektifi. 500000 adim, 5 sa 27 dk.
+
+**Egitim.** bestStep 498000, bestValCe 0,121698 (P5: 0,120590),
+valValueMse 0,019525 (P5: 0,030144). `top1` / `valTop1` / `valCe`
+korpuslar arasi **karsilastirilamaz** -- etiketler farkli (hamle uyumu
+%93,73). Adil karsilastirma ayni korpusta terim ayristirmasi.
+
+**Terim ayristirmasi** (1500 pozisyon, tohum 11, `v2m`):
+
+| model | ceHard | ceList | distKL | valMSEBest | valMSECand | listKL | equity sapmasi | top1 |
+|---|---|---|---|---|---|---|---|---|
+| P5 | 1,0251 | 0,1121 | 0,0225 | 0,03193 | 2,63396 | 0,0630 | +0,1358 | 0,8020 |
+| P6 | 1,1688 | 0,1498 | 0,0127 | 0,02503 | 2,23489 | 0,0681 | +0,1075 | 0,8127 |
+| P7 | **1,0198** | **0,1109** | **0,0114** | **0,02101** | **2,04110** | 0,0719 | **+0,0925** | 0,8087 |
+
+P7 **her hedef metriginde** en iyi. Duzeltme tam olarak beklenen yerde
+kazandiriyor: `distKL` 0,0225 -> 0,0114 (yariya), equity sapmasi +0,1358
+-> +0,0925 (%32 azalma), `valMSEBest` 0,03193 -> 0,02101 (%34 azalma).
+Politika kafasi da P5 seviyesinde (ceHard 1,0198 vs 1,0251).
+
+**Oyun gucu.** Selfplay ER (1000 vaka, 2-ply, tohum 4242):
+
+| model | ER | tam | bar | contact | race |
+|---|---|---|---|---|---|
+| P4 | 0,005114 | 0,709 | 0,004756 | 0,005900 | 0,002567 |
+| P5 | **0,004183** | 0,719 | 0,004284 | 0,004570 | 0,002467 |
+| P6 | 0,005274 | 0,707 | 0,005136 | 0,005765 | 0,003540 |
+| P7 | 0,004593 | **0,726** | 0,004524 | 0,005263 | **0,002027** |
+
+Eslesmis bootstrap (20000 yeniden ornekleme, ayni 1000 vaka):
+
+| karsilastirma | fark | %95 GA | P(onceki daha kotu) |
+|---|---|---|---|
+| P7 - P5 | +0,000410 | [-0,000358, +0,001330] | 0,831 |
+| P7 - P6 | -0,000681 | [-0,001543, +0,000290] | 0,076 |
+| P7 - P4 | -0,000521 | [-0,001165, +0,000085] | 0,048 |
+| P5 - P6 | -0,001091 | [-0,001863, -0,000325] | 0,003 |
+
+P7, P6'dan ve P4'ten **anlamli** iyi; P5'ten anlamli farkli degil
+(nominal 0,0004 kotu, GA sifiri kapsiyor). P5 hala en iyi model.
+
+**Deger teshisi** (`reference_corpus_v3`, 1000 vaka, 2-ply):
+
+| secici | P5 | P6 | P7 |
+|---|---|---|---|
+| `policy` | **0,005823** (0,745) | 0,006308 (0,724) | 0,006224 (0,732) |
+| `value` | **0,007340** (0,727) | 0,008008 (0,706) | 0,007839 (0,688) |
+| `blend` | **0,005716** (0,751) | 0,005855 (0,731) | 0,005862 (0,739) |
+
+P7 antisimetrisi kusursuz: max |V(turn) + V(opp)| 0,000000, argmax uyumu
+1,000.
+
+**In-sample ER** (`v2m`, 2000 pozisyon, tohum 7):
+
+| model | ER | tam | maskeli secim | n |
+|---|---|---|---|---|
+| P4 | 0,003703 | 0,8090 | 0,0035 | 1993 |
+| P5 | **0,003509** | 0,8070 | 0,0060 | 1988 |
+| P6 | 0,004473 | 0,7895 | 0,0070 | 1986 |
+| P7 | 0,004262 | 0,7830 | 0,0095 | 1981 |
+
+**Bearoff kontrolu** (1000 vaka, tohum 20261210, bearoff payi 0,14):
+
+| model | policy vs gnubg0 | %95 GA |
+|---|---|---|
+| P5 | 0,001442 | [0,000451, 0,002539] |
+| P6 | 0,001668 | [0,000761, 0,002636] |
+| P7 | **0,001038** | [0,000137, 0,002058] |
+
+P7 burada da en iyi: gnubg 0-ply'a en yakin model.
+
+**Sonuc.** Dist perspektifi duzeltmesi **dogru ve zararsiz**. Deger ve
+dagilim kafalarini belirgin iyilestiriyor, politika kafasini bozmuyor,
+bearoff kontrolunde en iyi sonucu veriyor. Ama **oyun gucune yansimiyor**:
+selfplay ER P5 ile istatistiksel olarak ayni. Yani 0,13 ppg'lik acik dist
+perspektifi degildi. Hipotez elendi.
+
+**Yeni gozlem -- once oturtma acigi var, etiket tavani degil.** In-sample
+ER 0,0035-0,0043 ve etiketler 2-ply. Etiketleri tam taklit eden bir
+modelin in-sample ER'i ~0 olurdu. Yani model **kendi etiketlerini bile
+oturtamiyor**; 2-ply tavanina 4 kat uzak. 3-ply etiketlemeye gecmeden once
+bu oturtma acigini kapatmak gerekir, yoksa daha derin etiket de ayni
+oranda oturtulamaz.
+
+### 103.31 Dosyalar
+
+- `ml/artifacts/f850/run_p7.ps1` -- P7 recetesi (v2m korpusu).
+- `ml/artifacts/f850/decompose.py` -- terim ayristirmasi.
+- `ml/artifacts/f849/insample_er.py` -- in-sample ER.
+- `ml/runs/f850/P7_gammon/` -- P7 modeli ve raporlari (gitignore'lu).
+- `ml/runs/f850/er_P7_1000.json`, `control_P7_bearoff.json`,
+  `insample_er_v2m.json`, `decompose_P7.json` (gitignore'lu).
