@@ -178,30 +178,56 @@ def _toy_dataset(n: int = 12, width: int = 5, *, dist: bool = False):
     )
 
 
-def test_rank_weight_requires_rank_head():
+def test_rank_target_head_requires_rank_head():
+    """Eski hedef (``head``) hala ayri siralama kafasi ister."""
     net = model_large.build_large(seed=0)
     with pytest.raises(ValueError):
         gnubg_distill.train_policy_head(
-            net, _toy_dataset(), steps=2, batch=4, rank_weight=0.5
+            net, _toy_dataset(), steps=2, batch=4, rank_weight=0.5,
+            rank_target="head",
+        )
+
+
+def test_rank_target_policy_needs_no_rank_head():
+    """F8-50.8: varsayilan hedef ONNX argmax skoru, ayri kafa gerekmez."""
+    net = model_large.build_large(seed=0)
+    assert net.rank_head is None
+    report = gnubg_distill.train_policy_head(
+        net, _toy_dataset(), steps=4, batch=4, rank_weight=0.5, seed=0
+    )
+    assert report["rankTarget"] == "policy"
+    assert report["rankWeight"] == pytest.approx(0.5)
+
+
+def test_rank_target_rejects_unknown_value():
+    net = model_large.build_large(seed=0)
+    with pytest.raises(ValueError):
+        gnubg_distill.train_policy_head(
+            net, _toy_dataset(), steps=2, batch=4, rank_weight=0.5,
+            rank_target="bogus",
         )
 
 
 def test_rank_weight_trains_and_reports():
     net = model_large.build_large(seed=0, rank_head=True)
     report = gnubg_distill.train_policy_head(
-        net, _toy_dataset(), steps=20, batch=4, rank_weight=0.5, seed=0
+        net, _toy_dataset(), steps=20, batch=4, rank_weight=0.5, seed=0,
+        rank_target="head",
     )
     assert report["rankWeight"] == pytest.approx(0.5)
+    assert report["rankTarget"] == "head"
     assert report["stepsRun"] == 20
     assert np.isfinite(report["lastLoss"])
 
 
-def test_rank_loss_decreases_on_separable_data():
+@pytest.mark.parametrize("rank_target", ["policy", "head"])
+def test_rank_loss_decreases_on_separable_data(rank_target):
     """Siralama terimi ogrenilebilir bir sinyali gercekten dusurur."""
-    net = model_large.build_large(seed=0, rank_head=True)
+    net = model_large.build_large(seed=0, rank_head=(rank_target == "head"))
     data = _toy_dataset(n=32, width=4)
     report = gnubg_distill.train_policy_head(
-        net, data, steps=300, batch=16, rank_weight=1.0, value_weight=0.0, seed=0
+        net, data, steps=300, batch=16, rank_weight=1.0, value_weight=0.0,
+        seed=0, rank_target=rank_target,
     )
     history = report["history"]
     assert np.mean(history[-20:]) < np.mean(history[:20])

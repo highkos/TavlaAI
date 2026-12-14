@@ -14025,3 +14025,90 @@ ER kosumuyla dogrulayacak.
 - `ml/artifacts/f850/run_capacity.ps1` -- F8-50.8 `xlarge` vs `medium`.
 - `ml/runs/f850/mask_recall.json`, `bridge_P4.json`, `bridge_P5.json`
   (gitignore'lu).
+
+### 103.36. F8-50.9 -- siralama terimi olu koddu
+
+F8-50.7 iki hipotezi eledi: aday kumesi tavan degil, ppg acigi da ayri bir
+mekanizma degil (sadece `ER * 28,1`). Geriye yapisal bir acik kaldi: egitim
+hedefi **yumusak KL** (T=0,05), olculen metrik ise **argmax dogrulugu** (ER).
+Yumusak KL, yakin esitliklerde yanlis siralama yapsa bile kucuk ceza alir;
+yani hicbir terim ER'i dogrudan optimize etmiyordu.
+
+#### 103.36.1 Bulgu -- `--rank-weight` hicbir recetede kullanilmadi
+
+`gnubg_distill.train_policy_head` icinde ikili (pairwise) siralama terimi
+zaten vardi: `softplus(-(rank[best] - rank[j]))`. Ama iki kusuru vardi:
+
+1. Varsayilan `rank_weight = 0,0`; `ml/artifacts/**/*.ps1` icinde
+   `--rank-weight` **tek bir kez bile** gecmiyor. Yani terim olu koddu.
+2. Terim ayri `model.rank_head` kafasina uygulaniyordu ve
+   `export_onnx.py` o kafayi **atiyor**:
+
+   ```
+   # Siralama kafasi yalnizca egitimde kullanilir; ONNX sozlesmesi iki cikti.
+   state = {k: v for k, v in state.items() if not k.startswith("rank_head.")}
+   ```
+
+   ONNX sozlesmesi `probs` + `policy_logit` ihrac eder ve argmax
+   `policy_logit` uzerinden alinir. Dolayisiyla eski terim, kullanicisi olsa
+   bile **olculen metrigi degistiremezdi**; yalnizca govde uzerinden dolayli
+   etki edebilirdi.
+
+#### 103.36.2 Duzeltme -- terim ihrac edilen argmax skoruna baglandi
+
+`--rank-target` eklendi (varsayilan `policy`):
+
+| Deger | Hangi skora uygulanir | ONNX'e cikar mi |
+|---|---|---|
+| `policy` (**varsayilan**) | `policy_logit` (`out[1]`) | evet -- argmax budur |
+| `head` (eski davranis) | `model.rank_head` (`out[2]`) | hayir -- ihracatta atilir |
+
+`rank_target = "policy"` iken ayri kafa **kurulmaz** (`rank_head=False`), yani
+parametre butcesi de degismez. `rank_weight = 0` (butun mevcut receteler)
+icin kod yolu hic calismaz; davranis **birebir** aynidir.
+
+Gradyan yonlendirmesi dogrulandi (8x6 sahte aday kumesi, tek geri yayilim):
+
+| `rank_target` | `rloss` | `|grad policy_head|` | `|grad rank_head|` |
+|---|---|---|---|
+| `policy` | 0,6919 | 0,567673 | -- (kafa yok) |
+| `head` | 0,6959 | -- (grad yok) | 0,600686 |
+
+Yani `policy` hedefinde terim gercekten ihrac edilen kafayi egitiyor.
+
+#### 103.36.3 Neden bu en umut verici kaldirac
+
+F8-50.6 oturtma acigini curuttu (model hedefin kendi keskinligini asiyor),
+F8-50.7 aday tavanini ve "aciklanmamis ppg"yi curuttu. Kalan kaldiradlar:
+
+- **Politika sicakligi** -- P8 kosuyor (T=0,05, 500000 adim).
+- **Kapasite** (`xlarge`) -- kucuk ama tutarli kazanc (F8-50.8 ile teyit).
+- **ER'i dogrudan hedefleyen kayip** -- bu maddeye kadar **denenmemisti**,
+  cunku var olan tek aday (`--rank-weight`) hem kapaliydi hem de yanlis
+  kafaya bagliydi.
+
+Siralama terimi tam olarak ER'in tanimini optimize eder: "en iyi aday her
+diger adaydan yuksek skorlanmali". Bu yuzden F8-50.9 onu calisir hale
+getirip supurmeye hazirladi.
+
+#### 103.36.4 Supurme -- `run_rank.ps1`
+
+Recete P8 ile ayni (T=0,05, `large`, 60000 adim, ayni deger terimleri); tek
+degisken `--rank-weight`. Kollar: 0,0 / 0,5 / 1,0 / 2,0. Her kol icin ihracat
++ `selfplay_shift.py er` (1000 vaka, 2-ply, seed 4242). `rw0` kolunun
+`er_rw0_1000.json` ciktisi, T=0,05 taban cizgisinin bu kosudaki karsiligidir.
+
+Komut sekli 2 adimlik CPU dumani testiyle dogrulandi; `train_report.json`
+`rankWeight` ve `rankTarget` alanlarini tasiyor.
+
+### 103.37 Dosyalar
+
+- `ml/gnubg_distill.py` -- `rank_target` parametresi; siralama terimi
+  varsayilan olarak `policy_logit` uzerine uygulanir.
+- `ml/phase_experts.py` -- `--rank-weight` / `--rank-target` sarmalayiciya
+  eklendi (daha once hic gecirilmiyordu).
+- `ml/tests/test_capacity_profiles.py` -- eski "rank_head zorunlu" sozlesmesi
+  yeni sozlesmeyle degistirildi; iki hedef icin de kaybin dustugu test edildi.
+- `ml/artifacts/f850/run_rank.ps1` -- F8-50.9 supurmesi.
+- `ml/artifacts/f850/er_by_candidates.py` -- ER'i aday sayisina gore
+  kovalar (Pearson 0,076; aday sayisi agirliklandirmasi **gerekcelendirilemez**).

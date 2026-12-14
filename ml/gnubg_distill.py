@@ -1097,6 +1097,7 @@ def train_policy_head(
     value_weight: float = DEFAULT_VALUE_WEIGHT,
     dist_weight: float = 0.0,
     rank_weight: float = 0.0,
+    rank_target: str = "policy",
     val_fraction: float = 0.0,
     patience: int = 0,
     eval_every: int = 500,
@@ -1125,8 +1126,15 @@ def train_policy_head(
     dagilim hedefi ayni ileri gecislerden cok daha fazla sinyal cikarir.
 
     ``rank_weight > 0`` ikili (pairwise) siralama terimini ekler: en iyi adayin
-    siralama skoru her diger adaydan buyuk olmali (lojistik kayip). Bu terim
-    ``model.rank_head`` gerektirir ve **yalnizca egitimde** kullanilir.
+    siralama skoru her diger adaydan buyuk olmali (lojistik kayip).
+
+    ``rank_target`` bu terimin hangi skora uygulanacagini secer (F8-50.8):
+    ``"policy"`` (**varsayilan**) -> ``policy_logit``, yani ONNX'in argmax
+    skoru; ``"head"`` -> ayri ``model.rank_head`` (eski davranis). Eski
+    davranis **olcuyu iyilestiremezdi**: ``export_onnx.py`` siralama kafasini
+    atar ("Siralama kafasi yalnizca egitimde kullanilir"), dolayisiyla terim
+    yalnizca govde uzerinden dolayli etki ediyordu. ER dogrudan argmax
+    dogrulugu oldugu icin siralama terimi argmax skoruna uygulanmalidir.
 
     ``val_fraction > 0`` ise pozisyonlarin o orani deterministik olarak ayrilir;
     ``patience > 0`` iken dogrulama kaybi ``patience`` degerlendirme boyunca
@@ -1170,8 +1178,14 @@ def train_policy_head(
         raise ValueError(
             "dist_weight > 0 icin veri kumesinde 6 sinifli dagilim (dist) gerekli"
         )
-    if rank_weight > 0 and getattr(model, "rank_head", None) is None:
-        raise ValueError("rank_weight > 0 icin modelde rank_head gerekli")
+    if rank_target not in ("policy", "head"):
+        raise ValueError("rank_target 'policy' veya 'head' olmali")
+    if (
+        rank_weight > 0
+        and rank_target == "head"
+        and getattr(model, "rank_head", None) is None
+    ):
+        raise ValueError("rank_target = 'head' icin modelde rank_head gerekli")
     if not 0.0 <= val_fraction < 1.0:
         raise ValueError("val_fraction [0, 1) araliginda olmali")
     if lr_schedule not in ("none", "cosine"):
@@ -1456,7 +1470,9 @@ def train_policy_head(
                 kl = (rows * ok).sum() / ok.sum().clamp_min(1)
                 loss = loss + dist_weight * kl
         if rank_weight > 0:
-            rank = out[2].reshape(batch, wb)
+            # F8-50.8: varsayilan olarak **argmax skoru** siralanir. Ayri
+            # ``rank_head`` ONNX'e girmez, yani eski hedef olcuyu degistiremezdi.
+            rank = logits if rank_target == "policy" else out[2].reshape(batch, wb)
             pos = rank.gather(1, bb.view(-1, 1))
             neg_mask = mb.clone()
             neg_mask.scatter_(1, bb.view(-1, 1), False)
@@ -1515,6 +1531,7 @@ def train_policy_head(
         "valueWeight": float(value_weight),
         "distWeight": float(dist_weight),
         "rankWeight": float(rank_weight),
+        "rankTarget": str(rank_target),
         "weightDecay": float(weight_decay),
         "lrSchedule": lr_schedule,
         "lrFinalRatio": float(lr_final_ratio),
@@ -2547,8 +2564,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--rank-weight",
         type=float,
         default=0.0,
-        help="ikili siralama (pairwise ranking) teriminin agirligi; >0 icin model "
-        "siralama kafasi ile kurulur (yalnizca egitimde, ONNX'e cikmaz)",
+        help="ikili siralama (pairwise ranking) teriminin agirligi; >0 iken "
+        "en iyi aday digerlerinden yuksek skorlanir",
+    )
+    tp.add_argument(
+        "--rank-target",
+        choices=("policy", "head"),
+        default="policy",
+        help="siralama teriminin uygulanacagi skor: 'policy' (varsayilan) = ONNX "
+        "argmax skoru, 'head' = ayri rank_head (ONNX'e cikmaz, eski davranis)",
     )
     tp.add_argument(
         "--profile",
@@ -3119,6 +3143,7 @@ def _cmd_train_policy(args: argparse.Namespace) -> int:
         return 2
     h1, h2 = CAPACITY_PROFILES[profile][:2]
     rank_weight = float(getattr(args, "rank_weight", 0.0) or 0.0)
+    rank_target = str(getattr(args, "rank_target", "policy") or "policy")
     model = build_model(
         VECTOR_SIZE,
         h1,
@@ -3126,7 +3151,7 @@ def _cmd_train_policy(args: argparse.Namespace) -> int:
         seed=0,
         output_version=2,
         profile=profile,
-        rank_head=rank_weight > 0,
+        rank_head=rank_weight > 0 and rank_target == "head",
     )
     # Profil ezildiginde (or. medium -> xlarge) agirliklar sekil olarak uyusmaz;
     # o durumda sifirdan baslanir ve bu raporda acikca isaretlenir.
@@ -3183,6 +3208,7 @@ def _cmd_train_policy(args: argparse.Namespace) -> int:
         value_weight=args.value_weight,
         dist_weight=args.dist_weight,
         rank_weight=rank_weight,
+        rank_target=rank_target,
         val_fraction=float(getattr(args, "val_fraction", 0.0) or 0.0),
         patience=int(getattr(args, "patience", 0) or 0),
         eval_every=int(getattr(args, "eval_every", 500) or 500),

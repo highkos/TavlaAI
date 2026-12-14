@@ -13149,3 +13149,67 @@ agirligi (F8-50.4), oturtma acigi (F8-50.6), aday kumesi tavani (F8-50.7).
 Kalan kaldiraclar: politika sicakligi (P8 kosuyor, T=0,05), politika kafasi
 kapasitesi (`xlarge`, kucuk kazanc), ve ER'i dogrudan hedefleyen bir kayip
 fonksiyonu.
+
+### F8-50.9
+
+**Varsayim:** Ikili siralama terimi, olculen metrigi (ER = argmax
+dogrulugu) dogrudan optimize eder ve bu yuzden yumusak KL'ye gore daha
+verimli bir kaldiractir.
+
+**Dayanak:** Egitim hedefi `KL(softmax(equity/T) || softmax(logits))`
+(T=0,05). Bu terim, yakin esitliklerde yanlis siralama yapsa bile kucuk
+ceza alir; ER ise yalnizca argmax'i sayar. Siralama terimi
+`softplus(-(rank[best] - rank[j]))` tam olarak "en iyi aday her diger
+adaydan yuksek skorlanmali" demektir, yani ER'in tanimi.
+
+**Sonuc:** Henuz **olculmedi**. F8-50.9 supurmesi (`run_rank.ps1`,
+`--rank-weight` 0,0 / 0,5 / 1,0 / 2,0, T=0,05, 60000 adim) P8 GPU'yu
+biraktiktan sonra kosacak. Bu varsayim o zamana kadar **dogrulanmamis**
+sayilir.
+
+---
+
+**Varsayim:** `--rank-weight` daha once hicbir deneyde kullanilmadi ve
+kullanilsaydi bile olculen metrigi degistiremezdi.
+
+**Dayanak:** Iki bagimsiz kontrol. (1) `ml/artifacts/**/*.ps1` icinde
+`--rank-weight` deseni **sifir** eslesme veriyor; varsayilan `0,0`. (2)
+Terim `model.rank_head` uzerine uygulaniyordu ve `export_onnx.py`
+`rank_head.*` agirliklarini state dict'ten siliyor ("Siralama kafasi
+yalnizca egitimde kullanilir; ONNX sozlesmesi iki cikti"). ONNX argmax'i
+`policy_logit` uzerinden alindigi icin terim olcuye ulasamiyordu.
+
+**Sonuc:** Terim olu koddu. F8-50.9 `--rank-target` ekleyerek varsayilani
+`policy` yapti; artik terim ihrac edilen `policy_logit` uzerine uygulaniyor
+ve `rank_head` kurulmuyor. `rank_weight = 0` icin davranis birebir korunur.
+
+---
+
+**Varsayim:** ER'in aday sayisiyla artmasi, aday sayisina gore
+agirliklandirilmis bir kaybi gerekcelendirir.
+
+**Dayanak:** `er_by_candidates.py` (P5, 1000 vaka) ER'i aday sayisina gore
+kovaladi: 2-3 aday 0,002218 (exact 0,8462), 4-7 0,002537 (0,8322), 8-15
+0,004628 (0,7531), 16-31 0,003630 (0,6852), 32-63 0,004781 (0,6225),
+64+ 0,010644 (0,5593). Yon tutarli ve exact orani monoton dusuyor, ama
+korelasyon zayif: Pearson(aday, kayip) **0,076**, Spearman **0,110**,
+Pearson(aday, exact) **-0,1534**. 64+ kovasi vakalarin %5,9'u ama kaybin
+%15,0'i.
+
+**Sonuc:** **Reddedildi.** Etki gercek ama zayif; 64+ kovasini fazla
+agirliklandirmak kaybin %85'ini olusturan geri kalan kumeyi ihmal etme
+riskini getirir. Aday sayisi agirliklandirmasi uygulanmayacak.
+
+---
+
+**Varsayim:** `rank_target = "policy"` gecisi, `rank_weight = 0` kullanan
+mevcut recetelerin sayisal davranisini degistirmez.
+
+**Dayanak:** Siralama blogu `if rank_weight > 0:` ile korunuyor; `0,0` iken
+hic calismaz. `rank_head` kurulumu `rank_weight > 0 and rank_target ==
+"head"` kosuluna baglandi, yani `rank_weight = 0` iken eskisi gibi
+kurulmuyor. `ml/tests/test_capacity_profiles.py` (61 test) ve
+`test_phase_experts.py` + `test_docs_consistency.py` ile birlikte 129 test
+geciyor.
+
+**Sonuc:** Davranis korunuyor.

@@ -505,6 +505,8 @@ def train_expert(
     value_target: str = "auto",
     value_listwise_weight: float = 0.0,
     value_listwise_temperature: float = 0.05,
+    rank_weight: float = 0.0,
+    rank_target: str = "policy",
     val_fraction: float = 0.1,
     patience: int = 5,
     eval_every: int = 500,
@@ -556,6 +558,8 @@ def train_expert(
         value_target=value_target,
         value_listwise_weight=value_listwise_weight,
         value_listwise_temperature=value_listwise_temperature,
+        rank_weight=rank_weight,
+        rank_target=rank_target,
         val_fraction=val_fraction,
         patience=patience,
         eval_every=eval_every,
@@ -798,6 +802,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_train.add_argument("--val-fraction", type=float, default=0.1)
     p_train.add_argument("--patience", type=int, default=5)
+    p_train.add_argument(
+        "--rank-weight",
+        type=float,
+        default=0.0,
+        help="ikili siralama teriminin agirligi (F8-50.9)",
+    )
+    p_train.add_argument(
+        "--rank-target",
+        choices=("policy", "head"),
+        default="policy",
+        help="siralama teriminin skoru: 'policy' = ONNX argmax (varsayilan)",
+    )
     p_train.add_argument("--eval-every", type=int, default=500)
     p_train.add_argument("--weight-decay", type=float, default=0.0)
     p_train.add_argument("--lr-schedule", default="cosine")
@@ -932,6 +948,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             value_target=args.value_target,
             value_listwise_weight=args.value_listwise_weight,
             value_listwise_temperature=args.value_listwise_temperature,
+            rank_weight=args.rank_weight,
+            rank_target=args.rank_target,
             val_fraction=args.val_fraction,
             patience=args.patience,
             eval_every=args.eval_every,

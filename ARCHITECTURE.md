@@ -9048,3 +9048,59 @@ ama yon bilgisi verirler: `xlarge` 100k'da ER 0,012500 vs `large` 0,012983
 - `ml/artifacts/f850/er_ppg_bridge.py` -- ER ile ppg arasindaki muhasebe.
 - `ml/artifacts/f850/run_p8.ps1` -- P8 recetesi ve olcum zinciri.
 - `ml/artifacts/f850/run_capacity.ps1` -- F8-50.8 `xlarge` vs `medium`.
+
+### 108.30. Siralama kaybi -- hedef secimi (`rank_target`)
+
+`train_policy_head` uc kayip terimi tasir: politika (yumusak KL), deger ve
+ikili siralama. Siralama terimi en iyi adayin skorunu her diger adaydan
+yuksek tutmayi hedefler:
+
+```
+rloss = mean_j softplus(-(rank[best] - rank[j]))     (j != best, j maskesiz)
+```
+
+#### 108.30.1 Iki skor, tek ihrac
+
+Model iki ayri skaler uretir:
+
+| Cikti | Kaynak | ONNX'te var mi | Kullanim |
+|---|---|---|---|
+| `policy_logit` | `model.policy_head` | **evet** | argmax / hamle secimi |
+| `rank` | `model.rank_head` | **hayir** | yalnizca egitim |
+
+`export_onnx.py` `rank_head.*` agirliklarini state dict'ten siler; sozlesme
+`probs` + `policy_logit` ile sinirlidir. Bu yuzden siralama terimini
+`rank_head` uzerine uygulamak, olculen metrigi (ER = `policy_logit` argmax
+dogrulugu) **dogrudan** degistirmez.
+
+#### 108.30.2 `rank_target` sozlesmesi
+
+| Deger | Uygulanan tensor | `rank_head` kurulur mu |
+|---|---|---|
+| `policy` (varsayilan) | `out[1]` = `policy_logit` | hayir |
+| `head` (eski) | `out[2]` = `rank_head` | evet |
+
+`policy` hedefinde `logits` zaten `masked_fill(~mb, -1e9)` ile maskelenmis
+oldugu icin maskeli adaylar siralama terimine **otomatik** girmez; ayrica
+`neg_mask` ile `best` dislanir. Iki hedef de ayni `softplus` bicimini kullanir,
+yani gecis kayipsizdir.
+
+`rank_weight = 0` iken blok hic calismaz; mevcut butun receteler icin sayisal
+davranis birebir korunur.
+
+#### 108.30.3 Gradyan yonlendirmesi (dogrulama)
+
+Sekiz pozisyon, alti aday, tek geri yayilim:
+
+| `rank_target` | `rloss` | `policy_head` gradyani | `rank_head` gradyani |
+|---|---|---|---|
+| `policy` | 0,6919 | 0,567673 | yok (kafa kurulmadi) |
+| `head` | 0,6959 | yok | 0,600686 |
+
+Beklenen ayrim: her hedef yalnizca kendi kafasini egitir.
+
+### 108.31 Dosyalar
+
+- `ml/gnubg_distill.py` -- `rank_target` parametresi ve `--rank-target` bayragi.
+- `ml/phase_experts.py` -- sarmalayici gecisi.
+- `ml/export_onnx.py` -- `rank_head` atma davranisi (degismedi; gerekce).
