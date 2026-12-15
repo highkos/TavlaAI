@@ -14360,3 +14360,74 @@ Recete: `run_relabel.ps1 -Shards 12 -Plies 2 -Corpus all_dagger3c_v2m.npz
   uzerinden; 3-ply istendiginde artik acik hata veriyor (sessiz dusme yok).
 - `ml/artifacts/f850/run_relabel.ps1` -- `-Plies` parametresi (2 sinir).
 - `ml/runs/f850/shards_v3/` -- maskesiz 2-ply shard'lar (izlenmiyor).
+
+### 103.44 F8-50.13: maskesiz korpus (v3) dogrulandi
+
+12 shard tamamlandi: **164370 pozisyon, 0 atlanan, 0 maskeli**. Birlestirme
+`merge.py` ile yapildi; `verify_v3.py` yeni korpusu `v2m` ile karsilastirdi.
+
+#### 103.44.1 Birlestirme
+
+| Olcu | v2m | v3 |
+|---|---|---|
+| Pozisyon | 164370 | 164370 |
+| Aday | 3681651 | 3681651 |
+| Pozisyon basina aday | 22,3986 | 22,3986 |
+| `maskedCandidateRate` | **0,640428** | **0,0** |
+| `distVsYMeanAbs` | 0,000557 | 0,000557 |
+| `distVsYCorr` | 0,99999946 | 0,99999946 |
+| `distRowSumMaxDev` | 1,2e-07 | 1,2e-07 |
+
+Aday sayisi **birebir ayni** cikti: etiketleyici her adayi etiketledi, hicbir
+sey elenmedi. Yalnizca NaN'lar doldu.
+
+#### 103.44.2 Kontrollu deney kaniti
+
+Temiz bir A/B icin tek degiskenin maske oldugunu kanitlamak gerekiyordu:
+
+| Kontrol | Sonuc |
+|---|---|
+| `x` birebir ayni | **evet** |
+| `y` farki (ort/max) | **0,0 / 0,0** |
+| `best` uyusma | **164370/164370 = %100** |
+| Eski etiketlerin tekrar etiketi (1323818 adet) | **meanAbsDiff 0,0, maxAbsDiff 0,0** |
+| Yeni etiketlenen aday (2357833 adet) | 0 NaN, ortalama -0,32891, aralik [-3,0, 2,156] |
+| `dist` perspektifi | `mover` (F8-50.1 regresyonu yok) |
+
+Eski etiketlerin **birebir** ayni cikmasi onemli: etiketleyici deterministik,
+yani v2 ile v3 arasindaki tek fark gercekten maske. `y` farkinin tam 0,0
+olmasi da ayni seyi soyluyor -- `best` adayin equity'si degismedi.
+
+Yeni etiketlenen adaylarin ortalamasi **-0,32891** (min -3,0, max 2,156).
+Eksi isaret beklenen: bunlar `best`'ten **daha kotu** adaylar, yani maskenin
+sakladigi tam olarak "kaybeden" sinyali. Model artik bunlari da goruyor.
+
+#### 103.44.3 Neden bu kaldirac buyuk
+
+`_policy_loss` (`gnubg_distill.py:1271`) `labelled = mb & ~torch.isnan(eq)`
+ile NaN adaylari maskeliyor; `target_logits` onlar icin `-1e9`. Yani deger,
+listwise ve policy terimlerinin hepsi bu adaylar icin **sifir gradyan**
+uretiyordu. ER ise argmax'i **tum** adaylar uzerinden aliyor.
+
+`_batch_tensors` (`gnubg_distill.py:1248`) pozisyon basina dongu yapiyor,
+aday basina degil; bu yuzden maske kaldirilinca egitim **yavaslamiyor**,
+yalnizca ayni pozisyonda daha fazla aday tensore giriyor.
+
+#### 103.44.4 Kosu
+
+`run_v3.ps1` recetesi P8 ile **birebir** ayni: T=0,05, `large`, 500000 adim,
+`distWeight 2,0`, `valueListwiseWeight 0,5`, `valueListwiseTemperature 0,05`,
+`--val-fraction 0,1`, cosine, seed 0. Tek degisken `--data`. Olcum zinciri:
+export, `selfplay_shift.py er` (1000 vaka, seed 4242), `paired_er.py` vs P8,
+`decompose.py`, `sharpness.py`, `insample_er.py` -- hepsi **v3** korpusunda,
+yani iki model ayni zeminde olculuyor.
+
+### 103.45 Dosyalar
+
+- `ml/artifacts/f850/verify_v3.py` -- v2m vs v3 karsilastirma araci
+  (`--old --new [--out]`); maske, perspektif, `best` uyusmasi, eski/yeni
+  etiket farki.
+- `ml/artifacts/f850/run_v3.ps1` -- F8-50.13 egitim + olcum zinciri.
+- `ml/runs/f850/all_dagger3c_v3.npz` -- maskesiz korpus (izlenmiyor).
+- `ml/runs/f850/merge_v3.json`, `verify_v3.json` -- birlestirme/dogrulama
+  raporlari (izlenmiyor).

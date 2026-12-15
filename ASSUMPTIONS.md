@@ -13358,3 +13358,47 @@ artefakt.
 **Sonuc:** **Reddedildi.** Maske kaldirilabilir. Kaldirildiginda deger ve
 listwise kayiplari 2,8x daha fazla aday icin gradyan uretir. Bu, ER'in
 argmax'ini dogrudan ilgilendiren en buyuk tek acik.
+
+### F8-50.13
+
+**Varsayim:** `cand_equity`'deki %64 NaN maske kaldirildiginda korpus
+bozulmaz; yani yeniden etiketleme eski etiketleri degistirmez, yalnizca
+eksikleri doldurur.
+
+**Dayanak:** `verify_v3.py` (v2m vs v3): `x` birebir ayni, `y` farki ort/max
+**0,0 / 0,0**, `best` uyusmasi **%100** (164370/164370). Daha guclu olarak,
+eski korpusta etiketli olan **1323818** adayin yeniden etiketi
+`meanAbsDiff = 0,0`, `maxAbsDiff = 0,0` -- yani birebir ayni. Aday sayisi da
+birebir ayni (3681651), `maskedCandidateRate` 0,640428 -> 0,0.
+
+**Sonuc:** **Kabul edildi.** Etiketleyici deterministik; v2 ile v3 arasindaki
+tek fark maske. Bu, F8-50.13'u temiz bir kontrollu deney yapiyor: P9 ile P8
+arasindaki fark yalnizca maskeye atfedilebilir.
+
+---
+
+**Varsayim:** Maske kaldirilinca egitim yavaslar (aday basina is yapildigi
+icin).
+
+**Dayanak:** `_batch_tensors` (`gnubg_distill.py:1248`) `flat`/`starts`/
+`counts` uzerinden `xb` kurarken **pozisyon basina** dongu yapiyor, aday
+basina degil. Adaylar tek bir `(batch, w, 221)` tensore toplu giriyor.
+`_policy_loss` (`gnubg_distill.py:1271`) ise tamamen vektorize.
+
+**Sonuc:** **Reddedildi.** Maske kaldirilinca tensore giren aday sayisi
+2,78x artiyor ama dongu sayisi ayni kaliyor; ek maliyet yalnizca daha buyuk
+tensordur, Python dongusu degil.
+
+---
+
+**Varsayim:** Yeni etiketlenen adaylar `best`'e yakin, yani modele yeni bilgi
+katmazlar.
+
+**Dayanak:** Yeni etiketlenen 2357833 adayin equity ortalamasi **-0,32891**,
+araligi **[-3,0, 2,156]**. `best` adayin equity'si tanimi geregi en yuksek
+olan; ortalama -0,33 ise bu adaylarin sistematik olarak **daha kotu**
+oldugunu gosteriyor.
+
+**Sonuc:** **Reddedildi.** Bunlar tam olarak maskenin sakladigi "kaybeden"
+sinyali. Modelin ER'de dogru argmax'i secmesi icin kaybedenleri de ayirt
+etmesi gerekiyor; maske bu ayrimi deger kafasinin genellemesine birakiyordu.

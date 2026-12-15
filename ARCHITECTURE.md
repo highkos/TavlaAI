@@ -9312,3 +9312,74 @@ olarak birlestirilecek.
 - `ml/gnubg_er.py` -- `_equity_at` derinlik dogrulamasi (F6-32).
 - `ml/artifacts/f850/relabel.py` -- maskesiz etiketleyici.
 - `ml/artifacts/f850/run_relabel.ps1` -- paralel shard surucusu.
+
+### 108.39 Maskesiz korpus (v3) ve kontrollu deney
+
+#### 108.39.1 Uretim
+
+`run_relabel.ps1 -Shards 12 -Plies 2 -Corpus all_dagger3c_v2m.npz -OutDir
+shards_v3` -> `merge.py --shards-dir shards_v3 --out all_dagger3c_v3.npz`.
+12 shard x 13698 pozisyon (son shard 13692), toplam **164370 pozisyon**,
+**0 atlanan**, **0 maskeli**.
+
+#### 108.39.2 Aday sayisi degismedi
+
+| Olcu | v2m | v3 |
+|---|---|---|
+| Aday | 3681651 | 3681651 |
+| Pozisyon basina | 22,3986 | 22,3986 |
+| `maskedCandidateRate` | 0,640428 | 0,0 |
+
+Aday sayisinin birebir ayni olmasi, etiketleyicinin **her** adayi etiketledigini
+ve hicbir sey elemedigini kanitliyor. `relabel.py` `eval_afterstates(boards,
+-1, dists=False)` ile tum adaylari tek partide etiketliyor; `dists=True`
+yalnizca `best` icin ikinci gecis.
+
+#### 108.39.3 Kontrollu deney dogrulamasi
+
+`verify_v3.py` iki korpusu karsilastirdi:
+
+| Kontrol | Sonuc |
+|---|---|
+| `x` birebir ayni | evet |
+| `y` farki (ort/max) | 0,0 / 0,0 |
+| `best` uyusma | %100 (164370/164370) |
+| Eski etiketlerin tekrar etiketi (1323818) | meanAbsDiff 0,0 |
+| Yeni etiketlenen (2357833) | 0 NaN, ort -0,32891, [-3,0, 2,156] |
+| `dist` perspektifi | `mover` |
+
+Eski etiketlerin birebir ayni cikmasi etiketleyicinin **deterministik**
+oldugunu gosteriyor; v2 ile v3 arasindaki tek fark maske. Yeni etiketlenen
+adaylarin ortalamasinin **-0,32891** olmasi da beklenen: bunlar `best`'ten
+daha kotu adaylar, yani maskenin sakladigi kaybeden sinyali.
+
+#### 108.39.4 Gradyan etkisi
+
+`_policy_loss` (`gnubg_distill.py:1271`):
+
+```
+labelled = mb & ~torch.isnan(eq)
+target_logits = torch.where(labelled, eq / policy_temperature, -1e9)
+```
+
+NaN adaylar deger, listwise ve policy terimlerinin hepsinde **sifir gradyan**
+uretiyordu. ER ise argmax'i tum adaylar uzerinden aliyor. Maske kalkinca
+gradyan alan aday sayisi 1323818 -> 3681651 (**2,78x**).
+
+`_batch_tensors` (`gnubg_distill.py:1248`) pozisyon basina dongu yapiyor,
+aday basina degil; bu yuzden maske kaldirilinca egitim **yavaslamiyor**,
+yalnizca ayni pozisyonda daha fazla aday tensore giriyor.
+
+#### 108.39.5 Olcum zemini
+
+`run_v3.ps1` icindeki `decompose.py`, `sharpness.py` ve `insample_er.py`
+**v3** korpusunu kullaniyor, yani P9 ve P8 ayni zeminde olculuyor. P8'in
+onceki `decompose_P8.json` / `sharpness_P8.json` degerleri `v2m` uzerindeydi;
+bu yuzden yeni degerlerle **dogrudan karsilastirilmamali** -- P8'in v3
+uzerindeki taze degerleri ayni kosuda uretiliyor.
+
+### 108.40 Dosyalar
+
+- `ml/artifacts/f850/verify_v3.py` -- korpus karsilastirma araci.
+- `ml/artifacts/f850/run_v3.ps1` -- F8-50.13 zinciri.
+- `ml/artifacts/f850/merge.py` -- shard birlestirici (aday birimi ofsetler).
