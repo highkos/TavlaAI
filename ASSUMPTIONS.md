@@ -400,7 +400,7 @@ Kaynak: `Tavla_Durum_Vektoru_Spesifikasyonu_Faz2_v4.md` (en güncel sürüm; v2/
 imzası hangi skalerleri almalı? `borneOff` zaten ayrı parametre.
 **Karar:** `VectorizerScalars` yalnızca **board'da olmayan** bilgiyi taşır:
 `CubeValue`, `CubeOwner`, `MatchLength`, `WhiteScore`, `BlackScore`, `IsCrawfordGame`.
-`borneOff` çifti bilinçli olarak dışarıda bırakıldı (hem ayrı parametre hem struct alanı
+`borneOff` çifti bilincli olarak dışarıda bırakıldı (hem ayrı parametre hem struct alanı
 tekrar olurdu). `VectorizerScalars.From(state)` bu 6 alanı kopyalar; `readonly struct`
 olduğu için allocation yapmaz.
 
@@ -7596,7 +7596,7 @@ raporlanir.
   (25), `test_er_paths_compare.py`, `test_stage_100k.py`
 - Toplam Python paketi **1739 test** (onceki 1698).
 
-### Kalan is (bilinçli olarak yapilmadi)
+### Kalan is (bilincli olarak yapilmadi)
 
 - **C# tarafi.** `Backgammon.Core/Search/SearchSettings.cs` icinde 1T/2T/3T
   hazir ayari yok (`ProductionDepthPly = 1`). Python olcum yolu referanstir;
@@ -13310,3 +13310,51 @@ kosusu 40000 adim boyunca hatasiz kostu ve `train_report.json` yazdi
 (`valCount: 0`, `bestValCe: None`).
 
 **Sonuc:** Guvenli. Ezberleme/oturtma deneylerinde kullanilabilir.
+
+### F8-50.12
+
+**Varsayim:** Korpus 3-ply etiketlerle yeniden etiketlenebilir; `relabel.py
+--plies 3` daha derin bir hakem kullanir.
+
+**Dayanak:** `relabel.py --plies 3` `ValueError: gnubg 'eval' tablosunda
+3-ply sutunu yok (mevcut: 1, 2, static)` ile durdu. Ayni pozisyon icin
+`set evaluation chequerplay evaluation plies N`, N = 2/3/4, **ayni** uc
+anahtari dondurdu (`1`, `2`, `static`) ve ayni degerleri
+(0,019 / 0,017 / 0,02). `hint` protokolu de care degil: `gnubg-cli`'de
+`hint` her zaman 0-ply.
+
+**Sonuc:** **Reddedildi.** gnubg-cli ile 3-ply etiket uretmenin hicbir yolu
+yok; bu bir kod eksigi degil, aracin sozlesmesi. Derinlik ekseninde ilerlemek
+icin farkli bir hakem (gnubg Python API / baska motor) gerekir -- Faz 8
+kapsami disi altyapi isi. Egitim hedefleri 2-ply'da sabit.
+
+---
+
+**Varsayim:** 3-ply etiketler, modelin 2-ply tavanina yaklasamadigi
+gerceginden bagimsiz olarak faydali olur; yani tavan yukseltmek her zaman
+kazanc getirir.
+
+**Dayanak:** F8-50.10 ezberleme testi: `large` (642567 parametre) 5000
+pozisyonda 256 gecis sonunda in-sample ER **0,000296**; 2-ply etiket tavani
+**0,000026** (11,4x). Tam korpusta 0,003985 (135x). Yani model mevcut tavanin
+cok altinda calisiyor.
+
+**Sonuc:** **Reddedildi (siralama hatasi).** Ulasilmayan bir sinirI
+yukseltmek olcuye yansimaz. Once modelin mevcut etiketlere **sadakatini**
+artirmak gerekir. 3-ply engeli bu yuzden gercek bir kayip degil.
+
+---
+
+**Varsayim:** `cand_equity`'deki %64 NaN maske, etiketleyicinin dogal bir
+siniridir (bazi adaylar icin equity hesaplanamiyor).
+
+**Dayanak:** `relabel.py` ayni korpusu `eval_afterstates(boards, -1,
+dists=False)` ile **tum** adaylar icin etiketliyor; 20 pozisyonluk duman
+testinde `maskedCandidateRate` **0,0** ve 0 atlanan pozisyon. `v2m`
+korpussunun `meta.note` alani zaten "v2 labels + v1 candidate mask (isolates
+listwise coverage)" diyor, yani maske bilincli olarak korunmus eski bir
+artefakt.
+
+**Sonuc:** **Reddedildi.** Maske kaldirilabilir. Kaldirildiginda deger ve
+listwise kayiplari 2,8x daha fazla aday icin gradyan uretir. Bu, ER'in
+argmax'ini dogrudan ilgilendiren en buyuk tek acik.

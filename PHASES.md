@@ -14274,3 +14274,89 @@ aciklamasi olabilir (iki kosu da tavana varmadan durdu).
 - `ml/runs/f850/mem5000.npz`, `ml/runs/f850/mem/large/` -- ezberleme verisi
   ve modeli (izlenmiyor).
 - `ml/runs/f850/mem/insample_mem5000.json`, `insample_full.json` -- olcumler.
+
+### 103.42 3-ply etiket **imkansiz** -- plan degisti
+
+Kullanici 3-ply etiketlerin uzun egitimden **once** eklenmesini onayladi
+(gerekce dogruydu: 2-ply tavani asmak icin once tavani yukseltmek gerekir).
+Uygulamaya gecerken aracin bunu **hic desteklemedigi** ortaya cikti.
+
+#### 103.42.1 Kanit
+
+`relabel.py --plies 3` su hatayi verdi:
+
+```
+ValueError: gnubg 'eval' tablosunda 3-ply sutunu yok (mevcut: 1, 2, static).
+gnubg 'eval' en fazla 2-ply uretir; daha derin hakem icin 'hint' protokolu
+gerekir (bkz. ASSUMPTIONS.md F6-32).
+```
+
+Ayni pozisyon (korpusun 0. satiri), `set evaluation chequerplay evaluation
+plies N` icin N = 2, 3, 4:
+
+| Istenen `plies` | Donen anahtarlar | Deger |
+|---|---|---|
+| 2 | `['1', '2', 'static']` | `{static: 0,02, 1: 0,019, 2: 0,017}` |
+| 3 | `['1', '2', 'static']` | `{static: 0,02, 1: 0,019, 2: 0,017}` |
+| 4 | `['1', '2', 'static']` | `{static: 0,02, 1: 0,019, 2: 0,017}` |
+
+Yani `plies` ayari **hicbir sey degistirmiyor**; gnubg-cli'nin `eval` komutu
+her zaman ayni uc sutunu basiyor. `hint` protokolu de care degil:
+`gnubg-cli`'de `hint` **her zaman 0-ply** calisiyor (`gnubg_er.py` docstring,
+ASSUMPTIONS F6-32).
+
+**Sonuc: gnubg-cli ile 3-ply etiket uretmenin hicbir yolu yok.** Bu bir kod
+eksigi degil, aracin sozlesmesi.
+
+#### 103.42.2 Neden bu, ezberleme sonucuyla birlikte onemli
+
+F8-50.10 (103.40) modelin 2-ply etiket tavanina **hic yaklasamadigini**
+gosterdi: ezberlenen 5000 pozisyonda bile in-sample ER 0,000296, tavan
+0,000026 (11,4x). Tam korpusta 0,003985 (135x).
+
+Yani model, mevcut 2-ply tavaninin **cok altinda** calisiyor. Tavani 3-ply'a
+cikarmak, ulasilmayan bir sinirI yukseltmek olurdu. 3-ply engeli bu yuzden
+gercek bir kayip degil -- **siralama zaten yanlisti**: once modelin mevcut
+etiketlere sadakatini artirmak gerekir.
+
+#### 103.42.3 Yeni plan -- maskeyi kaldir
+
+Kullanicinin `ask_user` ile **ilk sectigi** kaldirac buydu ve hala en buyuk
+tek acik: korpusta `cand_equity`'nin **%64,04'u NaN**.
+
+| Olcu | Deger |
+|---|---|
+| Toplam aday | 3681651 |
+| NaN `cand_equity` | 2357833 |
+| Oran | **0,6404** |
+| Pozisyon basina aday | 22,40 |
+
+ER **argmax dogrulugu**; ama adaylarin %64'unun equity hedefi yok. Deger ve
+listwise kayiplari bu adaylar icin **gradyan uretmiyor**; model onlari ancak
+deger kafasinin genellemesiyle siralayabiliyor. `distWeight = 2,0` ve
+`valueListwiseWeight = 0,5` ile bu, kaybin buyuk bir bolumunun kor noktasi.
+
+`relabel.py` ayni korpusu `eval_afterstates(boards, -1, dists=False)` ile
+**tum** adaylar icin etiketliyor; 20 pozisyonluk duman testinde
+`maskedCandidateRate` **0,0** cikti. Yani maske etiketleyicinin dogal bir
+siniri degil, eski etiketleme yolunun artefakti.
+
+Recete: `run_relabel.ps1 -Shards 12 -Plies 2 -Corpus all_dagger3c_v2m.npz
+-OutDir shards_v3`. 12 shard x 13697 pozisyon, ~0,44 s/pozisyon -> ~1,7 saat.
+
+#### 103.42.4 Sirada ne var
+
+1. **Maske kaldirma** (kosuyor) -- 2,8x daha fazla deger/listwise sinyali.
+2. **Uzun egitim** -- P8'in `valCe`'si 500000 adimda hala dusuyordu
+   (103.40.4); butce tuketilmemis.
+3. **Siralama terimi** (F8-50.9) -- maskesiz korpusta yeniden kosulacak;
+   maskeli korpusta test zayif olurdu (terim adaylarin yalnizca %36'sini
+   goruyor).
+4. **Kapasite** (`xlarge`) -- F8-50.8, ayni gerekceyle maskesiz korpusta.
+
+### 103.43 Dosyalar
+
+- `ml/artifacts/f850/relabel.py` -- `--plies` dogrulamasi `_equity_at`
+  uzerinden; 3-ply istendiginde artik acik hata veriyor (sessiz dusme yok).
+- `ml/artifacts/f850/run_relabel.ps1` -- `-Plies` parametresi (2 sinir).
+- `ml/runs/f850/shards_v3/` -- maskesiz 2-ply shard'lar (izlenmiyor).

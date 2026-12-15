@@ -9228,3 +9228,87 @@ verildi.
 - `ml/artifacts/f850/subset_corpus.py` -- `--corpus --limit --out`; `x` ve
   `cand_equity`'yi offset'lere gore dilimler, `offsets`'i yeniden kurar.
 - `ml/artifacts/f850/run_memorize.ps1` -- recete.
+
+### 108.36 gnubg-cli'nin derinlik sozlesmesi
+
+Etiket derinligi (`plies`) tum egitim hedeflerinin bilgi tavanini belirler.
+Aracin bu eksende ne verebildigini kesin olarak bilmek gerekiyor.
+
+#### 108.36.1 `eval` protokolu: en fazla 2-ply
+
+`GnubgSession.eval_position(board, turn)` `(table, raw)` doner; `table`
+`{"static": ..., "1": ..., "2": ...}` seklindedir. `set evaluation
+chequerplay evaluation plies N` ayari N = 2, 3, 4 icin **ayni** uc anahtari
+veriyor:
+
+| Istenen `plies` | Anahtarlar | Deger |
+|---|---|---|
+| 2 | `1`, `2`, `static` | 0,019 / 0,017 / 0,02 |
+| 3 | `1`, `2`, `static` | 0,019 / 0,017 / 0,02 |
+| 4 | `1`, `2`, `static` | 0,019 / 0,017 / 0,02 |
+
+`_equity_at(table, plies)` istenen anahtar yoksa **artik sessizce dusmuyor**;
+`ValueError` atiyor (F6-32'de duzeltildi). Bu yuzden `relabel.py --plies 3`
+gurultulu bir yanlis etiket uretmek yerine acikca duruyor.
+
+#### 108.36.2 `hint` protokolu: her zaman 0-ply
+
+`gnubg-cli`'de `hint` komutu `set evaluation ... plies` ayarindan
+**bagimsiz** olarak 0-ply calisiyor. Bu yuzden `hint` daha derin bir hakem
+olarak kullanilamaz; yalnizca bilgi amacli `gnubgHintMove`/`gnubgHintEquity`
+alanlarina yaziliyor.
+
+#### 108.36.3 Sonuc
+
+3-ply veya daha derin etiket **bu arac zinciriyle uretilemez**. Derinlik
+ekseninde ilerlemek icin farkli bir hakem gerekir (gnubg'nin Python
+API'si/`gnubg-nn` dogrudan cagrisi veya baska bir motor). Bu, Faz 8'in
+kapsami disinda bir altyapi isi.
+
+Pratik sonuc: egitim hedefleri 2-ply'da sabit. Iyilestirme **sadakat**
+(modelin mevcut etiketlere ne kadar yaklastigi) ve **kapsama** (kac adayin
+etiketi var) eksenlerinde aranmali.
+
+### 108.37 Aday kapsama -- `cand_equity` maskesi
+
+#### 108.37.1 Olcum
+
+`all_dagger3c_v2m.npz`:
+
+| Olcu | Deger |
+|---|---|
+| Toplam aday | 3681651 |
+| NaN `cand_equity` | 2357833 |
+| `maskedCandidateRate` | **0,6404** |
+| Pozisyon basina aday | 22,40 |
+
+#### 108.37.2 Etkisi
+
+Deger kafasi ve listwise terim, hedefi NaN olan adaylar icin **gradyan
+uretemez**. ER ise argmax'i **tum** adaylar uzerinden alir. Yani model,
+vakalarin buyuk bolumunde siralanmasi gereken adaylarin cogu icin hicbir
+sinyal gormuyor; onlari yalnizca deger kafasinin genellemesiyle
+siralayabiliyor.
+
+`distWeight = 2,0` ve `valueListwiseWeight = 0,5` ile bu, toplam kaybin
+buyuk bir bolumunu kor birakiyor.
+
+#### 108.37.3 Kaynagi
+
+Maske etiketleyicinin dogal siniri **degil**. `relabel.py` ayni korpusu
+`eval_afterstates(boards, -1, dists=False)` ile tum adaylar icin etiketliyor
+ve 20 pozisyonluk duman testinde `maskedCandidateRate = 0,0` veriyor. Maske,
+eski etiketleme yolunun artefakti; `v2m` korpusu bilerek "v2 etiket + v1
+aday maskesi" olarak birlesitirilmis (`meta.note`).
+
+#### 108.37.4 Cozum
+
+`run_relabel.ps1 -Plies 2` ile korpusu maskesiz yeniden etiketle. Maliyet
+~0,44 s/pozisyon; 12 shard ile ~1,7 saat. Yeni korpus `all_dagger3c_v3.npz`
+olarak birlestirilecek.
+
+### 108.38 Dosyalar
+
+- `ml/gnubg_er.py` -- `_equity_at` derinlik dogrulamasi (F6-32).
+- `ml/artifacts/f850/relabel.py` -- maskesiz etiketleyici.
+- `ml/artifacts/f850/run_relabel.ps1` -- paralel shard surucusu.
