@@ -14202,3 +14202,75 @@ Ikisi de duzeltildi ve P8 icin elle kosturuldu; sonuclar yukarida.
 - `ml/runs/f850/er_P8_1000.json`, `paired_P8_P5.json`,
   `decompose_P8.json`, `sharpness_P8.json`, `insample_er_P8.json` -- P8
   olcumleri (izlenmiyor).
+
+### 103.40 F8-50.10 -- ezberleme testi: kapasite duvari **degil**
+
+F8-49.4 in-sample ER'i 0,0035 olcmustu: model **egitim kumesini bile** tam
+oturtamiyor (etiket tavani 0,000026, yani 135x). Iki aciklama mumkundu:
+
+- (a) **kapasite/ozellik siniri** -- daha fazla veri veya daha derin etiket bos
+- (b) **optimizasyon/hedef uyumsuzlugu** -- kaybi degistirmek gerekir
+
+Ayirt etmenin en keskin yolu modeli **kucuk** bir kumede ezberletmektir.
+
+#### 103.40.1 Kurulum
+
+`subset_corpus.py` ile korpusun ilk 5000 pozisyonu cikarildi
+(`mem5000.npz`, 113059 aday). Recete P8 ile **birebir** ayni (T=0,05,
+`large`, 642567 parametre, ayni deger terimleri); tek fark veri kumesi ve
+adim sayisi: 40000 adim = 1,28M ornek = 5000 pozisyonun **~256 gecisi**.
+`--val-fraction 0.0` (dogrulama yok, amac oturtma).
+
+#### 103.40.2 Sonuc
+
+| Olcu | P8 (164370 poz, 97 gecis) | mem (5000 poz, 256 gecis) | Oran |
+|---|---|---|---|
+| `trainCe` | 0,089796 | **0,014637** | 6,1x |
+| `top1` | 0,828368 | **0,967600** | -- |
+| `trainValueMse` | 0,019126 | **0,007114** | 2,7x |
+| in-sample ER | 0,003985 | **0,000296** | **13,5x** |
+| exact | 0,7975 | **0,9016** | -- |
+
+Ezberlenen 5000 pozisyonda in-sample ER **0,000296** -- etiket tavaninin
+(0,000026) 11,4 kati, ama P8'in 0,003985'inden **13,5 kat iyi**.
+
+Ayni model gorulmemis tam korpusta 0,027099 (exact 0,5845) veriyor; yani
+ezberledi, genellemedi. Bu beklenen ve testin amaci icin dogru.
+
+#### 103.40.3 Verdict
+
+**Kapasite duvari degil.** `large` profili (642567 parametre) 5000 pozisyonu
+ER 0,000296'ya kadar oturtabiliyor. Yani mimari ve kayip, hedefi neredeyse
+tavana kadar temsil edebiliyor; kayip hedefle **yapisal olarak uyumsuz
+degil**. "Kaybi yeniden tasarla" kaldirac bu sonucla **elendi**.
+
+Geriye kalan acik, 164370 pozisyonun ayni kapasiteye sigdirilmasi:
+pozisyon basina kapasite 33 kat dusuyor. Bu bir **veri/optimizasyon**
+sorusudur, temsil sorusu degil.
+
+#### 103.40.4 P8'in dogrulama egrisi 500000 adimda **donmemis**
+
+`valHistory` (500 nokta, her 1000 adimda bir):
+
+| Adim | `valCe` | `valTop1` |
+|---|---|---|
+| 100000 | 0,129318 | 0,779461 |
+| 199000 | 0,120694 | 0,792176 |
+| 298000 | 0,111401 | 0,801606 |
+| 397000 | 0,106623 | 0,807264 |
+| 463000 | 0,105544 | 0,808177 |
+| 496000 | **0,104717** | 0,810245 |
+
+`bestStep` 478000 / 500000. Egri monoton dusuyor ve **son 100000 adimda
+hala %1,8 iyilesiyor**. Yani 500000 adim butcesi tuketilmemis: kosu
+yakinsamadan bitti. Bu, "400-600 bin adim" onerisinin neden dogru oldugunu
+dogrudan gosteriyor -- ve P8'in P5'i anlamli farkla gecmemesinin de
+aciklamasi olabilir (iki kosu da tavana varmadan durdu).
+
+### 103.41 Dosyalar
+
+- `ml/artifacts/f850/subset_corpus.py` -- korpusun ilk N pozisyonunu cikarir.
+- `ml/artifacts/f850/run_memorize.ps1` -- F8-50.10 recetesi.
+- `ml/runs/f850/mem5000.npz`, `ml/runs/f850/mem/large/` -- ezberleme verisi
+  ve modeli (izlenmiyor).
+- `ml/runs/f850/mem/insample_mem5000.json`, `insample_full.json` -- olcumler.

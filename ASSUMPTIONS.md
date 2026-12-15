@@ -13262,3 +13262,51 @@ kayboldu.
 `insample_er.py` -> `--models A.onnx B.onnx`. Recete duzeltildi. Genel ders:
 `Continue` altinda kosan recetelerde her adimin `$LASTEXITCODE` kontrolu
 zorunlu, aksi halde eksik olcum "basarili kosu" gibi gorunuyor.
+
+### F8-50.11
+
+**Varsayim:** In-sample ER'in etiket tavaninin 135 kati olmasi, mimarinin
+hedefi temsil edememesinden (kapasite duvari) kaynaklanir.
+
+**Dayanak:** `large` (642567 parametre) korpusun ilk 5000 pozisyonunda 40000
+adim (256 gecis) egitildi; recete P8 ile birebir ayni. In-sample ER
+**0,000296** (exact 0,9016, `trainCe` 0,014637, `top1` 0,9676). P8'in ayni
+olcude in-sample ER'i 0,003985 (exact 0,7975, `trainCe` 0,089796, `top1`
+0,8284). Yani 13,5 kat iyilesme. Ayni model gorulmemis korpusta 0,027099
+veriyor, yani ezberledi ama genellemedi -- testin amaci icin dogru.
+
+**Sonuc:** **Reddedildi.** Mimari ve kayip hedefi temsil edebiliyor; kayip
+hedefle yapisal olarak uyumsuz degil. "Kaybi yeniden tasarla" kaldirac
+elendi. Kalan acik, ayni kapasiteye 33 kat fazla pozisyon sigdirilmasidir --
+yani veri/optimizasyon sorusu.
+
+**Sinir:** Test "kapasite 5000 pozisyona yeter" der, "164370 pozisyona yeter"
+demez. Pozisyon sayisi merdiveni (5000/20000/50000/164370, ayni gecis
+sayisinda) yapilmadi.
+
+---
+
+**Varsayim:** P8'in 500000 adimlik butcesi yakinsama icin yeterliydi; P8 ile
+P5 arasindaki farkin anlamli cikmamasi butcenin yetersizliginden degil,
+kaldiracin etkisizliginden.
+
+**Dayanak:** P8 `valHistory` (her 1000 adimda bir, 500 nokta) monoton
+dusuyor: 100000 -> 0,129318; 199000 -> 0,120694; 298000 -> 0,111401;
+397000 -> 0,106623; 463000 -> 0,105544; 496000 -> 0,104717. `bestStep`
+478000 / 500000. Son 100000 adimda hala %1,8 iyilesme var; egri **donmedi**.
+
+**Sonuc:** **Reddedildi.** Butce tuketilmemis, kosu yakinsamadan bitmis.
+P8/P5 karsilastirmasi iki de yetersiz butceli kosu arasindaydi; "T=0,05
+anlamsiz" sonucu bu yuzden zayif. Daha uzun egitim (yeni cosine dongusu ile
+warm start) dogrudan gerekceli bir kaldirac.
+
+---
+
+**Varsayim:** `--val-fraction 0.0` egitimi bozar veya hataya yol acar.
+
+**Dayanak:** `n_val = int(round(n * val_fraction)) if val_fraction > 0 else 0`
+ve `val_idx` `None` oluyor; `bestValCe`/`valTop1` `None` donuyor. Ezberleme
+kosusu 40000 adim boyunca hatasiz kostu ve `train_report.json` yazdi
+(`valCount: 0`, `bestValCe: None`).
+
+**Sonuc:** Guvenli. Ezberleme/oturtma deneylerinde kullanilabilir.

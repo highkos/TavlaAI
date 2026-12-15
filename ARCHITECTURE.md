@@ -9169,3 +9169,62 @@ modelleri `--models` ile alir.
 - `ml/artifacts/f850/run_p8.ps1` -- iki arac cagrisi duzeltildi.
 - `ml/artifacts/f850/sharpness.py` -- keskinlik olcusu (degismedi).
 - `ml/artifacts/f849/insample_er.py` -- in-sample ER (degismedi).
+
+### 108.34 Ezberleme testi -- kapasite mi, optimizasyon mu
+
+In-sample ER'in etiket tavaninin 135 kati olmasi iki seyle aciklanabilir:
+mimari hedefi temsil edemiyor (kapasite), ya da egitim hedefi bulamiyor
+(optimizasyon). Ikisini ayiran tek temiz deney, modeli **kucuk** bir kumede
+ezberletmektir: kapasite yetersizse kucuk kumede bile taban olur.
+
+#### 108.34.1 Protokol
+
+| Alan | P8 | mem |
+|---|---|---|
+| Pozisyon | 164370 | **5000** |
+| Adim | 500000 | 40000 |
+| Gecis (epoch) | 97 | **256** |
+| `valFraction` | 0,1 | **0,0** |
+| Diger her sey | ayni (T=0,05, `large`, ayni deger terimleri) | ayni |
+
+`valFraction = 0,0` guvenli: `n_val = int(round(n * val_fraction)) if
+val_fraction > 0 else 0`, ve `val_idx` `None` oluyor; `bestValCe`/`valTop1`
+`None` donuyor.
+
+#### 108.34.2 Sonuc
+
+| Olcu | P8 | mem | Oran |
+|---|---|---|---|
+| `trainCe` | 0,089796 | 0,014637 | 6,1x |
+| `top1` | 0,828368 | 0,967600 | -- |
+| `trainValueMse` | 0,019126 | 0,007114 | 2,7x |
+| in-sample ER | 0,003985 | **0,000296** | 13,5x |
+| exact | 0,7975 | 0,9016 | -- |
+| gorulmemis ER | 0,003906 | 0,027099 | -- |
+
+#### 108.34.3 Yorum
+
+`large` (642567 parametre) 5000 pozisyonu ER 0,000296'ya oturtuyor. Yani
+**mimari ve kayip hedefi temsil edebiliyor**; kayip hedefle yapisal olarak
+uyumsuz degil. "Kaybi yeniden tasarla" kaldirac elendi.
+
+Kalan acik, ayni kapasiteye 33 kat daha fazla pozisyon sigdirilmasidir. Bu
+**veri/optimizasyon** sorusudur. Iki somut alt-sonuc:
+
+- **Kapasite** hala bir kaldirac olabilir, ama gerekce "mimari ifade edemiyor"
+  degil, "pozisyon basina kapasite dusuk" olur. F8-50.8 (`xlarge`) bunu olcer.
+- **Daha uzun egitim** dogrudan gerekceli: P8'in `valCe`'si 500000 adimda
+  hala dusuyordu (son 100000 adimda %1,8). Butce tuketilmemis.
+
+#### 108.34.4 Ezberleme testinin siniri
+
+Test "kapasite 5000 pozisyona yeter" der, "164370 pozisyona yeter" demez.
+Kesin cevap icin pozisyon sayisi merdiveni gerekir (5000 / 20000 / 50000 /
+164370, ayni gecis sayisinda). Bu yapilmadi; asagidaki karar bu sinirla
+verildi.
+
+### 108.35 Dosyalar
+
+- `ml/artifacts/f850/subset_corpus.py` -- `--corpus --limit --out`; `x` ve
+  `cand_equity`'yi offset'lere gore dilimler, `offsets`'i yeniden kurar.
+- `ml/artifacts/f850/run_memorize.ps1` -- recete.
