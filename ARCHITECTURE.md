@@ -9104,3 +9104,68 @@ Beklenen ayrim: her hedef yalnizca kendi kafasini egitir.
 - `ml/gnubg_distill.py` -- `rank_target` parametresi ve `--rank-target` bayragi.
 - `ml/phase_experts.py` -- sarmalayici gecisi.
 - `ml/export_onnx.py` -- `rank_head` atma davranisi (degismedi; gerekce).
+
+### 108.32 Sicaklik, keskinlik ve ER iliskisi
+
+P8 (T=0,05) ile P5 (T=0,1) ayni mimari, ayni veri, ayni adim sayisi; tek
+degisken `policy_temperature`. Sonuc, sicakligin **ne yaptigini** netlestiriyor.
+
+#### 108.32.1 Sicaklik etiket dagilimini yumusatir, argmax'i degistirmez
+
+`policy_temperature` hedef dagilimi `softmax(equity / T)` ile uretir. T
+kuculdukce hedef **keskinlesir**; T=0,05'te hedef dagilim T=0,1'e gore daha
+fazla kutupsaldir. Ancak `best` aday (argmax) her iki T'de de aynidir, cunku
+siralama degismez. Yani sicaklik **yalnizca** ogrenilen olasilik olcegini
+etkiler, hedefin isaret ettigi adayi degil.
+
+#### 108.32.2 Olculen etki
+
+| Olcu | P5 (T=0,1) | P8 (T=0,05) | Yon |
+|---|---|---|---|
+| `trainCe` | 0,114892 | 0,089796 | P8 iyi |
+| `bestValCe` | 0,120590 | 0,104442 | P8 iyi |
+| `valValueMse` | 0,030144 | 0,019457 | P8 iyi |
+| `valTop1` | 0,824846 | 0,810428 | P5 iyi |
+| in-sample ER | 0,003509 | 0,003985 | P5 iyi |
+| `selfplay_shift er` | 0,004183 | 0,003906 | P8 iyi |
+| esli bootstrap | -- | -0,000277 [-0,000960, +0,000485] | anlamsiz |
+
+Iki olcu ailesi **zit yon** gosteriyor: etikete uyum (top1, in-sample ER) P5'i
+seciyor, gorulmemis vakada equity hatasi (ER) P8'i seciyor. Fark anlamli
+olmadigi icin ikisi de "kazandi" sayilamaz.
+
+#### 108.32.3 Keskinlik olcusu
+
+`sharpness.py` modelin `p(best)` degerini hedefin `p(best)` degeriyle
+karsilastiriyor (1500 pozisyon, seed 11):
+
+| Model | p(best) | argmax | hedefe oran |
+|---|---|---|---|
+| P8 | 0,5472 | 0,8161 | 1,356 |
+| P5 | 0,4255 | 0,7866 | 1,054 |
+| hedef | 0,4035 | -- | 1,000 |
+
+P8 hedefin keskinligini %36 asiyor. Yani T=0,05 hedefi keskinlestirdigi
+halde model **daha da** keskinlesiyor -- sicaklik hedefi modelin onune
+gecirmedi. Bu, F8-50.6'nin "model hedefin keskinligini asiyor" bulgusunun
+sicaklik ekseninde bagimsiz teyidi.
+
+#### 108.32.4 Olcum arac sozlesmeleri
+
+Iki aracin girdi sozlesmesi recetelerde yanlis kullanildi ve sessizce
+basarisiz oldu:
+
+| Arac | Dogru girdi | Yanlis kullanim | Hata |
+|---|---|---|---|
+| `sharpness.py` | `--model AD=checkpoint.pt` | `model.onnx` | `UnpicklingError: invalid load key` |
+| `insample_er.py` | `--models A.onnx B.onnx` | ciplak konumsal | `unrecognized arguments` |
+
+`sharpness.py` `torch.load` kullandigi icin **checkpoint** ister; ONNX
+yukleyicisi ayri bir yol. `insample_er.py` ise ONNX scorer kullanir ve
+modelleri `--models` ile alir.
+
+### 108.33 Dosyalar
+
+- `ml/artifacts/f850/run_p8.ps1` -- iki arac cagrisi duzeltildi.
+- `ml/artifacts/f850/sharpness.py` -- keskinlik olcusu (degismedi).
+- `ml/artifacts/f849/insample_er.py` -- in-sample ER (degismedi).

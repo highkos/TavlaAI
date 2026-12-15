@@ -13213,3 +13213,52 @@ kurulmuyor. `ml/tests/test_capacity_profiles.py` (61 test) ve
 geciyor.
 
 **Sonuc:** Davranis korunuyor.
+
+### F8-50.10
+
+**Varsayim:** Politika sicakligini 0,1'den 0,05'e dusurmek, 500000 adimda
+olculen ER'yi anlamli olcude iyilestirir.
+
+**Dayanak:** 60000 adimlik on kosuda T=0,05 one gecti. P8 (T=0,05) ve P5
+(T=0,1) ayni mimari/veri/adim ile egitildi; ikisi de `selfplay_shift.py er`
+ile **ayni** 1000 vakada olculdu (2-ply, seed 4242): P8 0,003906 (exact
+0,7540), P5 0,004183 (0,7190). Esli bootstrap: ortalama fark -0,000277, %95
+GA [-0,000960, +0,000485], P8 86 / P5 54 / berabere 860.
+
+**Sonuc:** **Reddedildi.** Isaret dogru ama GA sifiri kapsiyor
+(`anlamli: False`). 60000 adimlik avantaj 500000 adimda korunmadi. Sicaklik
+artik bir kaldirac olarak kabul edilmiyor.
+
+---
+
+**Varsayim:** `valTop1` veya `bestValCe` iyilesirse ER de iyilesir; yani bu
+ikisi ER icin guvenilir vekil olcudur.
+
+**Dayanak:** P8 alti olcunun besinde P5'ten iyi (`trainCe` 0,089796 <
+0,114892; `bestValCe` 0,104442 < 0,120590; `valValueMse` 0,019457 <
+0,030144) ama `valTop1` 0,810428 < 0,824846. In-sample ER'de de P5 one
+geciyor (0,003509 vs 0,003985). Buna karsin gorulmemis vakada ER'de P8 one
+geciyor (0,003906 vs 0,004183). `sharpness.py`: P8 hedefin keskinligini
+1,356 katina cikariyor, P5 1,054.
+
+**Sonuc:** **Reddedildi.** Etikete uyum (top1, in-sample ER) ile equity
+hatasi (ER) zit yon gosterebiliyor. Bundan sonraki kararlar yalnizca
+`selfplay_shift.py er` + esli bootstrap ile verilecek; `valTop1` yalnizca
+egitimin saglik kontrolu olarak izlenecek.
+
+---
+
+**Varsayim:** `sharpness.py` ve `insample_er.py` ayni model dosyasi bicimini
+kabul eder.
+
+**Dayanak:** `run_p8.ps1` ikisine de `model.onnx` verdi. `sharpness.py`
+`torch.load` cagirdigi icin `_pickle.UnpicklingError: invalid load key,
+'\x08'` ile dustu; `insample_er.py` modelleri `--models` ile bekledigi icin
+`unrecognized arguments` verdi. Ikisi de `$ErrorActionPreference = "Continue"`
+altinda kostugu icin recete **exit 0** ile bitti ve iki olcu sessizce
+kayboldu.
+
+**Sonuc:** Sozlesmeler farkli: `sharpness.py` -> `--model AD=checkpoint.pt`;
+`insample_er.py` -> `--models A.onnx B.onnx`. Recete duzeltildi. Genel ders:
+`Continue` altinda kosan recetelerde her adimin `$LASTEXITCODE` kontrolu
+zorunlu, aksi halde eksik olcum "basarili kosu" gibi gorunuyor.

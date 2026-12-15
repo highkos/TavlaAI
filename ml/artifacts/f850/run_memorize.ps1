@@ -48,12 +48,12 @@ if ($LASTEXITCODE -ne 0) { Write-Output "DURDURULDU: ihracat"; exit 1 }
 
 # Ezberleme: ayni 5000 pozisyonun tamami.
 & $py ml/artifacts/f849/insample_er.py --corpus $small --limit 5000 --seed 7 `
-	"$dir/model.onnx" --out "$run/insample_mem5000.json"
+	--models "$dir/model.onnx" --out "$run/insample_mem5000.json"
 if ($LASTEXITCODE -ne 0) { Write-Output "DURDURULDU: in-sample ER"; exit 1 }
 
 # Karsilastirma: ayni model, egitimde **gormedigi** tam korpus.
 & $py ml/artifacts/f849/insample_er.py --corpus $full --limit 2000 --seed 7 `
-	"$dir/model.onnx" --out "$run/insample_full.json"
+	--models "$dir/model.onnx" --out "$run/insample_full.json"
 if ($LASTEXITCODE -ne 0) { Write-Output "DURDURULDU: tam korpus ER"; exit 1 }
 
 Write-Output "=== F8-50.10 TAMAM $(Get-Date -Format o) ==="

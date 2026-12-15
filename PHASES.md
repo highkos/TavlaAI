@@ -14112,3 +14112,93 @@ Komut sekli 2 adimlik CPU dumani testiyle dogrulandi; `train_report.json`
 - `ml/artifacts/f850/run_rank.ps1` -- F8-50.9 supurmesi.
 - `ml/artifacts/f850/er_by_candidates.py` -- ER'i aday sayisina gore
   kovalar (Pearson 0,076; aday sayisi agirliklandirmasi **gerekcelendirilemez**).
+
+### 103.38 P8 -- T=0,05, 500000 adim: sonuc
+
+F8-50.7'nin biraktigi tek "kosuyor" kaldirac politika sicakligiydi. P8
+(T=0,05) 500000 adimda tamamlandi ve tam olcum zinciri kosturuldu.
+
+#### 103.38.1 Kosu
+
+| Alan | P5 (f846) | P8 (f850) |
+|---|---|---|
+| `policyTemperature` | 0,1 | **0,05** |
+| `stepsRun` | 500000 | 500000 |
+| `bestStep` | 491000 | 478000 |
+| `bestValCe` | 0,120590 | **0,104442** |
+| `trainCe` | 0,114892 | **0,089796** |
+| `valValueMse` | 0,030144 | **0,019457** |
+| `valTop1` | **0,824846** | 0,810428 |
+| `profile` / `params` | large / 642567 | large / 642567 |
+
+P8 **alti olcunun besinde** daha iyi: dogrulama CE'si %13, egitim CE'si %22,
+deger MSE'si %35 daha dusuk. Tek kaybettigi olcu `valTop1`.
+
+#### 103.38.2 ER: daha iyi, ama anlamli degil
+
+`selfplay_shift.py er` (1000 vaka, 2-ply, seed 4242) -- iki model icin de
+**ayni** kosum:
+
+| Model | ER | exact |
+|---|---|---|
+| P8 | **0,003906** | **0,7540** |
+| P5 | 0,004183 | 0,7190 |
+
+Esli bootstrap (`paired_er.py`): ortalama fark **-0,000277**, %95 GA
+**[-0,000960, +0,000485]**, P8 86 / P5 54 / berabere 860, `anlamli: False`.
+
+Yani 60000 adimlik on kosuda gorulen T=0,05 avantaji 500000 adimda
+**korunmadi**. Kazanc isaret olarak dogru, buyukluk olarak gurultu icinde.
+
+#### 103.38.3 `top1` ile ER ayrisiyor -- ucuncu kez
+
+P8'in `valTop1`'i daha **kotu** (0,8104 < 0,8248) ama ER'i daha **iyi**.
+Ayni sekilde in-sample ER'de P5 one gecityor:
+
+| Model | in-sample ER (2000 pozisyon, seed 7) | exact |
+|---|---|---|
+| P5 | **0,003509** | 0,8070 |
+| P8 | 0,003985 | 0,7975 |
+
+Yani P8 egitim etiketlerine **daha az** uyuyor, buna ragmen gorulmemis
+vakalarda **daha iyi** ER veriyor. Bu, T=0,05'in etiket gurultusune karsi
+duzenlilestirici (regularizing) davrandigini gosteriyor: etiketlerin
+keskinligini taklit etmek yerine beklenen degeri ogreniyor.
+
+`sharpness.py` bunu dogrudan olcuyor (1500 pozisyon, seed 11):
+
+| Model | p(best) | argmax | hedefe oran |
+|---|---|---|---|
+| P8 | 0,5472 | 0,8161 | 1,356 |
+| P5 | 0,4255 | 0,7866 | 1,054 |
+| hedef | 0,4035 | -- | 1,000 |
+
+P8 hedefin keskinligini **1,36 katina** cikariyor, P5 neredeyse tam oturuyor
+(1,05). Buna ragmen ER'de P8 one geciyor. Yani "hedefin keskinligini tutturmak"
+iyi bir amac fonksiyonu degil -- F8-50.6'nin vardigi sonucun aynisi, simdi
+sicaklik ekseninde bagimsiz olarak teyit edildi.
+
+**Sonuc:** `valTop1` ve `bestValCe` ER icin guvenilir vekil degil. Bundan
+sonraki kararlar yalnizca `selfplay_shift.py er` + esli bootstrap ile
+verilecek.
+
+#### 103.38.4 Olcum zincirindeki iki hata (duzeltildi)
+
+`run_p8.ps1` iki olcuyu sessizce kaybetti; ikisi de recete hatasiydi, model
+degil:
+
+- `sharpness.py` **checkpoint** yukluyor (`torch.load`), recete ise
+  `model.onnx` veriyordu -> `_pickle.UnpicklingError: invalid load key`.
+- `insample_er.py` modelleri `--models` ile aliyor, recete ciplak konumsal
+  arguman veriyordu -> `unrecognized arguments`.
+
+Ikisi de duzeltildi ve P8 icin elle kosturuldu; sonuclar yukarida.
+
+### 103.39 Dosyalar
+
+- `ml/artifacts/f850/run_p8.ps1` -- `sharpness.py` girdisi `checkpoint.pt`
+  yapildi, `insample_er.py` cagrisina `--models` eklendi.
+- `ml/runs/f850/P8_gammon/` -- P8 modeli (izlenmiyor).
+- `ml/runs/f850/er_P8_1000.json`, `paired_P8_P5.json`,
+  `decompose_P8.json`, `sharpness_P8.json`, `insample_er_P8.json` -- P8
+  olcumleri (izlenmiyor).

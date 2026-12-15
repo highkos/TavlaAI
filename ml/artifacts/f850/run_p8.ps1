@@ -59,12 +59,12 @@ Write-Output "bearoff kontrol bitti $(Get-Date -Format o)"
 Write-Output "decompose bitti $(Get-Date -Format o)"
 
 & $py ml/artifacts/f850/sharpness.py --corpus $corpus `
-    --model "P8=$dir/model.onnx" --model "P5=ml/runs/f846/P5_gammon/model.onnx" `
+    --model "P8=$dir/checkpoint.pt" --model "P5=ml/runs/f846/P5_gammon/checkpoint.pt" `
     --limit 1500 --seed 11 --out "$run/sharpness_P8.json"
 Write-Output "sharpness bitti $(Get-Date -Format o)"
 
 & $py ml/artifacts/f849/insample_er.py --corpus $corpus --limit 2000 --seed 7 `
-    "$dir/model.onnx" "ml/runs/f846/P5_gammon/model.onnx" `
+    --models "$dir/model.onnx" "ml/runs/f846/P5_gammon/model.onnx" `
     --out "$run/insample_er_P8.json"
 Write-Output "insample bitti $(Get-Date -Format o)"
 
