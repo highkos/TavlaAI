@@ -13402,3 +13402,65 @@ oldugunu gosteriyor.
 **Sonuc:** **Reddedildi.** Bunlar tam olarak maskenin sakladigi "kaybeden"
 sinyali. Modelin ER'de dogru argmax'i secmesi icin kaybedenleri de ayirt
 etmesi gerekiyor; maske bu ayrimi deger kafasinin genellemesine birakiyordu.
+
+### F8-50.14
+
+**Varsayim:** `cand_equity`'deki %64 NaN maske, ER'nin darbogazidir; maske
+kaldirilinca model daha fazla aday icin sinyal gorur ve argmax dogrulugu
+artar.
+
+**Dayanak:** P9 (maskesiz, recete P8 ile birebir ayni) sonucu: `trainCe`
+0,089796 -> **0,037985** ve `bestValCe` 0,104442 -> **0,048356** (2,16x
+iyilesme), ama ER 0,003906 -> **0,004072** ve `exactMatchRate` 0,754 ->
+**0,737**. Esli bootstrap ortalama **+0,000166**, GA [-0,000662, +0,000926],
+64/97/839 -> **anlamli degil**. Ayrica `ceHard` 0,759021 -> 0,826417 ve
+`valMSEBest` 0,020768 -> 0,024581, yani **karar** metrikleri hafifce
+kottulesti.
+
+**Sonuc:** **Reddedildi.** Maske ER'nin darbogazi degildi. Kaldirma dagilim
+kalibrasyonunu duzeltiyor (`ceList`, `listKL` iyilesti) ama argmax kararini
+degistirmiyor. "Daha fazla etiket = daha iyi argmax" varsayimi curudu.
+
+---
+
+**Varsayim:** ER'nin geride kalmasi bir **genelleme** sorunudur; model
+ezberliyor, gorulmemis pozisyonlarda kotu yapiyor.
+
+**Dayanak:** `insample_er.py` (v3, 2000 pozisyon, seed 7): P9 in-sample ER
+**0,004015**, gercek ER **0,004072**. Fark **0,000057**. P8 icin de ayni:
+0,004102 vs 0,003906. Yani model egitim verisinde de ayni hatayi yapiyor.
+
+**Sonuc:** **Reddedildi.** Genelleme acigi yok; model **yetersiz oturuyor**.
+Bu, F8-50.10'un (kapasite duvari degil, optimizasyon) bulgusunu bagimsiz
+olarak dogruluyor ve "daha fazla veri topla" yonunu kapatiyor.
+
+---
+
+**Varsayim:** ER acigi, modelin dagiliminin hedeften **az keskin** olmasindan
+kaynaklanir; keskinlestirmek argmax'i duzeltir.
+
+**Dayanak:** `sharpness.py` (v3, 1392 pozisyon): P9 `top1ProbMean` 0,522812,
+`ratioToTarget` **1,362498**; P8 0,539024 / **1,404749**; hedef 0,383716 /
+1,0. P9 hedefe **daha yakin** keskinlikte ama `argmaxMatch` **daha dusuk**
+(0,814655 vs 0,816092). P8 hedefi %40 asiyor ve ER'de daha iyi.
+
+**Sonuc:** **Reddedildi.** Keskinlik ER'i aciklamiyor; hatta ters yonde
+hareket ediyor. F8-50.6'nin bulgusu (model hedefin keskinligini asiyor)
+bagimsiz olarak dogrulandi.
+
+---
+
+**Varsayim:** Kalan hata, egitim hedefi ile olculen metrik arasindaki
+uyumsuzluktan kaynaklanir; yani yumusak KL (T=0,05) argmax'i optimize etmiyor.
+
+**Dayanak:** Hedef dagilimin `gapMedian` degeri **0,035** -- vakalarin
+yarisinda en iyi iki hamle arasindaki fark 0,035 ppg'den kucuk. Yumusak KL bu
+esitlikte yanlis siralamayi `exp(0,035/0,05) = 2,0` kat fark olarak gorur,
+yani KL'de kucuk bir terim. ER ise tam olarak bu esitliklerde karar veren
+**argmax dogrulugu**. Uc bagimsiz olcum (CE-ER ayrismasi, genelleme acigi
+yoklugu, keskinlik tersligi) ayni yeri gosteriyor.
+
+**Sonuc:** **Kabul edildi (test edilecek).** F8-50.14 bu hipotezi dogrudan
+olcer: P9'dan isinma baslangici, `rw0` (rank-weight 0, kontrol) ve `rw1`
+(rank-weight 1) kollari. Siralama terimi `--rank-target policy` ile ihrac
+edilen `policy_logit` uzerine uygulanir; olu `rank_head` degil.

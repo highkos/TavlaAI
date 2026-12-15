@@ -14431,3 +14431,120 @@ yani iki model ayni zeminde olculuyor.
 - `ml/runs/f850/all_dagger3c_v3.npz` -- maskesiz korpus (izlenmiyor).
 - `ml/runs/f850/merge_v3.json`, `verify_v3.json` -- birlestirme/dogrulama
   raporlari (izlenmiyor).
+
+### 103.46 F8-50.13 sonucu: maske kaldirma CE'yi 2,4x iyilestirdi, ER'yi degistirmedi
+
+P9 (maskesiz korpus, recete P8 ile birebir ayni) tamamlandi. Egitim
+2026-12-15T08:54 -> 15:44 (6 sa 49 dk), olcum zinciri 15:58'de bitti.
+
+#### 103.46.1 Egitim metrikleri
+
+| Olcu | P8 (maskeli) | P9 (maskesiz) | Fark |
+|---|---|---|---|
+| `trainCe` | 0,089796 | **0,037985** | **-0,051811** |
+| `bestValCe` | 0,104442 | **0,048356** | **-0,056087** |
+| `valTop1` | 0,810428 | 0,805013 | -0,005415 |
+| `trainValueMse` | 0,019126 | 0,022093 | +0,002967 |
+| `valValueMse` | 0,019457 | 0,022307 | +0,002850 |
+| `bestStep` | 478000 | 493000 | +15000 |
+| `maskedCandidateRate` | 0,640428 | **0,0** | -0,640428 |
+
+CE **yaridan fazla** dustu (0,1044 -> 0,0484, 2,16x). Bu beklenen: model artik
+adaylarin %100'u icin hedef goruyor, dolayisiyla dagilimi cok daha iyi
+kestiriyor. Ama `valTop1` **dustu** (0,8104 -> 0,8050) ve deger MSE'si
+**kottulesti** (0,0195 -> 0,0223).
+
+#### 103.46.2 ER -- asil olcu
+
+| Olcu | P8 | P9 |
+|---|---|---|
+| ER | 0,003906 | 0,004072 |
+| `exactMatchRate` | 0,754 | 0,737 |
+
+Esli bootstrap (1000 vaka, ayni kume, ayni seed):
+
+| | Deger |
+|---|---|
+| Ortalama fark | **+0,000166** (P9 daha kotu) |
+| %95 GA | [-0,000662, +0,000926] |
+| P9 daha iyi / P8 daha iyi / esit | 64 / 97 / 839 |
+| Anlamli | **hayir** |
+
+**Maske kaldirma ER'yi degistirmedi.** CE'de 2,16x kazanc, ER'de 0.
+
+#### 103.46.3 Neden -- teshis
+
+`decompose.py` (v3 korpusu, 1500 pozisyon, seed 11):
+
+| Olcu | P8 | P9 | Yorum |
+|---|---|---|---|
+| `ceHard` | **0,759021** | 0,826417 | P9 **daha kotu** |
+| `ceList` | 0,290106 | **0,219624** | P9 daha iyi |
+| `distKL` | **0,011478** | 0,012401 | P8 biraz daha iyi |
+| `valMSEBest` | **0,020768** | 0,024581 | P8 daha iyi |
+| `listKL` | 0,082171 | **0,075607** | P9 daha iyi |
+| `top1` | 0,829333 | 0,828000 | esit |
+
+Kritik ayrim: P9 **tum liste** uzerinde daha iyi (`ceList`, `listKL`) ama
+**en iyi hamle** uzerinde daha kotu (`ceHard`, `valMSEBest`). Yani maske
+kaldirma modelin genel olasilik dagilimini duzeltiyor, ama **argmax
+kararini** iyilestirmiyor -- hatta hafifce bozuyor.
+
+`insample_er.py` (v3, 2000 pozisyon, seed 7):
+
+| Model | `erVisible` | `exactMatchRate` | `max` |
+|---|---|---|---|
+| P8 | 0,004102 | 0,7985 | 0,393 |
+| P9 | 0,004015 | 0,7965 | 0,194 |
+
+**In-sample ER (0,004015) ~ gercek ER (0,004072).** Yani **genelleme acigi
+yok**: model egitim verisinde de ayni hatayi yapiyor. Ezberlemiyor,
+*yetersiz oturuyor*. Bu, F8-50.10'un (kapasite duvari degil) bulgusunu
+bagimsiz olarak dogruluyor.
+
+`sharpness.py` (v3, 1392 pozisyon):
+
+| Model | `top1ProbMean` | `ratioToTarget` | `argmaxMatch` |
+|---|---|---|---|
+| P8 | 0,539024 | 1,404749 | 0,816092 |
+| P9 | 0,522812 | 1,362498 | 0,814655 |
+| Hedef | 0,383716 | 1,0 | -- |
+
+P9 hedefe P8'den **daha yakin** keskinlikte (1,362 vs 1,405) ama `argmaxMatch`
+daha dusuk. Keskinlik de ER'in aciklamasi degil.
+
+#### 103.46.4 Cikarim
+
+Uc olcum ayni yeri gosteriyor:
+
+1. **CE iyilesmesi ER'ye tasinmiyor.** Model hedef dagilimi daha iyi kestiriyor
+   ama en iyi hamleyi daha sik secmiyor.
+2. **Genelleme acigi yok** (in-sample ~ gercek). Yani sorun veri degil,
+   *optimizasyon hedefi*.
+3. **Keskinlik hedefe yakin** (1,36 vs 1,0) ama argmax geride.
+
+Kalan acik, **yakin esitliklerdeki yanlis siralamalar**. Hedef `gapMedian`
+0,035 -- yani vakalarin yarisinda en iyi iki hamle arasindaki fark 0,035
+ppg'den kucuk. Yumusak KL (T=0,05) bu kadar yakin bir esitlikte yanlis
+siralamayi neredeyse cezalandirmaz: `exp(0,035/0,05) = 2,0` kat fark, KL'de
+kucuk bir terim. ER ise **argmax dogrulugu**, yani tam olarak bu esitliklerde
+karar veriyor.
+
+Bu, F8-50.9'un (ikili siralama terimi) gerekcesini **bagimsiz olarak**
+dogruluyor ve simdiye kadarki en net teshis: **olculen metrigi dogrudan
+optimize eden bir terim yok.**
+
+#### 103.46.5 Sirada
+
+F8-50.14: P9'dan isinma baslangici, 100 bin adim, iki kol -- `rw0`
+(rank-weight 0, "daha cok egitim yardim eder mi?") ve `rw1` (rank-weight 1,
+"siralama terimi yardim eder mi?"). Siralama terimi `--rank-target policy`
+ile ihrac edilen `policy_logit` uzerine uygulaniyor (olu `rank_head` degil).
+
+### 103.47 Dosyalar
+
+- `ml/runs/f850/P9_gammon/` -- maskesiz korpus modeli (izlenmiyor).
+- `ml/runs/f850/er_P9_1000.json`, `paired_P9_P8.json` -- ER ve esli bootstrap.
+- `ml/runs/f850/decompose_P9.json`, `sharpness_P9.json`,
+  `insample_er_P9.json` -- teshis olcumleri (hepsi v3 uzerinde).
+- `ml/artifacts/f850/run_rank2.ps1` -- F8-50.14 isinma baslangici + siralama.

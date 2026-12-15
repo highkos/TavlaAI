@@ -9383,3 +9383,72 @@ uzerindeki taze degerleri ayni kosuda uretiliyor.
 - `ml/artifacts/f850/verify_v3.py` -- korpus karsilastirma araci.
 - `ml/artifacts/f850/run_v3.ps1` -- F8-50.13 zinciri.
 - `ml/artifacts/f850/merge.py` -- shard birlestirici (aday birimi ofsetler).
+
+### 108.41 Maske kaldirma: CE ile ER'nin ayrismasi
+
+#### 108.41.1 Olcum
+
+P9 (maskesiz, `maskedCandidateRate = 0,0`) recetesi P8 ile birebir ayni.
+Sonuclar:
+
+| Olcu | P8 | P9 |
+|---|---|---|
+| `trainCe` | 0,089796 | 0,037985 |
+| `bestValCe` | 0,104442 | 0,048356 |
+| `valTop1` | 0,810428 | 0,805013 |
+| ER | 0,003906 | 0,004072 |
+| `exactMatchRate` | 0,754 | 0,737 |
+| `ceHard` | 0,759021 | 0,826417 |
+| `ceList` | 0,290106 | 0,219624 |
+| `valMSEBest` | 0,020768 | 0,024581 |
+| `listKL` | 0,082171 | 0,075607 |
+| `top1ProbMean` | 0,539024 | 0,522812 |
+| in-sample ER | 0,004102 | 0,004015 |
+
+Esli bootstrap: ortalama **+0,000166**, GA [-0,000662, +0,000926],
+64/97/839, **anlamli degil**.
+
+#### 108.41.2 Ayrisma
+
+Iki metrik ailesi **ters yonde** hareket etti:
+
+* **Dagilim ailesi** (`trainCe`, `bestValCe`, `ceList`, `listKL`) -- P9
+  belirgin sekilde daha iyi. Model tum adaylar icin hedef gordugu icin
+  olasilik dagilimini daha dogru kestiriyor.
+* **Karar ailesi** (`valTop1`, `ceHard`, `valMSEBest`, ER, `exactMatchRate`)
+  -- P9 hafifce **daha kotu**.
+
+Yani maske kaldirma modelin **kalibrasyonunu** duzeltiyor, **kararini**
+degil. Bu, "daha fazla etiket = daha iyi argmax" varsayimini curutuyor.
+
+#### 108.41.3 Genelleme acigi yok
+
+`insample_er.py` (v3, 2000 pozisyon): P9 in-sample ER **0,004015**, gercek ER
+**0,004072**. Fark 0,000057 -- yani model **egitim verisinde de ayni hatayi
+yapiyor**. Ezberlemiyor, yetersiz oturuyor. F8-50.10'un (kapasite duvari
+degil) bulgusu bagimsiz olarak dogrulandi.
+
+#### 108.41.4 Keskinlik aciklamiyor
+
+`sharpness.py` (v3, 1392 pozisyon): P9 `ratioToTarget` **1,362498**, P8
+**1,404749** (hedef 1,0). P9 hedefe daha yakin ama `argmaxMatch` daha dusuk
+(0,814655 vs 0,816092). Keskinlik de ER'in aciklamasi degil.
+
+#### 108.41.5 Kalan mekanizma: yakin esitlikler
+
+Hedef dagilimin `gapMedian` degeri **0,035** -- vakalarin yarisinda en iyi iki
+hamle arasindaki fark 0,035 ppg'den kucuk. Yumusak KL (T=0,05) bu esitlikte
+yanlis siralamayi `exp(0,035/0,05) = 2,0` kat fark olarak gorur ve KL'de kucuk
+bir terim olarak cezalandirir. ER ise **argmax dogrulugu**: tam olarak bu
+esitliklerde karar verir.
+
+Sonuc: egitim hedefi (yumusak KL) ile olculen metrik (argmax) arasinda
+yapisal bir uyumsuzluk var. Ikili siralama terimi (`--rank-weight`,
+`--rank-target policy`) bunu dogrudan hedefler.
+
+### 108.42 Dosyalar
+
+- `ml/artifacts/f850/run_rank2.ps1` -- F8-50.14: P9'dan isinma baslangici,
+  `rw0` (kontrol) ve `rw1` (siralama) kollari, 100 bin adim, lr 0,0005.
+- `ml/phase_experts.py` -- `--warm-start` agirliklari `strict=False` yukler;
+  optimizer ve adim sayaci sifirdan baslar (fine-tune).
