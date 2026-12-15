@@ -9452,3 +9452,70 @@ yapisal bir uyumsuzluk var. Ikili siralama terimi (`--rank-weight`,
   `rw0` (kontrol) ve `rw1` (siralama) kollari, 100 bin adim, lr 0,0005.
 - `ml/phase_experts.py` -- `--warm-start` agirliklari `strict=False` yukler;
   optimizer ve adim sayaci sifirdan baslar (fine-tune).
+
+### 108.43 Dort kaldirac, ER'de kilitlenme
+
+#### 108.43.1 F8-50.14 kollari
+
+P9'dan `--warm-start` (agirliklar `strict=False`, optimizer ve adim sayaci
+sifirdan), 100 bin adim, lr 0,0005, v3 korpusu.
+
+| Olcu | P9 | rw0 | rw1 |
+|---|---|---|---|
+| `bestValCe` | 0,048356 | 0,047550 | 0,057033 |
+| `valTop1` | 0,805013 | 0,805074 | 0,819675 |
+| ER | 0,004072 | 0,004149 | 0,004281 |
+| `exactMatchRate` | 0,737 | 0,736 | 0,755 |
+
+Esli bootstrap uc karsilastirmada da **anlamli degil**.
+
+#### 108.43.2 Siralama terimi ne yapti
+
+`--rank-weight 1 --rank-target policy` terimi `policy_logit` uzerine ikili
+siralama uyguluyor. Etkisi:
+
+* `valTop1` +1,47 pp, `top1` +2,72 pp, `exactMatchRate` +1,8 pp -- **ilk kez**
+  karar metrikleri belirgin oynadi.
+* Ama ER **kottulasti** ve hata yapisi degisti:
+
+| Model | Hata sayisi | Hata ortalamasi | max |
+|---|---|---|---|
+| rw0 | 225 | 0,018440 | 0,138 |
+| rw1 | **203** | **0,021089** | **0,260** |
+
+Terim modeli keskinlestiriyor: daha az hata, ama hata yaptiginda daha buyuk.
+Net ER hafifce kotu. `valTop1`'in ER vekili olmadigi bir kez daha goruldu.
+
+#### 108.43.3 Kilitlenme
+
+Dort bagimsiz kaldirac denendi, dordu de ER'yi anlamli oynatmadi:
+
+| Kaldirac | Deney | Oynattigi metrik |
+|---|---|---|
+| T=0,05 | F8-50.7 | CE, keskinlik |
+| Aday maskesi | F8-50.13 | CE (2,16x), kalibrasyon |
+| +100K adim | F8-50.14 rw0 | valCe |
+| Ikili siralama | F8-50.14 rw1 | top1, exactMatch |
+
+ER ~0,0040'da kilitli. Her kaldirac baska bir metrigi oynatiyor; ER
+oynamyor.
+
+#### 108.43.4 Underfitting tablosu
+
+In-sample ER 0,004015 ~ gercek ER 0,004072 (F8-50.13). Model **egitim
+verisini bile** 0,0040'in altina indiremiyor. Ezberleme testi (F8-50.10)
+kapasitenin 5000 pozisyon icin yeterli oldugunu gosterdi, ama tam korpusta
+oran:
+
+    642567 parametre / 164370 pozisyon = 3,9 parametre/pozisyon
+
+Ezberleme testinde bu oran 128 idi. Yani "kapasite duvari degil" sonucu
+**kucuk kume icin** dogru; tam korpus icin kapasite hala sinanmadi.
+
+`run_capacity.ps1` (F8-50.8) `xlarge` (1024,1024,512) vs `medium`
+(256,256,128) kollarini v3 korpusunda kosacak sekilde guncellenecek.
+
+### 108.44 Dosyalar
+
+- `ml/artifacts/f850/run_rank2.ps1` -- F8-50.14 (isinma baslangici + iki kol).
+- `ml/artifacts/f850/run_capacity.ps1` -- F8-50.8 (v3'e cevrilecek).

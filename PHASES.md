@@ -14548,3 +14548,94 @@ ile ihrac edilen `policy_logit` uzerine uygulaniyor (olu `rank_head` degil).
 - `ml/runs/f850/decompose_P9.json`, `sharpness_P9.json`,
   `insample_er_P9.json` -- teshis olcumleri (hepsi v3 uzerinde).
 - `ml/artifacts/f850/run_rank2.ps1` -- F8-50.14 isinma baslangici + siralama.
+
+### 103.48 F8-50.14 sonucu: dort kaldirac da ER'yi oynatmiyor
+
+P9'dan isinma baslangici, 100 bin adim, iki kol. Egitim 16:17 -> 19:38.
+
+#### 103.48.1 Sonuclar
+
+| Olcu | P9 | rw0 (rw=0) | rw1 (rw=1) |
+|---|---|---|---|
+| `trainCe` | 0,037985 | 0,037011 | 0,045516 |
+| `bestValCe` | 0,048356 | **0,047550** | 0,057033 |
+| `valTop1` | 0,805013 | 0,805074 | **0,819675** |
+| `top1` | 0,818742 | 0,820054 | **0,845991** |
+| ER | 0,004072 | 0,004149 | 0,004281 |
+| `exactMatchRate` | 0,737 | 0,736 | **0,755** |
+| `bestStep` | 493000 | 96000 | 85000 |
+
+Esli bootstrap:
+
+| Karsilastirma | Ortalama | %95 GA | A/B/esit | Anlamli |
+|---|---|---|---|---|
+| rw0 vs P9 | +0,000077 | [-0,000349, +0,000538] | 40/41/919 | hayir |
+| rw1 vs P9 | +0,000209 | [-0,000491, +0,001027] | 75/44/881 | hayir |
+| rw1 vs rw0 | +0,000132 | [-0,000492, +0,000902] | 68/36/896 | hayir |
+
+#### 103.48.2 rw0: daha cok egitim ER'yi oynatmiyor
+
+100 bin ek adim `valCe`'yi iyilestirdi (0,048356 -> 0,047550) ama ER
+**degismedi** (0,004072 -> 0,004149, 40/41/919). Yani "butce tuketilmemis"
+gozlemi (103.40.4) ER icin bir kaldirac **degil**: CE dusmeye devam ediyor
+ama argmax ayni yerde kaliyor.
+
+#### 103.48.3 rw1: siralama terimi karar metriklerini oynatti, ER'yi degil
+
+Siralama terimi **ilk kez** karar metriklerini belirgin oynatti:
+
+* `valTop1` 0,805013 -> **0,819675** (+1,47 pp) -- tum modeller arasinda en
+  yuksek.
+* `top1` 0,818742 -> **0,845991** (+2,72 pp).
+* `exactMatchRate` 0,737 -> **0,755** (+1,8 pp).
+
+Ama ER **kottulesti** (0,004149 -> 0,004281). Bu, `valTop1`'in ER icin
+gecerli bir vekil olmadigini bir kez daha gosteriyor (F8-50.7'nin bulgusu).
+
+#### 103.48.4 Hata yapisi: sayi mi, buyukluk mu
+
+| Model | ER | Hata sayisi | Hata ortalamasi | max |
+|---|---|---|---|---|
+| P8 | 0,003906 | 197 | 0,019827 | 0,213 |
+| P9 | 0,004072 | 223 | 0,018260 | 0,138 |
+| rw0 | 0,004149 | 225 | 0,018440 | 0,138 |
+| rw1 | 0,004281 | **203** | **0,021089** | **0,260** |
+
+rw1 **daha az** hata yapiyor (203 vs 225) ama hata yaptiginda **daha buyuk**
+hata yapiyor (0,021089 vs 0,018440; max 0,260 vs 0,138). Siralama terimi
+modeli keskinlestiriyor: dogru oldugunda daha kararli, yanlis oldugunda daha
+pahali. Net ER hafifce kotu.
+
+#### 103.48.5 Dort kaldirac, ayni sonuc
+
+| Kaldirac | Deney | ER sonucu |
+|---|---|---|
+| Politika sicakligi T=0,05 | F8-50.7 (P8) | anlamli degil |
+| Aday maskesi kaldirma | F8-50.13 (P9) | anlamli degil |
+| Daha cok egitim (+100K) | F8-50.14 (rw0) | anlamli degil |
+| Ikili siralama terimi | F8-50.14 (rw1) | anlamli degil |
+
+Her kaldirac **baska** bir metrigi oynatiyor (CE, kalibrasyon, top1,
+exactMatch) ama ER ~0,0040'da kilitli. Bu, ER'nin bu mimari + bu etiket
+ailesiyle ulasilabilir bir tabani oldugunu ve o tabanin ~0,0040 oldugunu
+dusunduruyor.
+
+#### 103.48.6 Sirada: kapasite
+
+F8-50.10 ezberleme testi kapasitenin **5000 pozisyon** icin yeterli oldugunu
+gosterdi (in-sample ER 0,000296). Ama tam korpus **164370 pozisyon**:
+642567 parametre / 164370 pozisyon = **3,9 parametre/pozisyon**. Ezberleme
+testindeki oran 128 parametre/pozisyondu.
+
+In-sample ER (0,004015) ~ gercek ER (0,004072) oldugu icin model **egitim
+verisini bile** 0,0040'in altina indiremiyor. Bu bir **underfitting**
+tablosudur ve kapasite sinamasi (F8-50.8: `xlarge` vs `medium`) simdi
+gerekceli. `run_capacity.ps1` v3 korpusuna cevrilip kosulacak.
+
+### 103.49 Dosyalar
+
+- `ml/runs/f850/rank2/rw0/`, `rw1/` -- isinma baslangici modelleri
+  (izlenmiyor).
+- `ml/runs/f850/rank2/er_rw0_1000.json`, `er_rw1_1000.json`,
+  `paired_rw0_P9.json`, `paired_rw1_P9.json`, `paired_rw1_rw0.json`.
+- `ml/artifacts/f850/run_rank2.ps1` -- F8-50.14 surucusu.

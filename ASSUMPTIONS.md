@@ -13464,3 +13464,63 @@ yoklugu, keskinlik tersligi) ayni yeri gosteriyor.
 olcer: P9'dan isinma baslangici, `rw0` (rank-weight 0, kontrol) ve `rw1`
 (rank-weight 1) kollari. Siralama terimi `--rank-target policy` ile ihrac
 edilen `policy_logit` uzerine uygulanir; olu `rank_head` degil.
+
+### F8-50.15
+
+**Varsayim:** P9'un `valCe`'si 500 bin adimda hala dusuyordu (103.40.4), yani
+butce tuketilmemisti; daha cok egitim ER'yi iyilestirir.
+
+**Dayanak:** F8-50.14 `rw0` kolu: P9'dan isinma, 100 bin ek adim, rank-weight
+0. `bestValCe` 0,048356 -> **0,047550** (iyilesti) ama ER 0,004072 ->
+**0,004149** (degismedi). Esli bootstrap ortalama +0,000077, GA [-0,000349,
++0,000538], 40/41/919 -> **anlamli degil**.
+
+**Sonuc:** **Reddedildi.** CE dusmeye devam ediyor ama argmax ayni yerde
+kaliyor. "Butce tuketilmemis" gozlemi ER icin bir kaldirac degil.
+
+---
+
+**Varsayim:** ER bir argmax olcusu; yumusak KL (T=0,05) argmax'i optimize
+etmedigi icin ikili siralama terimi ER'yi iyilestirir.
+
+**Dayanak:** F8-50.14 `rw1` kolu (`--rank-weight 1 --rank-target policy`):
+`valTop1` 0,805013 -> **0,819675**, `top1` 0,818742 -> **0,845991**,
+`exactMatchRate` 0,737 -> **0,755** -- karar metrikleri **ilk kez** belirgin
+oynadi. Ama ER 0,004149 -> **0,004281** (kottulasti). Esli bootstrap rw1 vs
+rw0: ortalama +0,000132, GA [-0,000492, +0,000902], 68/36/896 -> **anlamli
+degil**.
+
+**Sonuc:** **Kismen reddedildi.** Terim karar metriklerini oynatiyor ama ER'yi
+degil. Hata yapisi degisti: hata sayisi 225 -> **203** (azaldi), hata
+ortalamasi 0,018440 -> **0,021089** (artti), max 0,138 -> **0,260**. Terim
+modeli keskinlestiriyor; dogru oldugunda daha kararli, yanlis oldugunda daha
+pahali. Net ER hafifce kotu.
+
+---
+
+**Varsayim:** `valTop1` (veya `exactMatchRate`) ER icin gecerli bir vekildir;
+top1'i iyilestiren her kaldirac ER'yi de iyilestirir.
+
+**Dayanak:** rw1 `valTop1`'de tum modeller arasinda en yuksek (0,819675) ama
+ER'de en kotu (0,004281). P8 vs P5'te de ayni terslik gorulmustu (P5
+`valTop1` 0,824846 > P8 0,810428, ama ER 0,004183 > 0,003906). P9 `valTop1`
+dusuk (0,805013) ama ER'i P8'e yakin.
+
+**Sonuc:** **Reddedildi.** `valTop1` ER vekili degil. Kararlar yalnizca
+`selfplay_shift.py er` + esli bootstrap ile verilmeli (F8-50.7'nin bulgusu
+bir kez daha dogrulandi).
+
+---
+
+**Varsayim:** ER ~0,0040'da kilitlenmesi bir **kapasite** siniridir; tam
+korpusta 642567 parametre yetmiyor.
+
+**Dayanak:** In-sample ER 0,004015 ~ gercek ER 0,004072 (F8-50.13) -- model
+egitim verisini bile 0,0040'in altina indiremiyor (underfitting). Ezberleme
+testi (F8-50.10) kapasitenin **5000 pozisyon** icin yeterli oldugunu gosterdi
+(in-sample ER 0,000296), ama oran: 642567/164370 = **3,9 parametre/pozisyon**
+vs ezberleme testinde 128. Yani "kapasite duvari degil" sonucu kucuk kume
+icin dogru; tam korpus icin kapasite **sinanmadi**.
+
+**Sonuc:** **Kabul edildi (test edilecek).** F8-50.8 kapasite sinamasi
+(`xlarge` vs `medium`) v3 korpusunda kosulacak.
