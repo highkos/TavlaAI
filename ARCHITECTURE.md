@@ -9690,3 +9690,33 @@ Arama derinligi etiketli deger kafasi (F8-36, PHASES 90.7): deger kafasi
 ### 108.52 Dosyalar
 
 - `ml/artifacts/f850/er_power_report.py`
+
+
+### 108.53 F8-50.20 -- dagilim kirilganligi
+
+Ayni P8, ayni 2-ply referansi, iki vaka kumesi:
+
+| Vaka kumesi | n | P8 | gnubg0 | gnubg1 | P8 - gnubg0 | P8 - gnubg1 |
+|---|---|---|---|---|---|---|
+| `reference_corpus_v3` | 1000 | 0,005549 | 0,006912 | 0,007305 | -0,001363 berabere | -0,001756 anlamli |
+| `selfplay_big` | 6811 | 0,004010 | 0,002708 | 0,001835 | +0,001302 anlamli | +0,002176 anlamli |
+
+Isaret tersine donuyor. Referans korpusu egitim dagilimina yakin; `selfplay_big`
+modelin kendi oyunundan. Model kendi dagiliminda gnubg 0-ply'ye kaybediyor.
+
+Faz kirilimi (referans korpusu): P8 bar 0,004628 vs gnubg0 0,008100;
+contact 0,006892 vs 0,007903; race 0,001713 vs 0,000967. Yaris tek
+kaybedilen faz.
+
+#### 108.53.1 Sonuc
+
+Zayiflik kapsam (coverage), kapasite degil: xl ve md ayni veriyle daha
+kotu. Cozum DAgger turu 4 -- P8 self-play ve P8-vs-gnubg konumlari,
+gnubg 2-ply etiket, korpusa ekle, yeniden egit. Yaris payi da artirilmali.
+
+Arama derinligi etiketli deger kafasi (108.51.3) geri cekildi: gnubg1'in
+kazanci (0,000873) dagilim acigindan (0,001302) kucuk.
+
+### 108.54 Dosyalar
+
+- `ml/runs/f850/value_diag_P8_refv3_pc.json` (gitignore)

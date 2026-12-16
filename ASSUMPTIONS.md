@@ -13690,3 +13690,25 @@ Modelin kendi self-play dagiliminda gnubg1 - gnubg0 = -0,000873
 kazaniyor, yarista kaybediyor (0,000328 vs 0,000312). Referans korpusu
 temas vakalarinda gnubg1'i kotu gosteriyor (0,009288 vs 0,007903) --
 dagilim farki, celiski degil.
+
+
+### F8-50.20
+
+**Varsayim:** gnubg 0-ply modeli anlamli geciyor (genel yasa).
+
+**Dayanak:** 6811 vaka `selfplay_big` uzerinde gnubg0 - P8 = -0,001302
+[-0,001652, -0,000960], anlamli.
+
+**Sonuc:** **Reddedildi (genelleme).** Ayni P8, `reference_corpus_v3`
+uzerinde gnubg0'i geciyor (-0,001363, berabere) ve gnubg1'i anlamli geciyor
+(-0,001756 [-0,003509, -0,000116]). Sonuc vaka kumesine bagli; model
+kendi self-play dagiliminda zayif.
+
+---
+
+**Varsayim:** Modelin zayifligi kapasite (model boyutu) kaynakli.
+
+**Dayanak:** xl ve md ayni veriyle P8'den anlamli kotu (103.58).
+
+**Sonuc:** **Reddedildi.** Kapasite artirmak zarar veriyor; zayiflik kapsam
+(coverage). Cozum DAgger turu 4 ve yaris payini yukseltmek.

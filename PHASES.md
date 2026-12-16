@@ -14977,3 +14977,70 @@ Sira: (1) once, cunku tek basina en buyuk ve en temelli acik; (2) ve (3)
 - `ml/artifacts/f850/er_power_report.py` -- esli bootstrap tablosu
 - `ml/runs/f850/er_power_8505.json` -- 6811 vaka ham sonuc (gitignore)
 - `ml/runs/f850/er_power_report.json` -- esli tablo (gitignore)
+
+
+### 103.61 F8-50.20 -- model dagilima kirilgan: referans korpusunda gnubg1'i geciyor, kendi self-play'inde kaybediyor
+
+Ayni P8, ayni referans (gnubg 2-ply), iki farkli vaka kumesi:
+
+| Vaka kumesi | n | P8 | gnubg0 | gnubg1 | P8 - gnubg0 | P8 - gnubg1 |
+|---|---|---|---|---|---|---|
+| `reference_corpus_v3` | 1000 | 0,005549 | 0,006912 | 0,007305 | -0,001363 [-0,002927, +0,000191] berabere | **-0,001756 [-0,003509, -0,000116] anlamli** |
+| `selfplay_big` | 6811 | 0,004010 | 0,002708 | 0,001835 | **+0,001302 anlamli (kotu)** | **+0,002176 anlamli (kotu)** |
+
+Yani isaret **tamamen tersine donuyor**. Referans korpusunda P8 gnubg 1-ply'yi
+anlamli geciyor; kendi self-play dagiliminda gnubg 0-ply'ye anlamli
+kaybediyor.
+
+#### 103.61.1 Neden
+
+Referans korpusu (`reference_corpus_v3`, 600 temas / 250 bar / 150 yaris)
+egitim korpusuna yakin bir dagilim. `selfplay_big` ise P8'in **kendi**
+oyunundan uretiliyor -- modelin egitimde gordugu konumlarin disina cikan
+bir bolge.
+
+Faz kirilimi bunu dogruluyor (referans korpusu, P8 vs gnubg0):
+
+| Faz | P8 | gnubg0 |
+|---|---|---|
+| bar | 0,004628 | 0,008100 |
+| contact | 0,006892 | 0,007903 |
+| race | 0,001713 | 0,000967 |
+
+P8 temasta ve barda gnubg0'i geciyor, **yarista kaybediyor**. Yaris
+korpusu (race_corpus_v1..v4) ayri bir kaynak; egitim korpusunda yaris
+payinin dusuk oldugu anlasiliyor.
+
+#### 103.61.2 Sonuc
+
+1. **ER olcumu vaka kumesine asiri duyarli.** 103.58'in "gnubg0 modeli
+   anlamli geciyor" sonucu `selfplay_big` icin dogru, genel bir yasa degil.
+2. **Modelin gercek zayifligi kapsam (coverage), kapasite degil.** xl ve md
+   ayni veriyle daha kotu (103.58); demek ki sorun model boyutu degil,
+   egitim korpusunun modelin kendi oyununu kapsamamasi.
+3. **Cozum DAgger.** Korpus adi zaten `all_dagger3c_v2m` -- DAgger
+   kullanilmis. Ama son tur P8'den **once**; P8'in kendi dagilimi korpusta
+   yok. Bir sonraki tur: P8 (ve P8-vs-gnubg) oyunlarindan konum uret,
+   gnubg 2-ply ile etiketle, korpusa ekle, yeniden egit.
+
+#### 103.61.3 Yaris acigi
+
+Yarista P8 0,001713, gnubg0 0,000967 -- neredeyse 2 kat. Yaris korpusu
+(`race_corpus_v4.json.gz`) mevcut; yaris payini artirmak en ucuz ilk adim.
+
+### 103.62 F8-50.20 -- siradaki kaldirac (guncel)
+
+103.59'daki "arama derinligi etiketli deger kafasi" onerisi **geri cekildi**:
+gnubg1'in kazanci (0,000873) P8'in dagilim acigindan (0,001302) kucuk.
+Once kapsam, sonra arama.
+
+1. **DAgger turu 4** -- P8 self-play + P8-vs-gnubg konumlari, gnubg 2-ply
+   etiket, korpusa ekle, P10 egit. En buyuk ve en temelli acik.
+2. **Yaris payini yukselt** -- yarista 2 kat acik var; `race_corpus_v4`
+   hazir. DAgger turunun bir parcasi olarak.
+3. **Arama derinligi etiketli deger kafasi** -- kapsam kapandiktan sonra.
+
+### 103.63 Dosyalar
+
+- `ml/runs/f850/value_diag_P8_refv3_pc.json` -- P8'in referans korpusundaki
+  per-case kayiplari (gitignore)
