@@ -14775,3 +14775,75 @@ etti; ER **kuyrugu** olcuyor.
   girdisine cevirir.
 - `ml/runs/f850/ensemble_1000.json`, `er_ens_1000.json`,
   `er_ensP8_1000.json`, `paired_ens_P8.json` (izlenmiyor).
+
+
+### 103.54 F8-50.18 -- Statik degerlendirme tavani ve olcum gucu
+
+#### 103.54.1 Soru
+
+Bes kaldirac ER'yi ~0,0040'da birakti (103.50.4). Model 221 boyutlu
+**statik** bir degerlendiricidir: bir afterstate gorur, 2-ply aramanin en iyi
+hamlesini tahmin eder. Bu bir tahmin problemidir, arama degil.
+
+Olculmesi gereken: gnubg'nin **kendi** statik degerlendirmesi (0-ply) 2-ply
+referansina karsi ne kadar ER yapiyor? ``eval`` tablosu ``static``/``1``/``2``
+sutunlarini birlikte dondurur, yani tek geciste 0-ply, 1-ply ve 2-ply
+secimleri hesaplanir.
+
+#### 103.54.2 Sonuc (ayni 1000 vaka, eslesmis)
+
+| Secim | ER | tam isabet |
+|---|---|---|
+| gnubg 0-ply (statik) | **0,003251** | 0,7790 |
+| gnubg 1-ply | 0,002046 | 0,8190 |
+| gnubg 2-ply | 0,000000 | 1,0000 |
+| P8 | 0,003906 | 0,7540 |
+
+2-ply satiri **kendine referans** oldugu icin 0'dir (olcum tanimi geregi).
+
+Esli bootstrap gnubg 0-ply vs P8: ortalama **-0,000655**, GA
+[-0,001629, +0,000235], 94/96/810 -> **anlamli degil**.
+
+#### 103.54.3 Olcum gucu: "anlamli degil" etkisizlik kaniti degil
+
+Esli farklarin standart sapmasi ~0,015 (ER biriminde). n=1000 icin standart
+hata ~0,00048, MDE (2,8 SE) ~**0,0013**.
+
+| Karsilastirma | ortalama | sd | MDE (n=1000) |
+|---|---|---|---|
+| gnubg0 vs P8 | -0,000655 | 0,01514 | 0,001341 |
+| gnubg1 vs P8 | -0,001860 | 0,01537 | 0,001361 |
+| topluluk vs P8 | -0,000218 | 0,01062 | 0,000941 |
+
+Gereken orneklem (2,8 SE kurali):
+
+| Etki | n |
+|---|---|
+| 0,00020 | ~45 000 |
+| 0,00065 | ~4 300 |
+| 0,00130 | ~1 100 |
+
+Yani 1000 vakalik ER olcumu **0,0013'ten kucuk etkileri goremez**. Bes
+kaldiracin urettigi etkiler 0,0001-0,0007 arasinda; hepsi esigin altinda.
+"Anlamli degil" sonuclari bu yuzden etkisizlik kaniti **degil**, aracin
+zayifligidir.
+
+#### 103.54.4 Sonuc: model statik degerlendirme seviyesinde
+
+gnubg'nin 0-ply statik degerlendirmesi (hic arama yapmadan) 2-ply referansina
+karsi 0,003251 ER yapiyor -- P8'in 0,003906'sindan **iyi** (anlamli degil).
+Yani model, gnubg'nin statik degerlendirmesini bile gecmemis durumda.
+
+Bu, "kalan tek kaldirac arama" hipotezini one cikarir: 0-ply -> 1-ply gecisi
+ER'yi 0,003251 -> 0,002046'ya dusuruyor (-%37). Ayni kazanci statik bir
+modelden beklemek, egitim butcesini buyutmekle degil, cikarimda ileri bakisla
+(2-ply arama) elde edilir.
+
+### 103.55 Dosyalar
+
+- `ml/artifacts/f850/ply_ceiling.py` -- gnubg 0/1/2-ply ER tavani.
+- `ml/artifacts/f850/er_power.py` -- gnubg 0/1-ply + modeller + topluluk +
+  oracle, tek gecis, buyuk orneklem.
+- `ml/runs/f850/ply_ceiling_1000.json`, `er_gnubg0ply_1000.json`,
+  `er_gnubg1ply_1000.json`, `paired_gnubg0_P8.json` (izlenmiyor).
+- `ml/runs/f850/selfplay_big.json` -- 200 oyun, 8505 vaka (izlenmiyor).

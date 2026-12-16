@@ -9613,3 +9613,36 @@ ortalamayi (CE/top1/exactMatch) optimize etti.
 
 - `ml/artifacts/f850/ensemble_er.py`
 - `ml/artifacts/f850/ensemble_to_er.py`
+
+
+### 108.49 F8-50.18 -- Statik degerlendirme tavani ve olcum gucu
+
+#### 108.49.1 gnubg 0-ply tavani
+
+Ayni 1000 vaka, eslesmis, 2-ply referans:
+
+| Secim | ER | tam isabet |
+|---|---|---|
+| gnubg 0-ply (statik) | 0,003251 | 0,7790 |
+| gnubg 1-ply | 0,002046 | 0,8190 |
+| gnubg 2-ply | 0,000000 | 1,0000 |
+| P8 | 0,003906 | 0,7540 |
+
+Esli bootstrap gnubg0 vs P8: -0,000655 [-0,001629, +0,000235], anlamli degil.
+
+#### 108.49.2 Olcum gucu
+
+Esli farklarin sd'si ~0,015; n=1000 icin MDE ~0,0013. 0,0002'lik bir etki
+icin ~45 000 vaka gerekir. Bes kaldiracin urettigi 0,0001-0,0007'lik etkiler
+esigin altinda -- "anlamli degil" etkisizlik kaniti degil.
+
+#### 108.49.3 Yorum
+
+Model, gnubg'nin statik (0-ply) degerlendirmesini bile gecmemis durumda.
+0-ply -> 1-ply gecisi ER'yi -%37 dusuruyor; ayni kazanci statik bir modelden
+beklemek yerine cikarimda ileri bakis (arama) gerekir.
+
+### 108.50 Dosyalar
+
+- `ml/artifacts/f850/ply_ceiling.py`
+- `ml/artifacts/f850/er_power.py`

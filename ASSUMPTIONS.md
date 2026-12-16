@@ -13627,3 +13627,28 @@ topluluk destegi yok.
 
 **Sonuc:** **Test edilecek.** Once topluluk kazanci daha buyuk orneklemde
 anlamli cikmali.
+
+
+### F8-50.18
+
+**Varsayim:** 1000 vakalik ER olcumu kucuk etkileri ayirt edebilir.
+
+**Dayanak:** Esli farklarin standart sapmasi ~0,015 (ER biriminde). n=1000
+icin standart hata ~0,00048, MDE (2,8 SE) ~0,0013. 0,0002'lik etki icin
+~45 000 vaka gerekir.
+
+**Sonuc:** **Reddedildi.** Bes kaldiracin urettigi 0,0001-0,0007'lik etkiler
+esigin altinda. "Anlamli degil" sonuclari etkisizlik kaniti degil, aracin
+zayifligi. Bundan sonra ya daha buyuk orneklem ya da daha buyuk etki gerekir.
+
+---
+
+**Varsayim:** Model gnubg'nin statik (0-ply) degerlendirmesinden iyidir.
+
+**Dayanak:** gnubg 0-ply secimi 2-ply referansina karsi 0,003251 ER yapiyor;
+P8 0,003906. Esli bootstrap -0,000655 [-0,001629, +0,000235], anlamli degil
+ama nokta tahmini gnubg'nin lehine.
+
+**Sonuc:** **Reddedildi (nokta tahmini).** Model statik degerlendirme
+seviyesinde. 0-ply -> 1-ply gecisi ER'yi -%37 dusuruyor; kalan kaldirac
+egitim degil, cikarimda ileri bakis (arama).
