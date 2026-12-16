@@ -9646,3 +9646,47 @@ beklemek yerine cikarimda ileri bakis (arama) gerekir.
 
 - `ml/artifacts/f850/ply_ceiling.py`
 - `ml/artifacts/f850/er_power.py`
+
+
+### 108.51 F8-50.19 -- 6811 vaka olcum gucu
+
+`er_power.py` tek gnubg gecisinde gnubg0, gnubg1, bes model, topluluk ve
+oracle'i ayni 6811 vaka uzerinde hesaplar. `er_power_report.py` esli
+bootstrap tablosunu uretir (numpy varsa hizli).
+
+#### 108.51.1 Sonuc
+
+| Secim | ER | tam isabet |
+|---|---|---|
+| gnubg 1-ply | 0,001835 | 0,8300 |
+| gnubg 0-ply | 0,002708 | 0,8093 |
+| topluluk | 0,003639 | 0,7762 |
+| rw1 | 0,003974 | 0,7701 |
+| P8 | 0,004010 | 0,7683 |
+| P9 | 0,004027 | 0,7508 |
+| xl | 0,004429 | 0,7482 |
+| md | 0,004634 | 0,7419 |
+| oracle | 0,001778 | -- |
+
+Anlamli esli farklar: gnubg0 - P8 = -0,001302; gnubg1 - P8 = -0,002176;
+gnubg1 - gnubg0 = -0,000873; topluluk - P8 = -0,000372; xl - P8 = +0,000418;
+md - P8 = +0,000623. Farksiz: rw1, P9.
+
+#### 108.51.2 Yorum
+
+Model gnubg'nin **statik** degerlendirmesinin altinda. Topluluk tek anlamli
+kazanan kaldirac ama oracle aciginin yalnizca %16,6'sini kapatiyor ve
+vakalarin %90,3'unde P8 ile ayni hamleyi seciyor.
+
+Ply merdiveni faza bagli: temasta ve barda 1-ply kazaniyor, yarista
+kaybediyor (gnubg1 0,000328 vs gnubg0 0,000312).
+
+#### 108.51.3 Siradaki kaldirac
+
+Arama derinligi etiketli deger kafasi (F8-36, PHASES 90.7): deger kafasi
+`eq[a]`'yi tahmin ettigi icin 0-ply argmax dogru tahminci; 1-ply arama
+`V1(a) = -E[max_o V_o(o)]` hesaplar ve bunun icin ayri bir hedef gerekir.
+
+### 108.52 Dosyalar
+
+- `ml/artifacts/f850/er_power_report.py`

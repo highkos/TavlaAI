@@ -14847,3 +14847,133 @@ modelden beklemek, egitim butcesini buyutmekle degil, cikarimda ileri bakisla
 - `ml/runs/f850/ply_ceiling_1000.json`, `er_gnubg0ply_1000.json`,
   `er_gnubg1ply_1000.json`, `paired_gnubg0_P8.json` (izlenmiyor).
 - `ml/runs/f850/selfplay_big.json` -- 200 oyun, 8505 vaka (izlenmiyor).
+
+
+### 103.56 F8-50.18 ek -- ply merdiveni vaka kumesine bagli
+
+Ayni olcum (gnubg 0/1/2-ply, 2-ply referansi) iki farkli vaka kumesinde
+farkli sonuc veriyor:
+
+| Vaka kumesi | gnubg0 | gnubg1 | gnubg1 - gnubg0 | sonuc |
+|---|---|---|---|---|
+| `selfplay_eval` (n=1000) | 0,003251 | 0,002046 | **-0,001205** [-0,001871, -0,000547] | **anlamli** |
+| `reference_corpus_v3` (F8-37, n=1000) | 0,006912 | 0,007305 | +0,000393 [-0,001443, +0,002380] | berabere |
+
+Yani "1-ply arama 2-ply hedefe karsi kazanc saglamaz" (F8-37) genel bir
+yasa degil, **referans korpusuna ozgu**. Modelin kendi oyun dagiliminda
+1-ply 0-ply'yi anlamli geciyor.
+
+Bu, 103.54.4'teki "kalan kaldirac arama" yorumunu **destekliyor** ama
+F8-37'nin sonucunu **curutuyor**: arama kazanci dagilima bagli.
+
+### 103.57 F8-50.18 ek -- deger kafasi secim kriteri olarak
+
+P8'in deger kafasi (`criterion=value`) ile ER: **0,006207** (tam isabet
+0,7100) -- politika kafasinin 0,003906'sindan **kotu**. Politika kafasi
+secim icin dogru kafa; deger kafasi yalnizca arama yapragi olarak
+kullanilabilir.
+
+
+### 103.58 F8-50.19 -- 6811 vaka: gnubg statik degerlendirmesi modeli anlamli geciyor
+
+`er_power.py` tek gnubg gecisinde gnubg0, gnubg1, bes model, topluluk ve
+oracle'i ayni 6811 vaka uzerinde hesapladi (200 oyunluk self-play, tohum
+20261220, ornekleme tohumu 4242). Fazlar: contact 4143, bar 2126, race 542.
+
+| Secim | ER | tam isabet |
+|---|---|---|
+| gnubg 1-ply | 0,001835 | 0,8300 |
+| gnubg 0-ply (statik) | 0,002708 | 0,8093 |
+| topluluk (5 model, logit ort.) | 0,003639 | 0,7762 |
+| rw1 | 0,003974 | 0,7701 |
+| P8 | 0,004010 | 0,7683 |
+| P9 | 0,004027 | 0,7508 |
+| xl | 0,004429 | 0,7482 |
+| md | 0,004634 | 0,7419 |
+| oracle (5 model) | 0,001778 | -- |
+
+Esli bootstrap (20000 yeniden ornekleme, tohum 20261214):
+
+| A | B | A-B | GA | anlamli |
+|---|---|---|---|---|
+| gnubg0 | P8 | -0,001302 | [-0,001652, -0,000960] | **EVET** |
+| gnubg1 | P8 | -0,002176 | [-0,002533, -0,001826] | **EVET** |
+| gnubg1 | gnubg0 | -0,000873 | [-0,001119, -0,000634] | **EVET** |
+| topluluk | P8 | -0,000372 | [-0,000594, -0,000147] | **EVET** |
+| rw1 | P8 | -0,000036 | [-0,000326, +0,000253] | hayir |
+| P9 | P8 | +0,000017 | [-0,000253, +0,000286] | hayir |
+| xl | P8 | +0,000418 | [+0,000106, +0,000742] | **EVET (kotu)** |
+| md | P8 | +0,000623 | [+0,000330, +0,000927] | **EVET (kotu)** |
+
+#### 103.58.1 Ilk kez yeterli gucle olculen seyler
+
+1. **gnubg'nin statik degerlendirmesi modeli anlamli geciyor** (-0,001302).
+   1000 vakada "anlamli degil" cikan fark, 6811 vakada net bir yenilgi.
+   Model gnubg 0-ply seviyesinde **degil**.
+2. **gnubg 1-ply, gnubg 0-ply'yi anlamli geciyor** (-0,000873). 103.56'daki
+   "merdiven vaka kumesine bagli" bulgusu burada da dogrulaniyor: ayni
+   kumede 1-ply kazaniyor.
+3. **Topluluk P8'i anlamli geciyor** (-0,000372). Bes kaldirac arasinda
+   anlamli kazanan tek kaldirac bu.
+4. **xl ve md anlamli sekilde kotu** (+0,000418, +0,000623). Buyuk model
+   kucuk veriyle ezberliyor.
+5. P9 ve rw1 P8'den **farksiz**.
+
+#### 103.58.2 Topluluk kazanci nereden geliyor
+
+Topluluk 6811 vakanin 6153'unde (%90,3) P8 ile **ayni** hamleyi seciyor.
+P8 6811 vakanin 6026'sinda (%88,5) bes modelin en iyisi. Yani topluluk
+neredeyse tamamen P8; kazanci birkac yuksek kayipli vakadan geliyor
+(en buyuk iki kazanc 0,0090 ve 0,0060).
+
+Oracle acigi: P8 -> oracle 0,002232; topluluk bunun **%16,6'sini** kapatiyor.
+Kalan 0,001861'lik acik, bes modelin hicbirinin ulasmadigi yer.
+
+#### 103.58.3 Faz kirilimi
+
+| Faz | n | gnubg0 | gnubg1 | P8 | topluluk |
+|---|---|---|---|---|---|
+| contact | 4143 | 0,002768 | 0,001932 | 0,004258 | 0,003930 |
+| bar | 2126 | 0,003202 | 0,002029 | 0,004279 | 0,003748 |
+| race | 542 | 0,000312 | 0,000328 | 0,001066 | 0,000980 |
+
+Yarista gnubg1 gnubg0'dan **kotu** (0,000328 vs 0,000312) -- F8-37'nin
+referans korpusundaki bulgusu yaris fazinda dogru. Temas ve barda 1-ply
+belirgin kazaniyor. Yani ply merdiveni **faza bagli**.
+
+#### 103.58.4 Yorum
+
+Modelin tavani gnubg 0-ply degil, **gnubg 0-ply'nin altinda**. Butun
+"gnubg seviyesine yakiniz" iddialari 1000 vakalik gucsuz olcumden
+geliyordu. Gercek acik:
+
+- P8 -> gnubg0: 0,001302
+- P8 -> gnubg1: 0,002176
+- P8 -> oracle: 0,002232
+
+Topluluk bu acigin yalnizca altida birini kapatiyor. Kalan kaldirac
+topluluk buyutmek degil, **tek modelin kendisini guclendirmek**.
+
+### 103.59 F8-50.19 -- siradaki kaldirac
+
+Uc aday, 103.58'in sayilariyla:
+
+1. **Arama derinligi etiketli deger kafasi** (F8-36, PHASES 90.7). Deger kafasi
+   `eq[a]`'yi tahmin ediyor, yani 0-ply argmax dogru tahminci. 1-ply arama
+   `V1(a) = -E[max_o V_o(o)]` hesaplar; bunun icin deger kafasinin **arama
+   bileseni** olarak egitilmesi gerekir. gnubg'nin 0/1/2-ply icin ayri ag
+   tutmasi tesaduf degil. En buyuk potansiyel: gnubg1 - gnubg0 = 0,000873.
+2. **Topluluk damitma.** Topluluk 0,000372 kazaniyor ama 5x cikarim.
+   Kazanci tek modele damitmak denenebilir; ancak kazanc oracle aciginin
+   %16,6'si, yani damitilacak bilgi sinirli.
+3. **Daha uzun egitim.** P8 500 000 adimda `bestStep` 478 000; valCe
+   donmemis. 103.54'teki 400-600 bin adim onerisi hala gecerli.
+
+Sira: (1) once, cunku tek basina en buyuk ve en temelli acik; (2) ve (3)
+(1)'in sonucuna bagli.
+
+### 103.60 Dosyalar
+
+- `ml/artifacts/f850/er_power_report.py` -- esli bootstrap tablosu
+- `ml/runs/f850/er_power_8505.json` -- 6811 vaka ham sonuc (gitignore)
+- `ml/runs/f850/er_power_report.json` -- esli tablo (gitignore)

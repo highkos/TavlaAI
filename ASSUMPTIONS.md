@@ -13652,3 +13652,41 @@ ama nokta tahmini gnubg'nin lehine.
 **Sonuc:** **Reddedildi (nokta tahmini).** Model statik degerlendirme
 seviyesinde. 0-ply -> 1-ply gecisi ER'yi -%37 dusuruyor; kalan kaldirac
 egitim degil, cikarimda ileri bakis (arama).
+
+
+### F8-50.19
+
+**Varsayim:** Model gnubg'nin statik (0-ply) degerlendirmesinden iyidir.
+
+**Dayanak:** 1000 vakalik olcumde gnubg0 0,003251, P8 0,003906; esli
+bootstrap -0,000655 [-0,001629, +0,000235], anlamli degil.
+
+**Sonuc:** **Reddedildi.** 6811 vakada gnubg0 - P8 = -0,001302
+[-0,001652, -0,000960], anlamli. Model gnubg 0-ply'nin altinda.
+
+---
+
+**Varsayim:** Topluluk kazanci 1000 vakada olculemeyecek kadar kucuk,
+yani topluluk faydasiz.
+
+**Dayanak:** F8-50.17 topluluk ER'si 0,003688 vs P8 0,003906 (1000 vaka),
+anlamli degil.
+
+**Sonuc:** **Reddedildi.** 6811 vakada topluluk - P8 = -0,000372
+[-0,000594, -0,000147], anlamli. Topluluk bes kaldirac arasinda tek
+anlamli kazanan. Ancak oracle aciginin yalnizca %16,6'sini kapatiyor ve
+vakalarin %90,3'unde P8 ile ayni hamleyi seciyor.
+
+---
+
+**Varsayim:** 1-ply arama 2-ply hedefe karsi kazanc saglamaz (F8-37).
+
+**Dayanak:** F8-37 `ply_ladder.py`, `reference_corpus_v3` uzerinde gnubg0
+0,006912 / gnubg1 0,007305, berabere.
+
+**Sonuc:** **Kismen reddedildi.** Kazanc vaka kumesine ve faza bagli.
+Modelin kendi self-play dagiliminda gnubg1 - gnubg0 = -0,000873
+[-0,001119, -0,000634], anlamli. Faz kirilimi: temasta ve barda 1-ply
+kazaniyor, yarista kaybediyor (0,000328 vs 0,000312). Referans korpusu
+temas vakalarinda gnubg1'i kotu gosteriyor (0,009288 vs 0,007903) --
+dagilim farki, celiski degil.
