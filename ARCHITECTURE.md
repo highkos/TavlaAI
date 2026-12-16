@@ -9572,3 +9572,44 @@ etmiyor (108.41.4).
 
 - `ml/artifacts/f850/run_capacity.ps1` -- v3 korpusu, 120K adim, esli
   bootstrap + in-sample ER.
+
+
+### 108.47 F8-50.17 -- Topluluk ER'yi ilk kez dusurdu
+
+#### 108.47.1 Hata bagimsizligi
+
+Bes modelin (P8, P9, rw1, xl, md) ayni 1000 vakadaki hata kumeleri
+karsilastirildi. Hata sayilari 197/223/203/229/242; ikili ortusme ~%60-70.
+Oracle (vaka basina en iyi model) ER = 0,001815 -- 0,0040'in yarisindan az.
+Modeller farkli hatalar yapiyor.
+
+#### 108.47.2 Topluluk kurali
+
+`policy_logit` ortalamasi, aday basina, argmax. Softmax monoton oldugu icin
+ortalama olasilik siralamasinin argmax'i ile ayni. Uygulanabilir kural.
+
+#### 108.47.3 Sonuc
+
+| Model | ER | exactMatch |
+|---|---|---|
+| P8 | 0,003906 | 0,754 |
+| P9 | 0,004072 | 0,737 |
+| rw1 | 0,004281 | 0,755 |
+| xl | 0,003961 | 0,728 |
+| md | 0,004635 | 0,718 |
+| TOPLULUK | 0,003688 | 0,753 |
+| oracle | 0,001815 | -- |
+
+Esli bootstrap topluluk vs P8: -0,000218 [-0,000920, +0,000393], 50/52/898,
+anlamli degil.
+
+#### 108.47.4 ER bir kuyruk metrigi
+
+P9'un 1000 vakasinda ilk 10 vaka toplam ER'nin %22,5'i, ilk 20 %36,1'i,
+ilk 50 %62,7'si. ER ortalamayi degil kuyrugu olcer. Bes kaldirac da
+ortalamayi (CE/top1/exactMatch) optimize etti.
+
+### 108.48 Dosyalar
+
+- `ml/artifacts/f850/ensemble_er.py`
+- `ml/artifacts/f850/ensemble_to_er.py`

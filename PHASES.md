@@ -14710,3 +14710,68 @@ kilitli. En iyi ER hala P8'in 0,003906'si.
   `paired_xl_P9.json`, `paired_md_P9.json`, `insample_er.json`.
 - `ml/artifacts/f850/run_capacity.ps1` -- v3'e cevrildi, 120K adim,
   esli bootstrap + in-sample ER eklendi.
+
+
+### 103.52 F8-50.17 -- Bes modelli topluluk ER'yi ilk kez dusurdu (anlamli degil)
+
+#### 103.52.1 Neden topluluk
+
+Bes kaldirac ER'yi oynatmadi (103.50.4). Bu, "her kaldirac ayni hatayi
+buyutuyor mu" sorusunu dogurdu: modeller ayni yerlerde mi yaniliyor?
+
+Ayni 1000 vaka uzerinde bes modelin (P8, P9, rw1, xl, md) hata kumeleri
+karsilastirildi. Hata sayilari 197/223/203/229/242. Ikili ortusme ~%60-70
+(or. P8 vs P9: ikisi de 144, yalniz A 53, yalniz B 79, birlesim 276).
+
+**Oracle** (her vakada en iyi modeli secmek) ER = **0,001815** -- 0,0040'in
+yarisindan az. Yani modeller **farkli** hatalar yapiyor.
+
+#### 103.52.2 Kural
+
+Tek bir gnubg gecisi tum afterstate'leri bir kez degerlendirir; her modelin
+`policy_logit`'i ayni vektorler uzerinde cagrilir. Topluluk kurali: aday
+basina `policy_logit` ortalamasi, argmax. Softmax monoton oldugu icin bu,
+ortalama olasilik siralamasinin argmax'i ile aynidir -- **uygulanabilir**
+bir kural (oracle degil).
+
+#### 103.52.3 Sonuc
+
+| Model | ER | exactMatch |
+|---|---|---|
+| P8 | 0,003906 | 0,754 |
+| P9 | 0,004072 | 0,737 |
+| rw1 | 0,004281 | 0,755 |
+| xl | 0,003961 | 0,728 |
+| md | 0,004635 | 0,718 |
+| **TOPLULUK** | **0,003688** | 0,753 |
+| oracle | 0,001815 | -- |
+
+Topluluk **olculen en dusuk ER**. Esli bootstrap (topluluk vs P8):
+ortalama **-0,000218**, GA [-0,000920, +0,000393], 50/52/898 ->
+**anlamli degil**.
+
+#### 103.52.4 Topluluk ne yapiyor
+
+* Hata sayisi P8 ile ayni (197), ama ortalama kayip dusuk: topluluk
+  **daha kucuk** hatalar yapiyor.
+* Hicbir modelin yapmadigi bir hatayi topluluk **yapmiyor** (0 vaka) --
+  birlesimin kesin alt kumesi.
+* Kirpilmis ER de her kesimde daha iyi: trim10 0,002780 vs 0,002846,
+  trim25 0,002110 vs 0,002170, trim50 0,001349 vs 0,001428.
+* P8'in en buyuk 20 hatasindan 6'sini duzeltiyor, 1'ini kotulestiriyor.
+* Oracle boslugunun %22'sini kapatiyor (0,003906 -> 0,003688; taban 0,001815).
+
+#### 103.52.5 ER bir kuyruk metrigi
+
+P9'un 1000 vakasinda toplam ER 4,072. Ilk 10 vaka toplamin %22,5'i, ilk 20
+%36,1'i, ilk 50 %62,7'si. Yani ER "en kotu %5 kararin ne kadar kotu"
+sorusudur. Bes kaldirac da **ortalamayi** (CE, top1, exactMatch) optimize
+etti; ER **kuyrugu** olcuyor.
+
+### 103.53 Dosyalar
+
+- `ml/artifacts/f850/ensemble_er.py` -- F8-50.17 topluluk ER araci.
+- `ml/artifacts/f850/ensemble_to_er.py` -- topluluk ciktisini `paired_er.py`
+  girdisine cevirir.
+- `ml/runs/f850/ensemble_1000.json`, `er_ens_1000.json`,
+  `er_ensP8_1000.json`, `paired_ens_P8.json` (izlenmiyor).

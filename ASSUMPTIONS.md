@@ -13591,3 +13591,39 @@ oynatmaz. Kalan yapisal yol: argmax'i dogrudan hedefleyen bir kayip
 (ornegin hedef siralamasina gore margin/ranking loss veya T'yi dusurmek)
 -- F8-50.14 rw1 bunun ilk denemesiydi ve karar metriklerini oynatti ama
 ER'yi degil.
+
+
+### F8-50.17
+
+**Varsayim:** Modellerin hatalari bagimsizdir; topluluk ER'yi dusurur.
+
+**Dayanak:** Ayni 1000 vaka uzerinde bes modelin hata kumeleri: hata sayilari
+197/223/203/229/242, ikili ortusme ~%60-70. Oracle ER 0,001815 -- 0,0040'in
+yarisindan az.
+
+**Sonuc:** **Kismen kabul.** Topluluk ER 0,003688 -- olculen en dusuk deger
+(P8 0,003906). Ama esli bootstrap anlamli degil (-0,000218, GA
+[-0,000920, +0,000393], 50/52/898). Hata bagimsizligi dogrulandi; topluluk
+kazanci bu orneklemde kanitlanmadi.
+
+---
+
+**Varsayim:** ER bir kuyruk metrigidir; ortalama metrikleri (CE, top1,
+exactMatch) optimize etmek ER'yi oynatmaz.
+
+**Dayanak:** P9'un 1000 vakasinda ilk 10 vaka toplam ER'nin %22,5'i, ilk 20
+%36,1'i, ilk 50 %62,7'si. Bes kaldirac da ortalama metrikleri iyilestirdi
+(CE 2,16x, top1, exactMatch) ama ER'yi degil.
+
+**Sonuc:** **Kabul.** Bundan sonraki kaldirac ER'nin kuyrugunu hedeflemeli.
+
+---
+
+**Varsayim:** Topluluk kazanci tek modele damitilabilir (distillation).
+
+**Dayanak:** Topluluk kurali `policy_logit` ortalamasi; ogretmen olarak
+kullanilabilir. Topluluk 5 model = 5x cikarim maliyeti; C# motorunda
+topluluk destegi yok.
+
+**Sonuc:** **Test edilecek.** Once topluluk kazanci daha buyuk orneklemde
+anlamli cikmali.
