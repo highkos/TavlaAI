@@ -13712,3 +13712,41 @@ kendi self-play dagiliminda zayif.
 
 **Sonuc:** **Reddedildi.** Kapasite artirmak zarar veriyor; zayiflik kapsam
 (coverage). Cozum DAgger turu 4 ve yaris payini yukseltmek.
+
+### F8-50.21
+
+**Varsayim:** ER'deki iyilesme ppg'ye yansir (ER ppg icin gecerli bir
+vekil).
+
+**Dayanak:** P4'ten P8'e ER %24 dustu (0,005114 -> 0,003906, 1000 vaka).
+
+**Sonuc:** **Reddedildi (zayif vekil).** P4 -0,1335, P5 -0,1220, P8
+-0,1320 ppg; uc aralik da +-0,06 genisliginde ve tamamen cakisiyor.
+Nokta tahminleri hic oynamadi. 28 hamle x ER beklentisi P4 icin 0,143
+(gozlenen 0,1335), P8 icin 0,109 (gozlenen 0,1320) -- P8 tahminin
+altinda. ppg eslesmis olculmeli (`--checkpoint` + `f823_ppg_compare.py`).
+
+---
+
+**Varsayim:** DAgger turu 4'un etiketleri `label-policy` ile uretilen
+haliyle kullanilabilir.
+
+**Dayanak:** `dagger4.npz` 19999 pozisyon, 449809 aday, dagilim tam
+(`distMissing = 0`).
+
+**Sonuc:** **Kismen reddedildi.** Adaylarin %63,5'inin `cand_equity`'si
+`nan` (`hint` yalnizca kendi gordugu hamleler icin deger dondurur). v3
+korpusu `relabel.py` ile maskesiz etiketlendigi icin P10-P8 karsilastirmasi
+tek degisken olmaktan cikardi. Tur 4 `relabel.py` ile yeniden etiketlendi:
+`maskedCandidateRate = 0,0`, 31 dakika (ilk gecis 5 sa 05 dk).
+
+---
+
+**Varsayim:** gnubg 2-ply referansi her ER olcumunde yeniden hesaplanmali.
+
+**Dayanak:** `er_power.py` tek geciste referans + modelleri hesapliyor.
+
+**Sonuc:** **Reddedildi (maliyet).** Referans 6811 vaka icin ~2 saat,
+modeller saniyeler. `er_ref_cache.py` referansi bir kez yazar,
+`er_score.py` onbellekten okur; cikti semasi ayni oldugu icin
+`er_power_report.py` dogrudan uygulanir.

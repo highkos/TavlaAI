@@ -15044,3 +15044,92 @@ Once kapsam, sonra arama.
 
 - `ml/runs/f850/value_diag_P8_refv3_pc.json` -- P8'in referans korpusundaki
   per-case kayiplari (gitignore)
+
+### 103.64 F8-50.21 -- DAgger turu 4 korpusu ve P8'in ppg'si
+
+#### 103.64.1 Tur 4 korpusu
+
+103.61'in "kapsam acigi" teshisinin ilk adimi. `dagger.py gen` P8'in kendi
+oyunundan konum topladi:
+
+| alan | deger |
+| --- | --- |
+| oyun | 1200 (seed 20261221) |
+| kayit / tekil | 59522 / 55888 |
+| kullanilabilir | contact 23786, bar 17159, race 3584 |
+| yazilan | 20000 (contact 12000, bar 5000, race 3000) |
+| eksik (shortfall) | yok |
+
+Etiketleme `label-policy --plies 2 --dists` ile 12 dilimde yapildi
+(08:54 -> 13:59, 5 sa 05 dk). Ama `label-policy` equity'yi gnubg `hint`'ten
+okur ve `hint` yalnizca kendi gordugu hamleler icin deger dondurur:
+`dagger4.npz`'de adaylarin **%63,5'i** `nan`. v3 korpusu ise `relabel.py`
+(`eval_afterstates`, tum adaylar) ile etiketlendigi icin
+`maskedCandidateRate = 0,0`.
+
+P10 ile P8 arasindaki tek degisken **eklenen pozisyonlar** olsun diye tur 4
+de `relabel.py` ile yeniden etiketlendi (14:04 -> 14:35, 31 dk, 12 dilim):
+
+| korpus | pozisyon | aday | aday/poz | maskedCandidateRate |
+| --- | --- | --- | --- | --- |
+| `dagger4.npz` | 19999 | 449809 | 22,5 | 0,6354 |
+| `dagger4r.npz` | 19999 | 449809 | 22,5 | **0,0** |
+| `all_dagger3c_v3.npz` | 164370 | 3681651 | 22,4 | 0,0 |
+| `all_dagger4r.npz` | 184369 | 4131460 | 22,4 | **0,0** |
+
+Yeniden etiketleme 31 dakika surdu, ilk etiketleme 5 saat. Fark
+`eval_afterstates`'in pozisyon basina tek cagri yapmasi; `label-policy`
+her aday icin ayri `hint` cagiriyor.
+
+#### 103.64.2 P8'in ppg'si: ER iyilesmesi ppg'ye yansimadi
+
+P8, gnubg 2-ply'a karsi 2000 oyun (1000 cift, seed 2026, `--path policy`):
+
+| model | ER (1000 vaka) | ppg | GA |
+| --- | --- | --- | --- |
+| P4 | 0,005114 | -0,1335 | [-0,1925, -0,0745] |
+| P5 | -- | -0,1220 | [-0,1815, -0,0635] |
+| P8 | 0,003906 | -0,1320 | [-0,1915, -0,0720] |
+
+P4'ten P8'e ER **%24** dustu (0,005114 -> 0,003906), ppg ise **hic
+oynamadi** (-0,1335 -> -0,1320). Uc aralik da ayni genislikte
+(+-0,06), yani ppg olcumu 0,02'lik bir farki bile guvenle goremez; bu
+"etkisizlik kaniti" degil, ama nokta tahminlerinin ayni kalmasi ER'nin
+ppg icin **zayif bir vekil** oldugunu gosteriyor.
+
+Beklenen iliski: 56 ply'lik oyunda taraf basina ~28 hamle x ER. P4 icin
+28 x 0,005114 = 0,143 (gozlenen 0,1335), P8 icin 28 x 0,003906 = 0,109
+(gozlenen 0,1320). P8 tahminin **altinda** kaliyor -- 103.61'deki
+dagilim kirilganliginin ayni bulgusu: `selfplay_eval` uzerinde iyi gorunen
+model, gnubg'ye karsi oynarken ayni kazanci vermiyor.
+
+Sonuc: ppg'yi **eslesmis** olcmek gerekiyor. `vs_gnubg.py --checkpoint`
+her cift tamamlandiginda JSONL yazar; `f823_ppg_compare.py` iki kolu ayni
+zar tohumuyla eslestirip fark icin GA verir. Eslesmis farkin standart
+hatasi ~0,065 (F8-41: 0,181 [+0,056, +0,308]), eslesmemis kollarin
++-0,06'lik araligindan cok daha guclu.
+
+#### 103.64.3 Yeni arac: onbellekli ER olcumu
+
+`er_power.py` her kosuda 6811 vaka icin gnubg 2-ply referansini yeniden
+hesaplar (~2 saat); modeller ise saniyeler surer. Iki betik ayrildi:
+
+- `ml/artifacts/f850/er_ref_cache.py` -- referans equity vektorlerini bir
+  kez hesaplayip `er_ref_8505.json`'a yazar.
+- `ml/artifacts/f850/er_score.py` -- onbellekten okur, gnubg'ye hic
+  dokunmaz, `er_power.py` ile ayni semada cikti verir; `er_power_report.py`
+  dogrudan uygulanabilir.
+
+Duman testi (200 vaka): P8 0,008815, P9 0,005790, topluluk 0,003505.
+
+### 103.65 Dosyalar
+
+- `ml/artifacts/f850/er_ref_cache.py` -- gnubg 2-ply referans onbellegi
+- `ml/artifacts/f850/er_score.py` -- onbellekten ER olcumu
+- `ml/artifacts/f850/run_dagger4.ps1` -- tur 4 etiketleme + birlestirme
+- `ml/artifacts/f850/run_dagger4_relabel.ps1` -- tur 4 yeniden etiketleme
+- `ml/artifacts/f850/run_p10.ps1` -- P10 egitimi + onbellekli ER olcumu
+- `ml/runs/f850/dagger4_positions.json` -- 20000 konum (gitignore)
+- `ml/runs/f850/dagger4r.npz`, `all_dagger4r.npz` -- maskesiz korpus (gitignore)
+- `ml/runs/f850/ppg_P8_2ply.json` -- P8 ppg (gitignore)
+- `ml/runs/f850/er_ref_8505.json` -- 6811 vaka referans onbellegi (gitignore)

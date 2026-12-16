@@ -9720,3 +9720,56 @@ kazanci (0,000873) dagilim acigindan (0,001302) kucuk.
 ### 108.54 Dosyalar
 
 - `ml/runs/f850/value_diag_P8_refv3_pc.json` (gitignore)
+
+### 108.55 F8-50.21 -- onbellekli ER olcumu ve DAgger turu 4
+
+#### 108.55.1 ER olcumunun ikiye ayrilmasi
+
+`er_power.py` tek geciste hem gnubg 0/1-ply secimlerini hem modelleri hem
+toplulugu hesapliyordu; gnubg 2-ply referansi her kosuda yeniden uretiliyor
+(~2 saat / 6811 vaka). Modeller ise saniyeler suruyor. Bu yuzden referans
+uretimi ile model olcumu ayrildi:
+
+- `er_ref_cache.py` -- `_balanced_sample` + `split_cases` ile ayni vaka
+  kumesini kurar, `GnubgSession.eval_afterstates` ile her vakanin 2-ply
+  equity vektorunu `ref` alanina yazar. Cikti: `caseCount`, `cases[]`
+  (`name`, `phase`, `ref`).
+- `er_score.py` -- ayni vaka kumesini yeniden kurar (sayi uyusmazsa hata
+  verir), `OnnxScorer.logits` ile modelleri ve toplulugu puanlar, ciktiyi
+  `er_power.py` semasinda (`keys`, `summary`, `oracle`, `perCase`) yazar.
+  `er_power_report.py` dogrudan uygulanabilir.
+
+Onbellek `limit`/`seed`/`referencePlies` alanlarini tasir; `er_score.py`
+bunlari okuyup ayni orneklemeyi tekrar uretir. Boylece vaka sirasi
+degismez ve `perCase` eslesmis kalir.
+
+#### 108.55.2 DAgger turu 4'un iki etiketleme gecisi
+
+`label-policy` equity'yi gnubg `hint`'ten okur; `hint` yalnizca kendi
+gordugu hamleler icin deger dondurur, bu yuzden adaylarin %63,5'i `nan`
+kalir. `relabel.py` ise `eval_afterstates` ile **tum** adaylari etiketler
+(`maskedCandidateRate = 0,0`) ve dagilimi `-turn` ile okuyup mover bakis
+acisina cevirir (F8-50.1).
+
+v3 korpusu `relabel.py` ile etiketlendigi icin P10 ile P8 arasindaki tek
+degisken eklenen pozisyonlar olsun diye tur 4 de `relabel.py` ile yeniden
+etiketlendi. Maliyet: `label-policy` 5 sa 05 dk, `relabel.py` 31 dk
+(12 dilim, 20000 pozisyon). `relabel.py` pozisyonu 221 boyutlu vektorden
+geri kurar (`unvectorize`), yani `x` degismeden kopyalanir.
+
+#### 108.55.3 ppg olcumunun gucu
+
+`vs_gnubg.py` 2000 oyun (1000 cift) ile ppg standart hatasi ~0,0305,
+yani GA genisligi +-0,06. P4 (-0,1335), P5 (-0,1220) ve P8 (-0,1320)
+araliklari tamamen cakisiyor. Eslesmis olcum icin `--checkpoint` JSONL
+yazdirilip `f823_ppg_compare.py` ile ayni zar tohumu uzerinden fark
+hesaplanmali; F8-41'de eslesmis farkin standart hatasi 0,065 ile
+eslesmemis kollardan daha guclu sonuc verdi.
+
+### 108.56 Dosyalar
+
+- `ml/artifacts/f850/er_ref_cache.py`
+- `ml/artifacts/f850/er_score.py`
+- `ml/artifacts/f850/run_dagger4.ps1`
+- `ml/artifacts/f850/run_dagger4_relabel.ps1`
+- `ml/artifacts/f850/run_p10.ps1`
