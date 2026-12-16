@@ -13524,3 +13524,70 @@ icin dogru; tam korpus icin kapasite **sinanmadi**.
 
 **Sonuc:** **Kabul edildi (test edilecek).** F8-50.8 kapasite sinamasi
 (`xlarge` vs `medium`) v3 korpusunda kosulacak.
+
+### F8-50.16
+
+**Varsayim:** ER ~0,0040'da kilitlenmesi bir **kapasite** siniridir; tam
+korpusta 642567 parametre yetmiyor, `xlarge` (1,8M) egitim verisini daha iyi
+oturtup ER'yi dusurur.
+
+**Dayanak:** F8-50.8 kapasite sinamasi, v3 korpusu, 120K adim, ayni recete:
+
+| Olcu | P9 (642K) | `xl` (1,8M) | `md` (156K) |
+|---|---|---|---|
+| `trainCe` | 0,037985 | 0,040376 | 0,042668 |
+| `bestValCe` | 0,048356 | 0,051161 | 0,053029 |
+| ER | 0,004072 | 0,003961 | 0,004635 |
+| in-sample ER | 0,004015 | **0,004342** | **0,004140** |
+
+Esli bootstrap: `xl` vs P9 -0,000111, GA [-0,000718, +0,000486], 84/73/843;
+`md` vs P9 +0,000563, GA [-0,000113, +0,001265], 88/93/819. Ikisi de
+**anlamli degil**.
+
+Kritik olcu in-sample ER: 11,5 kat daha buyuk model (`xl` vs `md`) egitim
+verisini **daha iyi oturtmuyor** (0,004342 > 0,004140). `xl`'in `trainCe`'si
+daha dusuk -- buyuk model dagilimi daha iyi oturtuyor, argmax'i degil.
+
+**Sonuc:** **Reddedildi.** Kapasite duvari yok. Underfitting bir kapasite
+eksigi degil; F8-50.10'un ezberleme testi sonucu tam korpusa tasindi.
+
+---
+
+**Varsayim:** CE'yi iyilestiren her kaldirac ER'yi de iyilestirir (CE, ER
+icin gecerli bir vekildir).
+
+**Dayanak:** Bes kaldirac denendi, besi de ER'yi anlamli oynatmadi:
+
+| Kaldirac | Deney | Oynattigi metrik | ER |
+|---|---|---|---|
+| T=0,05 | F8-50.7 | CE, keskinlik | anlamli degil |
+| Aday maskesi | F8-50.13 | CE 2,16x | anlamli degil |
+| +100K adim | F8-50.14 rw0 | valCe | anlamli degil |
+| Ikili siralama | F8-50.14 rw1 | top1, exactMatch | anlamli degil |
+| Kapasite (2,8x) | F8-50.8 | trainCe | anlamli degil |
+
+`xl` `trainCe`'de `md`'den iyi (0,040376 vs 0,042668) ama in-sample ER'de
+kotu (0,004342 vs 0,004140). Ayni ayrisma.
+
+**Sonuc:** **Reddedildi.** CE/ER ayrismasi yapisal: hedef `gapMedian` = 0,035
+-- yakin esitliklerde yumusak KL (T=0,05) yanlis siralamayi yalnizca
+`exp(0,035/0,05) = 2,0`x cezalandiriyor; ER ise tam olarak o esitlikteki
+argmax karari. Kararlar yalnizca `selfplay_shift.py er` + esli bootstrap ile
+verilmeli.
+
+---
+
+**Varsayim:** Kalan tek kaldirac daha fazla veri toplamaktir (korpus
+buyutme).
+
+**Dayanak:** In-sample ER ~ gercek ER (F8-50.13: 0,004015 vs 0,004072) ve
+kapasite sinamasi (F8-50.8) egitim verisini oturtamama sorununun veri
+miktarindan degil hedef/olcu uyumsuzlugundan geldigini gosterdi. Model
+egitim verisinde de ayni hatayi yapiyor; daha fazla veri ayni hatayi
+buyutur.
+
+**Sonuc:** **Reddedildi (oncelik dusuruldu).** Korpus buyutme ER'yi
+oynatmaz. Kalan yapisal yol: argmax'i dogrudan hedefleyen bir kayip
+(ornegin hedef siralamasina gore margin/ranking loss veya T'yi dusurmek)
+-- F8-50.14 rw1 bunun ilk denemesiydi ve karar metriklerini oynatti ama
+ER'yi degil.

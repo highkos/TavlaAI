@@ -9519,3 +9519,56 @@ Ezberleme testinde bu oran 128 idi. Yani "kapasite duvari degil" sonucu
 
 - `ml/artifacts/f850/run_rank2.ps1` -- F8-50.14 (isinma baslangici + iki kol).
 - `ml/artifacts/f850/run_capacity.ps1` -- F8-50.8 (v3'e cevrilecek).
+
+### 108.45 Kapasite sinamasi: `xlarge` vs `medium`
+
+#### 108.45.1 Kurulum
+
+`run_capacity.ps1` v3 korpusuna cevrildi, 120K adim, iki kol:
+
+| Kol | Profil | Parametre | P9'a oran |
+|---|---|---|---|
+| `xl` | `xlarge` (1024,1024,512) | 1.805.319 | 2,8x |
+| `md` | `medium` (256,256,128) | 156.423 | 0,24x |
+
+#### 108.45.2 Sonuclar
+
+| Olcu | P9 | `xl` | `md` |
+|---|---|---|---|
+| `trainCe` | 0,037985 | 0,040376 | 0,042668 |
+| `bestValCe` | 0,048356 | 0,051161 | 0,053029 |
+| `valTop1` | 0,805013 | 0,800937 | 0,801180 |
+| ER | 0,004072 | 0,003961 | 0,004635 |
+| in-sample ER | 0,004015 | 0,004342 | 0,004140 |
+
+Esli bootstrap: `xl` vs P9 -0,000111 [-0,000718, +0,000486]; `md` vs P9
++0,000563 [-0,000113, +0,001265]. Ikisi de **anlamli degil**.
+
+#### 108.45.3 Kapasite duvari yok
+
+In-sample ER `xl` 0,004342 > `md` 0,004140. 11,5 kat daha buyuk model
+**egitim verisini daha iyi oturtmuyor**. Underfitting bir kapasite eksigi
+degil; F8-50.10'un ezberleme testi sonucu tam korpusa tasindi.
+
+`xl`'in `trainCe`'si `md`'den dusuk (0,040376 vs 0,042668): buyuk model
+**dagilimi** daha iyi oturtuyor, **argmax**'i degil. CE/ER ayrismasi
+(108.41.3) burada da gecerli.
+
+#### 108.45.4 Bes kaldirac, ER kilitli
+
+| Kaldirac | Deney | ER |
+|---|---|---|
+| T=0,05 | F8-50.7 | anlamli degil |
+| Aday maskesi | F8-50.13 | anlamli degil |
+| +100K adim | F8-50.14 rw0 | anlamli degil |
+| Ikili siralama | F8-50.14 rw1 | anlamli degil |
+| Kapasite (2,8x) | F8-50.8 | anlamli degil |
+
+En iyi ER hala P8'in 0,003906'si. Kalan tek yapisal fark: hedef
+`gapMedian` = 0,035 -- yakin esitliklerde yumusak KL argmax'i optimize
+etmiyor (108.41.4).
+
+### 108.46 Dosyalar
+
+- `ml/artifacts/f850/run_capacity.ps1` -- v3 korpusu, 120K adim, esli
+  bootstrap + in-sample ER.

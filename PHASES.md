@@ -14639,3 +14639,74 @@ gerekceli. `run_capacity.ps1` v3 korpusuna cevrilip kosulacak.
 - `ml/runs/f850/rank2/er_rw0_1000.json`, `er_rw1_1000.json`,
   `paired_rw0_P9.json`, `paired_rw1_P9.json`, `paired_rw1_rw0.json`.
 - `ml/artifacts/f850/run_rank2.ps1` -- F8-50.14 surucusu.
+
+## 103.50 F8-50.8: kapasite sinamasi -- `xlarge` vs `medium`
+
+### 103.50.1 Kurulum
+
+F8-50.14 sonrasi gerekce: in-sample ER 0,004015 ~ gercek ER 0,004072, yani
+model egitim verisini bile 0,0040'in altina indiremiyor (underfitting). Tam
+korpusta oran 642567/164370 = 3,9 parametre/pozisyon; ezberleme testinde
+(F8-50.10) bu oran 128 idi ve orada ER 0,000296'ya indi.
+
+`run_capacity.ps1` v3 korpusuna cevrildi (`all_dagger3c_v3.npz`), adim
+60K -> 120K cikarildi, esli bootstrap P9'a karsi eklendi ve in-sample ER
+olcumu eklendi. Iki kol, ayni recete, tek degisken `--profile`:
+
+| Kol | Profil | Parametre |
+|---|---|---|
+| `xl` | `xlarge` (1024,1024,512) | 1.805.319 |
+| `md` | `medium` (256,256,128) | 156.423 |
+
+`xl` P9'un (642.567) 2,8 kati, `md`'nin 11,5 kati.
+
+### 103.50.2 Sonuclar
+
+| Olcu | P9 | `xl` | `md` |
+|---|---|---|---|
+| `trainCe` | 0,037985 | 0,040376 | 0,042668 |
+| `bestValCe` | 0,048356 | 0,051161 | 0,053029 |
+| `valTop1` | 0,805013 | 0,800937 | 0,801180 |
+| `valValueMse` | 0,022307 | 0,023106 | 0,023501 |
+| ER | 0,004072 | **0,003961** | 0,004635 |
+| `exactMatchRate` | 0,737 | 0,728 | 0,718 |
+| in-sample ER | 0,004015 | 0,004342 | 0,004140 |
+
+Esli bootstrap:
+
+* `xl` vs P9: ortalama **-0,000111**, GA [-0,000718, +0,000486], 84/73/843
+  -> **anlamli degil**.
+* `md` vs P9: ortalama **+0,000563**, GA [-0,000113, +0,001265], 88/93/819
+  -> **anlamli degil**.
+
+### 103.50.3 Kapasite duvari degil
+
+Kritik olcu **in-sample ER**: `xl` 0,004342, `md` 0,004140. 11,5 kat daha
+buyuk model **egitim verisini daha iyi oturtmuyor** -- hatta hafifce kotu.
+Yani underfitting bir kapasite eksigi degil.
+
+Bu, F8-50.10'un (ezberleme testi) sonucunu tam korpusa tasiyor: kapasite
+duvari yok. `xl`'in `trainCe`'si `md`'den dusuk (0,040376 vs 0,042668) --
+buyuk model **dagilimi** daha iyi oturtuyor, ama **argmax**'i degil. CE/ER
+ayrisma mekanizmasi (103.46.3) burada da gecerli.
+
+### 103.50.4 Bes kaldirac, ER kilitli
+
+| Kaldirac | Deney | ER |
+|---|---|---|
+| T=0,05 | F8-50.7 | anlamli degil |
+| Aday maskesi | F8-50.13 | anlamli degil |
+| +100K adim | F8-50.14 rw0 | anlamli degil |
+| Ikili siralama | F8-50.14 rw1 | anlamli degil |
+| Kapasite (2,8x) | F8-50.8 | anlamli degil |
+
+Bes bagimsiz kaldirac denendi, besi de ER'yi anlamli oynatmadi. ER ~0,0040'da
+kilitli. En iyi ER hala P8'in 0,003906'si.
+
+### 103.51 Dosyalar
+
+- `ml/runs/f850/cap/xl/`, `md/` -- kapasite kollari (izlenmiyor).
+- `ml/runs/f850/cap/er_xl_1000.json`, `er_md_1000.json`,
+  `paired_xl_P9.json`, `paired_md_P9.json`, `insample_er.json`.
+- `ml/artifacts/f850/run_capacity.ps1` -- v3'e cevrildi, 120K adim,
+  esli bootstrap + in-sample ER eklendi.
