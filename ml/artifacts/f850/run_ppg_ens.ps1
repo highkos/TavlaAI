@@ -26,7 +26,7 @@ if (-not (Test-Path "$run/ppg_P8_2ply.jsonl")) {
 }
 
 Write-Output "=== F8-50.24 topluluk ppg basladi $(Get-Date -Format o) ==="
-$args = @(
+$a = @(
 	"ml/vs_gnubg.py",
 	"--model", $m8,
 	"--ensemble", $m9, $m10,
@@ -37,7 +37,7 @@ $args = @(
 	"--markdown", "$run/ppg_ENS_2ply.md",
 	"--quiet"
 )
-$p = Start-Process -FilePath $py -ArgumentList $args -WindowStyle Hidden -PassThru `
+$p = Start-Process -FilePath $py -ArgumentList $a -WindowStyle Hidden -PassThru `
 	-RedirectStandardOutput "$root/$run/ppg_ENS_2ply.log" -RedirectStandardError "$root/$run/ppg_ENS_2ply.err"
 Write-Output "ppg: PID $($p.Id)"
 $p | Wait-Process
