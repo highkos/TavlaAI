@@ -15133,3 +15133,79 @@ Duman testi (200 vaka): P8 0,008815, P9 0,005790, topluluk 0,003505.
 - `ml/runs/f850/dagger4r.npz`, `all_dagger4r.npz` -- maskesiz korpus (gitignore)
 - `ml/runs/f850/ppg_P8_2ply.json` -- P8 ppg (gitignore)
 - `ml/runs/f850/er_ref_8505.json` -- 6811 vaka referans onbellegi (gitignore)
+
+## 103.66 F8-50.22 -- P10: DAgger turu 4 sonrasi olcum
+
+#### 103.66.1 Egitim
+
+P10, P8/P9 ile **birebir ayni** recete ile `all_dagger4r.npz` uzerinde
+egitildi (184369 konum, 4131460 aday, `maskedCandidateRate = 0,0`).
+Tek degisken korpus: 164370 -> 184369 (+20000 DAgger turu 4 konumu).
+
+| | P8 | P9 | P10 |
+|---|---|---|---|
+| Konum | 164370 | 164370 | 184369 |
+| bestStep | 478000 | 493000 | 494000 |
+| bestValCe | 0,10444 | 0,04836 | 0,04777 |
+| valTop1 | 0,8104 | 0,8050 | 0,8016 |
+
+Egitim 14:42 -> 03:09 (12 sa 27 dk), ihracat 03:09. ONNX paritesi:
+max |dval| 2,9e-06, max |dpol| 4,9e-05.
+
+#### 103.66.2 ER (6811 vaka, onbellekten)
+
+| Model | ER | Tam isabet |
+|---|---|---|
+| P10 | 0,003909 | 0,7621 |
+| P8 | 0,004010 | 0,7683 |
+| P9 | 0,004027 | 0,7508 |
+| Topluluk (P10+P8+P9) | 0,003542 | 0,7798 |
+| Oracle | 0,002198 | -- |
+
+Esli bootstrap (taban P8):
+
+| A | A-B | %95 GA | Anlamli |
+|---|---|---|---|
+| P10 | -0,000102 | [-0,000374, +0,000175] | hayir |
+| P9 | +0,000017 | [-0,000253, +0,000286] | hayir |
+| Topluluk | -0,000468 | [-0,000672, -0,000266] | EVET |
+
+P10, P8'e gore ER'de **-2,5%** (0,004010 -> 0,003909) ama fark anlamli
+degil. Topluluk P8'e gore anlamli (-11,7%) ve P8+P9 toplulugundan
+(0,003743) da iyi: P10 topluluga yeni bilgi katiyor.
+
+#### 103.66.3 Eslesmis ppg (gnubg 2-ply, tohum 2026)
+
+| Kol | Oyun | ppg | %95 GA | SE | Kazanma |
+|---|---|---|---|---|---|
+| P8 | 2000 | -0,1320 | [-0,1915; -0,0720] | 0,0305 | 0,453 |
+| P10 | 2000 | -0,1355 | [-0,1940; -0,0765] | 0,0301 | 0,453 |
+
+Eslesmis fark (P10 - P8): **-0,0070 [-0,1270; +0,1140]**, SE 0,0619,
+ayni skorlu cift 405/1000, **anlamli degil**.
+
+#### 103.66.4 Yorum
+
+DAgger turu 4 (P8'in kendi oyunundan 20000 yeni konum) ne ER'de ne
+ppg'de olculebilir bir kazanc verdi. Uc olcum de ayni yone bakiyor:
+
+- ER: -2,5%, anlamsiz (GA sifiri kapsiyor).
+- ppg: -0,0070, anlamsiz (GA +-0,12).
+- valTop1: 0,8104 -> 0,8016 (daha zor korpus, karsilastirilamaz).
+
+Bu, F8-50.20'nin **kapsama** teshisini curutmuyor ama "daha fazla
+konum = daha iyi oyun" varsayimini zayiflatiyor. 20000 konum, 164370'lik
+korpusun %12'si; ER'deki %2,5'lik oynama gurultu seviyesinde.
+
+Topluluk sonucu ise tekrarli: **farkli tohumlarla egitilmis aglarin
+ortalamasi tek agdan anlamli derecede iyi** (P8+P9: -0,000268; P10+P8+P9:
+-0,000468). Bu, tek modeli buyutmekten daha guvenilir bir kazanc yolu.
+
+### 103.67 Dosyalar
+
+- `ml/artifacts/f850/run_ppg_p10.ps1` -- P8/P10 eslesmis ppg kosusu
+- `ml/runs/f850/P10_gammon/` -- P10 agirliklari (gitignore)
+- `ml/runs/f850/er_score_P10.json`, `er_report_P10.json` -- ER (gitignore)
+- `ml/runs/f850/er_score_base.json`, `er_report_base.json` -- P8/P9 taban (gitignore)
+- `ml/runs/f850/ppg_P8_2ply.jsonl`, `ppg_P10_2ply.jsonl` -- eslesmis kayitlar (gitignore)
+- `ml/runs/f850/ppg_compare_P10.json`, `.md` -- eslesmis fark (gitignore)

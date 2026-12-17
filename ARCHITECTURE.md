@@ -9773,3 +9773,41 @@ eslesmemis kollardan daha guclu sonuc verdi.
 - `ml/artifacts/f850/run_dagger4.ps1`
 - `ml/artifacts/f850/run_dagger4_relabel.ps1`
 - `ml/artifacts/f850/run_p10.ps1`
+
+### 108.57 F8-50.22 -- P10 ve DAgger turu 4'un etkisi
+
+#### 108.57.1 Tek degisken korpus
+
+P10, P8/P9 ile birebir ayni recete ile `all_dagger4r.npz` uzerinde
+egitildi. Tek fark korpus: 164370 -> 184369 konum (+20000 DAgger turu 4).
+`bestValCe` 0,04777 (P9 0,04836), `valTop1` 0,8016 (P9 0,8050) -- val
+kumesi farkli oldugu icin bu iki sayi karsilastirilamaz.
+
+#### 108.57.2 Onbellekli ER olcumu calisti
+
+`er_ref_8505.json` (6811 vaka, gnubg 2-ply) 15:24'te tamamlandi
+(~2 sa 20 dk). `er_score.py` gnubg'ye hic dokunmadan P8/P9/P10 ve
+toplulugu saniyeler icinde olctu; `er_power_report.py` esli bootstrap
+tablosunu uretti. Onbellek, ER olcumunu 2 saatten ~10 saniyeye indirdi.
+
+#### 108.57.3 Eslesmis ppg: iki kol ayni zar tohumuyla
+
+`run_ppg_p10.ps1` P8 ve P10'u ayni tohumla (2026) 2000'er oyun oynatti
+ve `--checkpoint` JSONL yazdirdi; `f823_ppg_compare.py` cift bazinda
+eslesmis fark ve GA verdi. Sonuc: -0,0070 [-0,1270; +0,1140], SE 0,0619,
+anlamsiz. Eslesmis testin gucu ayni skorlu cift oranina bagli: burada
+405/1000 (iki ag ayni zarda ayni oyunu oynuyor).
+
+#### 108.57.4 Uc olcumun ortak sonucu
+
+ER -2,5% (anlamsiz), ppg -0,0070 (anlamsiz), valTop1 dusuk (farkli val).
+DAgger turu 4 olculebilir kazanc vermedi. Buna karsilik topluluk
+(P10+P8+P9) P8'e gore anlamli: -0,000468 [-0,000672, -0,000266].
+Farkli tohumlarla egitilmis aglarin ortalamasi, tek agi buyutmekten
+daha guvenilir kazanc veriyor.
+
+### 108.58 Dosyalar
+
+- `ml/artifacts/f850/run_ppg_p10.ps1`
+- `ml/runs/f850/er_score_P10.json`, `er_report_P10.json` (gitignore)
+- `ml/runs/f850/ppg_compare_P10.json`, `.md` (gitignore)

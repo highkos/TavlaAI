@@ -13750,3 +13750,38 @@ tek degisken olmaktan cikardi. Tur 4 `relabel.py` ile yeniden etiketlendi:
 modeller saniyeler. `er_ref_cache.py` referansi bir kez yazar,
 `er_score.py` onbellekten okur; cikti semasi ayni oldugu icin
 `er_power_report.py` dogrudan uygulanir.
+
+### F8-50.22
+
+**Varsayim:** DAgger turu 4'un 20000 yeni konumu ER ve ppg'de olculebilir
+kazanc verir.
+
+**Dayanak:** F8-50.20 modelin kapsama zayifligini gosterdi; P8'in kendi
+oyunundan toplanan konumlar bu boslugu kapatmaliydi.
+
+**Sonuc:** **Reddedildi.** ER -2,5% (0,004010 -> 0,003909, GA sifiri
+kapsiyor), eslesmis ppg -0,0070 [-0,1270; +0,1140]. 20000 konum
+164370'lik korpusun %12'si; etki gurultu seviyesinde.
+
+---
+
+**Varsayim:** Tek modeli daha fazla veriyle egitmek, farkli tohumlarla
+egitilmis aglarin toplulugundan daha iyi sonuc verir.
+
+**Dayanak:** Buyuk tek ag cikarimda daha hizli ve basit.
+
+**Sonuc:** **Reddedildi.** Topluluk (P10+P8+P9) P8'e gore anlamli
+(-0,000468 [-0,000672, -0,000266]); P8+P9 toplulugu da anlamliydi
+(-0,000268). Tek ag uzerindeki her veri eklemesi anlamsiz kaldi.
+
+---
+
+**Varsayim:** Eslesmis ppg testi, eslesmemis kollardan daha guclu sonuc
+verir.
+
+**Dayanak:** Ayni zar tohumu zar gurultusunu iptal eder (F8-41).
+
+**Sonuc:** **Kismen dogrulandi.** SE 0,0619 (eslesmemis kollarda 0,0305
+ama fark icin ~0,043). Guc, iki agin ayni zarda ayni oyunu oynama
+oranina bagli: burada 405/1000 ayni skorlu cift. Ayni skorlu cift orani
+dusuk oldugunda eslesmis test eslesmemisten daha keskin degil.
