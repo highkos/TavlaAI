@@ -34,7 +34,7 @@ def main() -> int:
     exe = gnubg_er.find_gnubg()
     session = gnubg_er.GnubgSession(exe, plies=0, timeout=300, persistent=True)
     scorer = gnubg_er.OnnxScorer(MODEL, intra_op_threads=1)
-    our_choose = vs_gnubg._our_chooser(scorer, "policy")
+    our_choose = vs_gnubg._our_chooser([scorer], "policy")
     gnubg_choose = vs_gnubg._gnubg_chooser(session, 0)
 
     counts = Counter()

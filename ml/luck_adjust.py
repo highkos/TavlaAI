@@ -326,7 +326,7 @@ def _init_worker(
     opponent: str = "gnubg",
 ) -> None:
     scorer = gnubg_er.OnnxScorer(Path(model_path), intra_op_threads=1)
-    our_choose = vs_gnubg._our_chooser(scorer, path)
+    our_choose = vs_gnubg._our_chooser([scorer], path)
     if opponent == "self":
         session = None
         opponent_choose = our_choose
@@ -596,7 +596,7 @@ def run_luck_match(
     try:
         if workers == 1:
             scorer = gnubg_er.OnnxScorer(Path(model_path))
-            our_choose = vs_gnubg._our_chooser(scorer, path)
+            our_choose = vs_gnubg._our_chooser([scorer], path)
             if opponent == "self":
                 session = None
                 gnubg_choose = our_choose
