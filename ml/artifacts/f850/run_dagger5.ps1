@@ -9,6 +9,12 @@
 #
 # Kota tur 4 ile ayni (contact %60 / bar %25 / race %15); tek degisken
 # korpus buyuklugu. Uretici P10'dur (tur 4'te P8 idi).
+#
+# SURDURULEBILIR (F8-50.24): 200k pozisyon 12 cekirdekte ~9 saat suruyor ve
+# etiketleme dilim basina tek seferde yaziliyor. Onceki kosu oturum
+# kesintisinde 13 saati bosa harcadi. Bu yuzden dilimler kucultuldu
+# (96 dilim x ~2083 pozisyon, dilim basi ~70 dk) ve var olan dilim
+# atlanir: kesinti olursa betik kaldigi yerden devam eder.
 $ErrorActionPreference = "Continue"
 $root = "F:\Projects\VijualStudioski\TavlaAI_Project"
 Set-Location $root
@@ -16,7 +22,8 @@ $env:PYTHONIOENCODING = "utf-8"
 $env:PYTHONPATH = "$root\ml"
 $py = "C:\Program Files\Python310\python.exe"
 $run = "ml/runs/f850"
-$shards = 12
+$shards = 96
+$wave = 12
 $pos = "$run/dagger5_positions.json"
 $model = "$run/P10_gammon/model.onnx"
 
@@ -32,20 +39,39 @@ if (-not (Test-Path $pos)) {
 }
 
 Write-Output "=== F8-50.23 etiketleme basladi $(Get-Date -Format o) ==="
-$procs = @()
+$todo = @()
 for ($i = 0; $i -lt $shards; $i++) {
-	$a = @(
-		"ml/gnubg_distill.py", "label-policy",
-		"--positions-file", $pos,
-		"--shards", $shards, "--shard-index", "$i",
-		"--plies", "2", "--dists",
-		"--out", "$run/d5_shard_$i.npz", "--quiet"
-	)
-	$procs += Start-Process -FilePath $py -ArgumentList $a -WindowStyle Hidden -PassThru `
-		-RedirectStandardOutput "$root/$run/d5_label_$i.log" -RedirectStandardError "$root/$run/d5_label_$i.err"
+	if (-not (Test-Path "$run/d5_shard_$i.npz")) { $todo += $i }
 }
-Write-Output "etiketleme: $shards dilim, PID $($procs.Id -join ',')"
-$procs | Wait-Process
+Write-Output "etiketlenecek dilim: $($todo.Count)/$shards"
+
+for ($w = 0; $w -lt $todo.Count; $w += $wave) {
+	$batch = $todo[$w..([Math]::Min($w + $wave - 1, $todo.Count - 1))]
+	$procs = @()
+	foreach ($i in $batch) {
+		$a = @(
+			"ml/gnubg_distill.py", "label-policy",
+			"--positions-file", $pos,
+			"--shards", "$shards", "--shard-index", "$i",
+			"--plies", "2", "--dists",
+			"--out", "$run/d5_shard_$i.npz", "--quiet"
+		)
+		$procs += Start-Process -FilePath $py -ArgumentList $a -WindowStyle Hidden -PassThru `
+			-RedirectStandardOutput "$root/$run/d5_label_$i.log" -RedirectStandardError "$root/$run/d5_label_$i.err"
+	}
+	Write-Output "dalga $($w / $wave + 1): dilim $($batch -join ',') PID $($procs.Id -join ',')"
+	$procs | Wait-Process
+	$missing = @()
+	foreach ($i in $batch) {
+		if (-not (Test-Path "$run/d5_shard_$i.npz")) { $missing += $i }
+	}
+	if ($missing.Count -gt 0) {
+		Write-Output "DURDURULDU: dalga eksik dilim $($missing -join ',')"
+		foreach ($i in $missing) { Get-Content "$root/$run/d5_label_$i.err" -Tail 5 }
+		exit 1
+	}
+	Write-Output "dalga bitti $(Get-Date -Format o)"
+}
 Write-Output "etiketleme bitti $(Get-Date -Format o)"
 
 $missing = 0
