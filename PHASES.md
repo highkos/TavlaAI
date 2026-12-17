@@ -15209,3 +15209,50 @@ ortalamasi tek agdan anlamli derecede iyi** (P8+P9: -0,000268; P10+P8+P9:
 - `ml/runs/f850/er_score_base.json`, `er_report_base.json` -- P8/P9 taban (gitignore)
 - `ml/runs/f850/ppg_P8_2ply.jsonl`, `ppg_P10_2ply.jsonl` -- eslesmis kayitlar (gitignore)
 - `ml/runs/f850/ppg_compare_P10.json`, `.md` -- eslesmis fark (gitignore)
+
+## 103.68 F8-50.23: secim kriteri -- politika basi deger basindan kesin ustun
+
+### 103.68.1 Soru
+
+Modelin iki cikisi var: aday basina `policy_logit` ve 6 sonuc olasiligi
+(`probs`, buradan equity turetilir). `er_score.py` yalnizca politika
+argmax'ini kullanir. Deger basi daha iyi **secim** yapar mi? (Deger basi
+egitimde `--value-target cand` ile aday equity'sini de ogreniyor.)
+
+### 103.68.2 Kurulum
+
+`er_criterion.py` ayni onbellek uzerinde (6811 vaka, gnubg 2-ply referans)
+her model icin iki kriteri yan yana olcer:
+
+* `policy` -- `policy_logit` argmax'i
+* `value` -- `probs`'tan turetilen equity argmax'i
+
+Topluluk icin karsiligi ortalama logit / ortalama equity'dir. Esli
+bootstrap 10000 ornek, tohum 7.
+
+### 103.68.3 Sonuc
+
+| Model | ER (policy) | tam isabet | ER (value) | tam isabet | value - policy |
+| --- | --- | --- | --- | --- | --- |
+| P8 | **0,004010** | 0,7683 | 0,006854 | 0,7193 | +0,002843 [+0,002308; +0,003389] |
+| P9 | **0,004027** | 0,7508 | 0,006059 | 0,7287 | +0,002032 [+0,001567; +0,002523] |
+| P10 | **0,003909** | 0,7621 | 0,006175 | 0,7290 | +0,002266 [+0,001783; +0,002761] |
+| topluluk | **0,003542** | 0,7798 | 0,005816 | 0,7387 | +0,002274 [+0,001811; +0,002751] |
+
+Dort kolda da fark **anlamli** ve yon ayni: deger basi secimde politika
+basindan %50-70 daha kotu.
+
+### 103.68.4 Yorum
+
+Politika basi secim icin dogru sinyaldir; deger basi **degerlendirme**
+icin egitiliyor, **siralama** icin degil. Bu, "deger basini argmax
+kriteri olarak kullan" fikrini kapatir.
+
+Not: topluluk satiri, F8-50.22'deki anlamli kazanci (`-0,000468`) ayni
+onbellekte tekrar uretiyor -- iki bagimsiz betik (`er_score.py` ve
+`er_criterion.py`) ayni sayiyi veriyor.
+
+### 103.69 Dosyalar
+
+- `ml/artifacts/f850/er_criterion.py` -- kriter karsilastirmasi
+- `ml/runs/f850/er_criterion.json` -- sonuc (gitignore)

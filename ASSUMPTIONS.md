@@ -13785,3 +13785,18 @@ verir.
 ama fark icin ~0,043). Guc, iki agin ayni zarda ayni oyunu oynama
 oranina bagli: burada 405/1000 ayni skorlu cift. Ayni skorlu cift orani
 dusuk oldugunda eslesmis test eslesmemisten daha keskin degil.
+
+---
+
+### F8-50.23
+
+**Varsayim:** Modelin deger basi (aday equity'si), politika basindan daha
+iyi aday secer; argmax kriteri olarak kullanilabilir.
+
+**Dayanak:** Deger basi egitimde `--value-target cand` ile aday
+equity'sini dogrudan ogreniyor; equity kaybi dogrudan ER'yi minimize eder.
+
+**Sonuc:** **Reddedildi.** Ayni 6811 vakalik onbellekte deger basi dort
+kolda da anlamli derecede daha kotu: P8 +0,002843, P9 +0,002032, P10
++0,002266, topluluk +0,002274 (esli bootstrap GA'lari sifiri kapsamiyor).
+Deger basi degerlendirme icin egitiliyor, siralama icin degil.

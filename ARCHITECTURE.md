@@ -9811,3 +9811,40 @@ daha guvenilir kazanc veriyor.
 - `ml/artifacts/f850/run_ppg_p10.ps1`
 - `ml/runs/f850/er_score_P10.json`, `er_report_P10.json` (gitignore)
 - `ml/runs/f850/ppg_compare_P10.json`, `.md` (gitignore)
+
+### 108.59 F8-50.23: secim kriteri -- politika basi vs deger basi
+
+#### 108.59.1 Soru ve kurulum
+
+Model iki cikis verir: aday basina `policy_logit` ve 6 sonuc olasiligi
+(`probs` -> equity). `er_score.py` yalnizca politika argmax'ini kullanir.
+Deger basi daha iyi secim yapar mi?
+
+`er_criterion.py` ayni onbellekte (6811 vaka, gnubg 2-ply referans) her
+model icin iki kriteri olcer: `policy` (`policy_logit` argmax) ve `value`
+(equity argmax). Topluluk icin ortalama logit / ortalama equity.
+
+#### 108.59.2 Sonuc
+
+| Model | ER (policy) | ER (value) | value - policy (esli GA) |
+| --- | --- | --- | --- |
+| P8 | 0,004010 | 0,006854 | +0,002843 [+0,002308; +0,003389] |
+| P9 | 0,004027 | 0,006059 | +0,002032 [+0,001567; +0,002523] |
+| P10 | 0,003909 | 0,006175 | +0,002266 [+0,001783; +0,002761] |
+| topluluk | 0,003542 | 0,005816 | +0,002274 [+0,001811; +0,002751] |
+
+Dort kolda da fark anlamli; deger basi secimde %50-70 daha kotu.
+
+#### 108.59.3 Yorum
+
+Deger basi **degerlendirme** icin egitiliyor, **siralama** icin degil.
+Politika basi secim icin dogru sinyaldir. "Deger basini argmax kriteri
+olarak kullan" fikri kapandi.
+
+Topluluk satiri F8-50.22'nin anlamli kazancini (`-0,000468`) bagimsiz bir
+betikle tekrar uretiyor.
+
+### 108.60 Dosyalar
+
+- `ml/artifacts/f850/er_criterion.py`
+- `ml/runs/f850/er_criterion.json` (gitignore)
