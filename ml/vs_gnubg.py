@@ -54,7 +54,9 @@ DEFAULT_GAMES = 2000
 DEFAULT_MAX_PLIES = 200
 BOOTSTRAP_RESAMPLES = 20000
 BOOTSTRAP_SEED = 20261125
-OUR_PATHS = ("policy", "value", "search1")
+#: ``ensemble`` (F8-50.24) yalnizca ppg'de olculur: ER karsiligi
+#: ``er_score.py``/``ensemble_er.py`` tarafindan zaten hesaplaniyor.
+OUR_PATHS = ("policy", "value", "search1", "ensemble")
 
 #: Denetim noktasi (checkpoint) bicim surumu. Uzun ppg kosulari saatler surer ve
 #: tek bir surec cokmesi tum olcumu kaybettirir; bu yuzden her **cift**
@@ -68,14 +70,19 @@ class MatchError(RuntimeError):
 
 
 def _checkpoint_key(
-    model_path: Path, path: str, gnubg_plies: int, seed: int, max_plies: int
+    model_path: Path,
+    path: str,
+    gnubg_plies: int,
+    seed: int,
+    max_plies: int,
+    models: Sequence[Path] = (),
 ) -> dict[str, Any]:
     """Denetim noktasinin hangi kosuya ait oldugunu belirleyen imza.
 
     Farkli bir model/yol/tohum ile uretilmis kayitlarin sessizce karistirilmasini
     engeller: imza uyusmazsa kosu **hata verir**, devam etmez.
     """
-    return {
+    key = {
         "checkpointVersion": CHECKPOINT_VERSION,
         "model": str(model_path),
         "path": str(path),
@@ -83,6 +90,12 @@ def _checkpoint_key(
         "seed": int(seed),
         "maxPlies": int(max_plies),
     }
+    # Tek modelli kosularda anahtar eski bicimiyle ayni kalir; boylece
+    # F8-50.24 oncesi denetim noktalari hala devam ettirilebilir.
+    extra = [str(p) for p in (models or ())]
+    if len(extra) > 1:
+        key["models"] = extra
+    return key
 
 
 def _load_checkpoint(
@@ -191,13 +204,17 @@ def _gnubg_chooser(session: gnubg_er.GnubgSession, plies: int = 0):
     return choose
 
 
-def _our_chooser(scorer: gnubg_er.OnnxScorer, path: str):
+def _our_chooser(scorers: Sequence[gnubg_er.OnnxScorer], path: str):
+    """``scorers[0]`` tek-agli yollarin modeli; ``ensemble`` hepsini kullanir."""
+    scorer = scorers[0]
     if path == "policy":
         return lambda case: er_paths.choose_policy(scorer, case)
     if path == "value":
         return lambda case: er_paths.choose_value(scorer, case)
     if path == "search1":
         return lambda case: er_paths.choose_search1(scorer, case)[0]
+    if path == "ensemble":
+        return lambda case: er_paths.choose_ensemble(scorers, case)
     raise MatchError("bilinmeyen yol: %s" % path)
 
 
@@ -237,7 +254,7 @@ _WORKER: dict[str, Any] = {}
 
 
 def _init_worker(
-    model_path: str,
+    model_paths: list[str],
     path: str,
     gnubg: str | None,
     gnubg_plies: int,
@@ -245,10 +262,12 @@ def _init_worker(
 ) -> None:
     exe = Path(gnubg) if gnubg else gnubg_er.find_gnubg()
     session = gnubg_er.GnubgSession(exe, plies=gnubg_plies, timeout=300, persistent=True)
-    scorer = gnubg_er.OnnxScorer(Path(model_path), intra_op_threads=1)
+    scorers = [
+        gnubg_er.OnnxScorer(Path(p), intra_op_threads=1) for p in model_paths
+    ]
     _WORKER.update(
         session=session,
-        our_choose=_our_chooser(scorer, path),
+        our_choose=_our_chooser(scorers, path),
         gnubg_choose=_gnubg_chooser(session, gnubg_plies),
         max_plies=int(max_plies),
     )
@@ -341,6 +360,7 @@ def run_match(
     progress: Callable[[str], None] | None = None,
     checkpoint: Path | None = None,
     restart: bool = False,
+    ensemble: Sequence[Path] = (),
 ) -> dict[str, Any]:
     """``games`` oyun (yarisi her renkten) oynar ve ppg olcer.
 
@@ -355,8 +375,14 @@ def run_match(
     if workers < 1:
         raise MatchError("workers >= 1 olmali")
 
+    model_paths = [Path(model_path)] + [Path(p) for p in ensemble]
+    if path == "ensemble" and len(model_paths) < 2:
+        raise MatchError("ensemble yolu en az iki model ister (--ensemble)")
+
     pairs = games // 2
-    key = _checkpoint_key(Path(model_path), path, gnubg_plies, seed, max_plies)
+    key = _checkpoint_key(
+        Path(model_path), path, gnubg_plies, seed, max_plies, models=model_paths
+    )
     done: dict[int, tuple[list[float], list[int], list[bool]]] = {}
     if checkpoint is not None:
         checkpoint = Path(checkpoint)
@@ -381,8 +407,8 @@ def run_match(
         if workers == 1:
             exe = Path(gnubg) if gnubg else gnubg_er.find_gnubg()
             session = gnubg_er.GnubgSession(exe, plies=gnubg_plies, timeout=300, persistent=True)
-            scorer = gnubg_er.OnnxScorer(Path(model_path))
-            our_choose = _our_chooser(scorer, path)
+            scorers = [gnubg_er.OnnxScorer(p) for p in model_paths]
+            our_choose = _our_chooser(scorers, path)
             gnubg_choose = _gnubg_chooser(session, gnubg_plies)
             try:
                 for index, task in enumerate(tasks, start=1):
@@ -405,7 +431,13 @@ def run_match(
             with ctx.Pool(
                 processes=workers,
                 initializer=_init_worker,
-                initargs=(str(model_path), path, str(gnubg) if gnubg else None, gnubg_plies, max_plies),
+                initargs=(
+                    [str(p) for p in model_paths],
+                    path,
+                    str(gnubg) if gnubg else None,
+                    gnubg_plies,
+                    max_plies,
+                ),
             ) as pool:
                 for index, (task, result) in enumerate(
                     zip(tasks, pool.imap(_worker_play_pair, tasks)), start=1
@@ -450,6 +482,7 @@ def run_match(
     return {
         "matchVersion": MATCH_VERSION,
         "model": str(model_path),
+        "models": [str(p) for p in model_paths],
         "path": path,
         "gnubgPlies": int(gnubg_plies),
         "games": len(scores),
@@ -524,6 +557,12 @@ def build_parser() -> argparse.ArgumentParser:
         description="Model vs gnubg 0-ply mac olcumu - Faz 7-R adim 0",
     )
     parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument(
+        "--ensemble",
+        nargs="*",
+        default=[],
+        help="--path ensemble icin ek modeller (--model ile birlikte ortalama logit)",
+    )
     parser.add_argument("--games", type=int, default=DEFAULT_GAMES)
     parser.add_argument("--path", default="policy", choices=list(OUR_PATHS))
     parser.add_argument("--gnubg", default=None)
@@ -557,6 +596,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     progress = None if args.quiet else (lambda m: print(m, file=sys.stderr))
     report = run_match(
         model_path=Path(args.model),
+        ensemble=[Path(p) for p in args.ensemble],
         games=args.games,
         path=args.path,
         gnubg=Path(args.gnubg) if args.gnubg else None,

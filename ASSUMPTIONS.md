@@ -13800,3 +13800,18 @@ equity'sini dogrudan ogreniyor; equity kaybi dogrudan ER'yi minimize eder.
 kolda da anlamli derecede daha kotu: P8 +0,002843, P9 +0,002032, P10
 +0,002266, topluluk +0,002274 (esli bootstrap GA'lari sifiri kapsamiyor).
 Deger basi degerlendirme icin egitiliyor, siralama icin degil.
+
+---
+
+### F8-50.24
+
+**Varsayim:** Ortalama logit toplulugunun ER'deki anlamli kazanci
+(-0,000468) ppg'ye de cevrilir; topluluk tek agdan daha iyi oynar.
+
+**Dayanak:** F8-50.17 ve F8-50.22'de ayni onbellekte iki bagimsiz betik
+ayni kazanci uretti. Topluluk, farkli tohumlarin varyansini ortalar.
+
+**Durum:** Olculuyor. `vs_gnubg.py`'ye `ensemble` yolu eklendi
+(`er_paths.choose_ensemble`, `--ensemble`, coklu scorer). Kosu:
+`run_ppg_ens.ps1` -- P8+P9+P10, gnubg 2-ply, 2000 oyun, tohum 2026.
+Sonuc F8-50.25'de.

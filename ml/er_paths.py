@@ -159,6 +159,26 @@ def choose_value(scorer: gnubg_er.OnnxScorer, case: dict[str, Any]) -> int:
     return max(range(len(values)), key=lambda i: values[i])
 
 
+def choose_ensemble(scorers: Sequence[gnubg_er.OnnxScorer], case: dict[str, Any]) -> int:
+    """F8-50.24: topluluk politika argmax'i (aday basina ortalama logit).
+
+    F8-50.17/50.22: farkli tohumlarla egitilmis aglarin ortalama logit'i
+    tek agdan anlamli derecede iyi ER veriyor. Softmax monoton oldugu icin
+    ortalama logit'in argmax'i ortalama olasiligin argmax'i ile aynidir.
+    """
+    turn = int(case["turn"])
+    states = [
+        (a["board"], a["whiteOff"], a["blackOff"]) for a in case["afterStates"]
+    ]
+    vectors = _vectors_for(states, turn)
+    total = [0.0] * len(states)
+    for scorer in scorers:
+        logits = scorer.logits(vectors)
+        for i, value in enumerate(logits):
+            total[i] += float(value)
+    return max(range(len(total)), key=lambda i: total[i])
+
+
 def search1_values(
     scorer: gnubg_er.OnnxScorer, case: dict[str, Any]
 ) -> tuple[list[float], int]:

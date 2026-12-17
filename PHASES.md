@@ -15256,3 +15256,55 @@ onbellekte tekrar uretiyor -- iki bagimsiz betik (`er_score.py` ve
 
 - `ml/artifacts/f850/er_criterion.py` -- kriter karsilastirmasi
 - `ml/runs/f850/er_criterion.json` -- sonuc (gitignore)
+
+## 103.70 F8-50.24: topluluk (ensemble) ppg yolu
+
+### 103.70.1 Soru
+
+F8-50.17 ve F8-50.22'de farkli tohumlarla egitilmis aglarin **ortalama
+logit**'i tek agdan anlamli derecede iyi ER verdi (P8'e karsi -0,000468,
+GA sifiri kapsamiyor). Bu, bugune kadar olculen tek anlamli kazanc.
+Ama ER bir **secim** olcutu; asil hedef ppg. Topluluk kazanci ppg'ye
+ceviliyor mu? `vs_gnubg.py` bugune kadar yalnizca tek modeli
+oynatabiliyordu, yani bu soru hic sorulmamis.
+
+### 103.70.2 Kurulum
+
+* `er_paths.choose_ensemble(scorers, case)` -- aday basina ortalama
+  `policy_logit`, argmax. Softmax monoton oldugu icin ortalama logit'in
+  argmax'i ortalama olasiligin argmax'i ile aynidir.
+* `vs_gnubg.OUR_PATHS` dort yol: `policy`, `value`, `search1`,
+  `ensemble`. `er_paths.PLAY_PATHS` uc yolda kalir; topluluk ER'si
+  `er_score.py`/`ensemble_er.py` tarafindan zaten hesaplaniyor.
+* `_our_chooser(scorers, path)` artik **scorer listesi** alir;
+  `scorers[0]` tek-agli yollarin modeli, `ensemble` hepsini kullanir.
+* `run_match(..., ensemble=())` ve CLI `--ensemble` (nargs="*").
+  `--path ensemble` iki modelden az modelle `MatchError` atar.
+* Denetim noktasi anahtarina `models` alani eklendi, **ama yalnizca
+  birden fazla model varsa**. Tek modelli kosularda anahtar eski
+  bicimiyle bayt bayt ayni kalir; F8-50.24 oncesi denetim noktalari
+  (`ppg_P8_2ply.jsonl` gibi) hala devam ettirilebilir.
+* Rapor `models` alanini tasir.
+
+Testler: `test_284` (OUR_PATHS kapsami), `test_285` (scorer listesi +
+ensemble dagitimi), `test_286` (bilinmeyen yol), yeni `test_287`
+(`choose_ensemble` ortalama logit). `test_vs_gnubg_paths.py`,
+`test_vs_gnubg_checkpoint.py`, `test_vs_gnubg_unfinished.py`,
+`test_er_paths_3t.py`, `test_er_paths_compare.py` -> 34 gecti.
+
+### 103.70.3 Olcum
+
+`ml/artifacts/f850/run_ppg_ens.ps1`: P8+P9+P10 toplulugu, gnubg 2-ply,
+2000 oyun, tohum 2026, 6 isci, denetim noktasi `ppg_ENS_2ply.jsonl`;
+ardindan `f823_ppg_compare.py --control ppg_P8_2ply.jsonl`. Sonuc
+F8-50.25'de raporlanir.
+
+### 103.71 Dosyalar
+
+- `ml/er_paths.py` -- `choose_ensemble`
+- `ml/vs_gnubg.py` -- `ensemble` yolu, `--ensemble`, coklu scorer
+- `ml/tests/test_vs_gnubg_paths.py` -- test 284/285/286 guncel, 287 yeni
+- `ml/artifacts/f850/run_ppg_ens.ps1` -- topluluk ppg kosusu
+- `ml/artifacts/f850/run_dagger5.ps1` -- DAgger tur 5 surucusu
+- `ml/artifacts/f850/run_p11.ps1` -- P11 egitim + ER
+- `ml/runs/f850/ppg_ENS_2ply.jsonl` -- topluluk kayitlari (gitignore)

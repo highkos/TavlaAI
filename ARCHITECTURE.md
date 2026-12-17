@@ -9848,3 +9848,42 @@ betikle tekrar uretiyor.
 
 - `ml/artifacts/f850/er_criterion.py`
 - `ml/runs/f850/er_criterion.json` (gitignore)
+
+### 108.61 F8-50.24: topluluk (ensemble) ppg yolu
+
+F8-50.17/50.22'de ortalama logit toplulugu ER'de anlamli kazanc verdi
+(-0,000468) ama bu kazanc hic ppg'ye cevrilmemisti: `vs_gnubg.py`
+yalnizca tek model oynatabiliyordu.
+
+Eklenenler:
+
+* `er_paths.choose_ensemble(scorers, case)` -- aday basina ortalama
+  `policy_logit`, argmax. Softmax monoton oldugu icin ortalama logit'in
+  argmax'i ortalama olasiligin argmax'i ile aynidir.
+* `vs_gnubg.OUR_PATHS` = `policy`, `value`, `search1`, `ensemble`.
+  `er_paths.PLAY_PATHS` uc yolda kalir (topluluk ER'si ayri betiklerde).
+* `_our_chooser(scorers, path)` scorer **listesi** alir; `scorers[0]`
+  tek-agli yollarin modeli, `ensemble` hepsini kullanir.
+* `run_match(..., ensemble=())`, CLI `--ensemble` (nargs="*").
+  `--path ensemble` iki modelden az modelle `MatchError` atar.
+* Denetim noktasi anahtarina `models` alani **yalnizca birden fazla
+  model varsa** eklenir; tek modelli kosularda anahtar eski bicimiyle
+  ayni kalir, boylece F8-50.24 oncesi denetim noktalari devam
+  ettirilebilir. Rapor `models` alanini tasir.
+
+Testler: `test_284`/`285`/`286` guncellendi, `test_287`
+(`choose_ensemble` ortalama logit) eklendi. Bes dosyalik paket -> 34
+gecti.
+
+Olcum: `run_ppg_ens.ps1` (P8+P9+P10, gnubg 2-ply, 2000 oyun, tohum
+2026, 6 isci) -> `ppg_ENS_2ply.jsonl`, ardindan `f823_ppg_compare.py`
+ile P8'e karsi eslesmis fark. Sonuc F8-50.25'de.
+
+### 108.62 Dosyalar
+
+- `ml/er_paths.py`
+- `ml/vs_gnubg.py`
+- `ml/tests/test_vs_gnubg_paths.py`
+- `ml/artifacts/f850/run_ppg_ens.ps1`
+- `ml/artifacts/f850/run_dagger5.ps1`
+- `ml/artifacts/f850/run_p11.ps1`
