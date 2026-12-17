@@ -15295,7 +15295,7 @@ ensemble dagitimi), `test_286` (bilinmeyen yol), yeni `test_287`
 ### 103.70.3 Olcum
 
 `ml/artifacts/f850/run_ppg_ens.ps1`: P8+P9+P10 toplulugu, gnubg 2-ply,
-2000 oyun, tohum 2026, 6 isci, denetim noktasi `ppg_ENS_2ply.jsonl`;
+1000 oyun (P8/P10 denetim noktalari 1000 satir), tohum 2026, 6 isci, denetim noktasi `ppg_ENS_2ply.jsonl`;
 ardindan `f823_ppg_compare.py --control ppg_P8_2ply.jsonl`. Sonuc
 F8-50.26'da raporlanir.
 
