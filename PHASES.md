@@ -15297,7 +15297,7 @@ ensemble dagitimi), `test_286` (bilinmeyen yol), yeni `test_287`
 `ml/artifacts/f850/run_ppg_ens.ps1`: P8+P9+P10 toplulugu, gnubg 2-ply,
 2000 oyun, tohum 2026, 6 isci, denetim noktasi `ppg_ENS_2ply.jsonl`;
 ardindan `f823_ppg_compare.py --control ppg_P8_2ply.jsonl`. Sonuc
-F8-50.25'de raporlanir.
+F8-50.26'da raporlanir.
 
 ### 103.71 Dosyalar
 
@@ -15308,3 +15308,69 @@ F8-50.25'de raporlanir.
 - `ml/artifacts/f850/run_dagger5.ps1` -- DAgger tur 5 surucusu
 - `ml/artifacts/f850/run_p11.ps1` -- P11 egitim + ER
 - `ml/runs/f850/ppg_ENS_2ply.jsonl` -- topluluk kayitlari (gitignore)
+
+### 103.72.1 Soru
+
+DAgger tur 5 (200000 pozisyon, 2-ply) 12 isciyle 2,5 saatte **tek dilim
+bile** bitiremedi. Etiketleme hizi olculdu: 12 isci toplam 1,09 poz/sn.
+Bu hizda 200000 pozisyon 51 saat eder ve tur 5 pratikte kosulamaz.
+Darbogaz nerede?
+
+### 103.72.2 Teshis
+
+Olcum (ayni 20 pozisyonluk dilim, farkli isci sayilariyla):
+
+| isci | toplam hiz | pozisyon basina (isci) |
+|------|------------|------------------------|
+| 1    | 0,53 poz/sn | 1,88 sn |
+| 3    | 0,87 poz/sn | 3,47 sn |
+| 6    | 1,12 poz/sn | 5,35 sn |
+| 12   | 1,09 poz/sn | 10,99 sn |
+
+Hiz 6 iscide doyuyor; isci sayisi artinca **pozisyon basina maliyet
+dogrusal buyuyor**. Yani ortada paylasilan ve **serilestirilmis** bir
+kaynak var. CPU degil: 12 gnubg sureci toplam 0,15-3,4 cekirdek
+kullaniyor, makinede 12 mantiksal cekirdek var.
+
+Sebep surec baslatma. `label-policy` her pozisyon icin **iki** gnubg
+sureci aciyor: `HintReferee.hint` -> `GnubgSession.run` (yeni surec) ve
+`eval_afterstates` (persistent=False oldugu icin yine yeni surec).
+Makinede surec olusturma serilestigi icin (antivirus her yeni
+`gnubg-cli.exe`'yi tarar) isci sayisi artisi hiz kazanci getirmiyor.
+
+### 103.72.3 Cozum
+
+`HintReferee` artik `persistent=True` alabiliyor ve `hint` kalici surec
+uzerinden calisiyor (`_hint_persistent`). Kalici surecte `hint` ve
+`eval` **ayni** surece beslenir; senkron `show pipcount` sentinel'i ile
+yapilir (`hint` ciktisi bu satiri icermedigi icin blok sayimi guvenli).
+`label-policy` yeni `--persistent` bayragini alir; `dist_session` da
+kalici olur.
+
+Olcum (ayni dilim, 20 pozisyon, tek surec): 42,0 sn -> 3,2 sn (**13x**).
+12 isci toplam: 1,09 -> **6,62 poz/sn** (**6x**). 200000 pozisyon
+51 saatten **~8,4 saate** iner.
+
+Etiketler **birebir ayni**: uc dilimde (shard 0 race 827 aday, 5000
+contact 258, 9000 bar 491) kalici ve toplu yolun `.npz` ciktisi
+karsilastirildi; `x`, `y`, `best`, `cand_equity`, `dist`, `offsets`
+dizilerinin hepsi esit, en buyuk mutlak fark 0,0.
+
+Testler: `test_gnubg_hint.py`, `test_gnubg_distill.py`,
+`test_gnubg_er.py` -> 289 gecti. Yeni `test_92_persistent_hint_matches_batch`
+kalici `hint`'in toplu yolla ayni hamle listesini verdigini ve ayni
+surecte ardisik iki cagrinin durum tasimadigini dogrular.
+
+### 103.72.4 Sonuc
+
+Tur 5 etiketlemesi `--persistent` ile yeniden baslatildi (96 dilim,
+12'lik dalgalar, dilim basi ~63 dk). Bu bir **olcum altyapisi**
+kazancidir, model kalitesi degil; F8-50.26'nin ER/ppg sonucu degismez.
+
+### 103.73 Dosyalar
+
+- `ml/gnubg_hint.py` -- `HintReferee(persistent=)`, `_hint_persistent`,
+  `_movefilter_commands`, `__enter__`/`__exit__`
+- `ml/gnubg_distill.py` -- `label-policy --persistent`, kalici `dist_session`
+- `ml/tests/test_gnubg_hint.py` -- `test_92_persistent_hint_matches_batch`
+- `ml/artifacts/f850/run_dagger5.ps1` -- `--persistent` eklendi

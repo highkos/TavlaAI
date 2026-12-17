@@ -9887,3 +9887,38 @@ ile P8'e karsi eslesmis fark. Sonuc F8-50.25'de.
 - `ml/artifacts/f850/run_ppg_ens.ps1`
 - `ml/artifacts/f850/run_dagger5.ps1`
 - `ml/artifacts/f850/run_p11.ps1`
+
+### 108.63 F8-50.25: etiketlemede kalici gnubg sureci
+
+`label-policy` her pozisyon icin iki gnubg sureci aciyordu: `hint`
+(`GnubgSession.run`, surec basina yeni `gnubg-cli -t`) ve `eval`
+(`eval_afterstates`, `persistent=False`). Makinede surec olusturma
+serilestigi icin (antivirus her yeni `gnubg-cli.exe`'yi tarar) isci
+sayisi hiz kazanci getirmiyordu: 1 isci 0,53 poz/sn, 3 isci 0,87,
+6 isci 1,12, 12 isci 1,09. Pozisyon basina maliyet isci sayisiyla
+dogrusal buyuyordu (1,88 -> 10,99 sn), yani paylasilan ve
+serilestirilmis bir kaynak vardi; CPU degildi (12 gnubg sureci toplam
+0,15-3,4 cekirdek).
+
+`HintReferee` artik `persistent=True` alir ve `hint` kalici surec
+uzerinden calisir (`_hint_persistent`). Kalici surecte `hint` ve `eval`
+ayni surece beslenir; senkron `show pipcount` sentinel'i iledir ve
+`hint` ciktisi bu satiri icermedigi icin blok sayimi guvenlidir.
+`_movefilter_commands()` ayri bir yardimciya cikarildi; kalici yol
+`_settings()` + movefilter + `load_board` + `set dice` + `show pipcount`
++ `hint` + sentinel yazar ve iki blok okur. `HintReferee` baglam
+yoneticisi oldu (`__exit__` -> `session.close()`).
+
+`label-policy --persistent` bayragi eklendi; `dist_session` da kalici
+olur. Olcum: tek surecte 20 pozisyon 42,0 -> 3,2 sn (13x); 12 isci
+toplam 1,09 -> 6,62 poz/sn (6x); 200000 pozisyon 51 -> ~8,4 saat.
+Etiketler birebir ayni: uc dilimde (race/contact/bar) `.npz` dizileri
+esit, en buyuk mutlak fark 0,0.
+
+### 108.64 Dosyalar
+
+- `ml/gnubg_hint.py` -- `HintReferee(persistent=)`, `_hint_persistent`,
+  `_movefilter_commands`, `__enter__`/`__exit__`
+- `ml/gnubg_distill.py` -- `label-policy --persistent`, kalici `dist_session`
+- `ml/tests/test_gnubg_hint.py` -- `test_92_persistent_hint_matches_batch`
+- `ml/artifacts/f850/run_dagger5.ps1` -- `--persistent` eklendi

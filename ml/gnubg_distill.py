@@ -2487,6 +2487,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="en iyi adayin 6 sinifli gnubg dagilimini da etiketle (K5)",
     )
     lp.add_argument(
+        "--persistent",
+        action="store_true",
+        help=(
+            "F8-50.25: gnubg surecini pozisyon basina yeniden baslatma; tek surec "
+            "acik tutulur (hint + eval ayni surecte). Etiketler birebir ayni kalir, "
+            "surec baslatma maliyeti kalkar"
+        ),
+    )
+    lp.add_argument(
         "--shard-index",
         type=int,
         default=0,
@@ -2990,7 +2999,12 @@ def _cmd_label_policy(args: argparse.Namespace) -> int:
         print("[hata] pozisyon uretilemedi", file=sys.stderr)
         return 2
 
-    referee = gnubg_hint.HintReferee(exe, plies=args.plies, timeout=args.timeout)
+    referee = gnubg_hint.HintReferee(
+        exe,
+        plies=args.plies,
+        timeout=args.timeout,
+        persistent=bool(getattr(args, "persistent", False)),
+    )
     dist_plies = getattr(args, "dist_plies", None)
     dist_session = None
     if args.dists and dist_plies is not None and int(dist_plies) != int(args.plies):
@@ -2998,7 +3012,10 @@ def _cmd_label_policy(args: argparse.Namespace) -> int:
         # ``eval``'den gelir. Ayri oturum sart: ``HintReferee`` oturumu
         # ``--plies`` derinligine ayarli ve ``eval`` o derinligi veremez.
         dist_session = gnubg_er.GnubgSession(
-            exe, plies=int(dist_plies), timeout=args.timeout
+            exe,
+            plies=int(dist_plies),
+            timeout=args.timeout,
+            persistent=bool(getattr(args, "persistent", False)),
         )
     started = time.time()
 

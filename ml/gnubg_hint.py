@@ -295,11 +295,20 @@ class HintReferee:
         *,
         plies: int = 3,
         timeout: int = DEFAULT_HINT_TIMEOUT,
+        persistent: bool = False,
     ) -> None:
         if not 0 <= plies <= HINT_MAX_PLIES:
             raise ValueError("plies 0..%d olmali: %r" % (HINT_MAX_PLIES, plies))
         self.plies = plies
-        self.session = gnubg_er.GnubgSession(exe, plies=plies, timeout=timeout)
+        self.session = gnubg_er.GnubgSession(
+            exe, plies=plies, timeout=timeout, persistent=persistent
+        )
+
+    def __enter__(self) -> "HintReferee":
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        self.session.close()
 
     @property
     def method_note(self) -> str:
@@ -312,22 +321,28 @@ class HintReferee:
             )
         return LADDER_METHOD_NOTE
 
+    def _movefilter_commands(self) -> list[str]:
+        """Tum filtre seviyelerini acan komutlar.
+
+        gnubg N-ply icin N filtre seviyesi tutar (0..N-1). Hepsini acmak gerekir:
+        yalnizca ilk seviyeleri acmak 3-ply'de son (2-ply) seviyeyi kapali birakir
+        ve hamleler 2-ply etiketiyle doner -- olculdu, Asama A (F7-01).
+        """
+        return [
+            "set evaluation movefilter %d %d %d 0 0.0"
+            % (self.plies, level, WIDE_FILTER_ACCEPT)
+            for level in range(self.plies)
+        ]
+
     def _preamble(self) -> list[str]:
-        commands = self.session._preamble()
-        # gnubg N-ply icin N filtre seviyesi tutar (0..N-1). Hepsini acmak gerekir:
-        # yalnizca ilk seviyeleri acmak 3-ply'de son (2-ply) seviyeyi kapali birakir
-        # ve hamleler 2-ply etiketiyle doner -- olculdu, Asama A (F7-01).
-        for level in range(self.plies):
-            commands.append(
-                "set evaluation movefilter %d %d %d 0 0.0"
-                % (self.plies, level, WIDE_FILTER_ACCEPT)
-            )
-        return commands
+        return self.session._preamble() + self._movefilter_commands()
 
     def hint(
         self, board: Sequence[int], turn: int, dice: Sequence[int]
     ) -> tuple[list[gnubg_er.HintMove], str]:
         """Pozisyonu yukler, pip sayilarini dogrular ve derin ``hint`` listesini doner."""
+        if self.session.persistent:
+            return self._hint_persistent(board, turn, dice)
         commands = self._preamble()
         commands.extend(self.session.load_board(board, turn))
         commands.append("set dice %d %d" % (int(dice[0]), int(dice[1])))
@@ -336,6 +351,40 @@ class HintReferee:
         text = self.session.run(commands)
 
         self.session._verify_pips(text, board)
+        moves = gnubg_er.parse_hint(text)
+        if not moves:
+            raise HintMappingError("hint ciktisi ayristirilamadi")
+        return moves, text
+
+    def _hint_persistent(
+        self, board: Sequence[int], turn: int, dice: Sequence[int]
+    ) -> tuple[list[gnubg_er.HintMove], str]:
+        """``hint``'in kalici surec uzerinden hizli yolu (F8-50.25).
+
+        Surec baslatma cagri basina ~0,45 s (yuk altinda cok daha fazla) ve
+        ``label-policy`` her pozisyon icin iki surec aciyordu (``hint`` +
+        ``eval``). Kalici surecte ikisi de ayni surece beslenir. Senkron
+        ``show pipcount`` sentinel'i iledir; ``hint`` ciktisi bu satiri
+        icermedigi icin blok sayimi guvenlidir.
+        """
+        session = self.session
+        session._start()
+        commands = session._settings()
+        commands.extend(self._movefilter_commands())
+        commands.extend(session.load_board(board, turn))
+        commands.append("set dice %d %d" % (int(dice[0]), int(dice[1])))
+        commands.append("show pipcount")
+        commands.append("hint")
+        commands.append("show pipcount")  # sentinel
+        session._write(commands)
+        text = session._read_blocks(2)
+
+        cut = text.rfind(gnubg_er._PIP_MARKER)
+        if cut < 0:  # pragma: no cover - savunma
+            raise HintMappingError("sentinel pip satiri bulunamadi")
+        text = text[:cut]
+
+        session._verify_pips(text, board)
         moves = gnubg_er.parse_hint(text)
         if not moves:
             raise HintMappingError("hint ciktisi ayristirilamadi")

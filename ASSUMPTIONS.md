@@ -13815,3 +13815,19 @@ ayni kazanci uretti. Topluluk, farkli tohumlarin varyansini ortalar.
 (`er_paths.choose_ensemble`, `--ensemble`, coklu scorer). Kosu:
 `run_ppg_ens.ps1` -- P8+P9+P10, gnubg 2-ply, 2000 oyun, tohum 2026.
 Sonuc F8-50.25'de.
+
+### F8-50.25
+
+- **Etiketleme darbogazi CPU degil surec baslatmadir.** 12 gnubg sureci
+  toplam 0,15-3,4 cekirdek kullanirken 12 isci 1,09 poz/sn'de tikaniyordu
+  ve pozisyon basina maliyet isci sayisiyla dogrusal buyuyordu
+  (1,88 -> 10,99 sn). Bu, paylasilan ve serilestirilmis bir kaynagin
+  (surec olusturma / antivirus taramasi) isaretidir. **Kabul edildi**:
+  isci sayisini artirmak bu is yuku icin hiz kazanci getirmez.
+- **Kalici surec etiketleri degistirmez.** `hint` ve `eval` ayni surece
+  beslendiginde `.npz` ciktisi uc dilimde (race/contact/bar) birebir
+  ayni kaldi (en buyuk mutlak fark 0,0). **Kabul edildi**: kalici yol
+  yalnizca hiz kazancidir, olcum sonucu degismez.
+- **Kalici surecte durum tasinmaz.** Ayni surecte ardisik iki `hint`
+  cagrisi ayni hamle listesini verir; `load_board` sirasi ve tahtayi
+  acikca yazar, `set cache 0` onbellegi kapatir. **Kabul edildi**.

@@ -475,3 +475,22 @@ def test_92_cli_parser_defaults() -> None:
     assert args.plies == 3
     assert args.criterion == "policy"
     assert args.timeout == H.DEFAULT_HINT_TIMEOUT
+
+@requires_gnubg
+@pytest.mark.slow
+def test_92_persistent_hint_matches_batch() -> None:
+    """F8-50.25: kalici surecte ``hint`` etiketleri birebir ayni kalir.
+
+    Kalici surec surec baslatma maliyetini kaldirir (olculdu: 12 isci
+    1,09 -> 6,62 poz/sn). Etiketler degismemeli; ayni surecte ardisik iki
+    cagri da ayni sonucu vermeli (durum tasinmamali).
+    """
+    case = _case("f6-000")
+    board, turn, dice = case["board"], int(case["turn"]), case["dice"]
+    batch = H.HintReferee(GNUBG, plies=2, timeout=900)
+    moves_batch, _ = batch.hint(board, turn, dice)
+    with H.HintReferee(GNUBG, plies=2, timeout=900, persistent=True) as ref:
+        moves_first, _ = ref.hint(board, turn, dice)
+        moves_second, _ = ref.hint(board, turn, dice)
+    assert moves_first == moves_batch
+    assert moves_second == moves_batch

@@ -15,6 +15,12 @@
 # kesintisinde 13 saati bosa harcadi. Bu yuzden dilimler kucultuldu
 # (96 dilim x ~2083 pozisyon, dilim basi ~70 dk) ve var olan dilim
 # atlanir: kesinti olursa betik kaldigi yerden devam eder.
+#
+# KALICI SUREC (F8-50.25): --persistent eklendi. Eskiden her pozisyon iki
+# gnubg sureci aciyordu (hint + eval) ve surec baslatma makinede serilestigi
+# icin 12 isci 1,09 poz/sn'de tikaniyordu (200k = 51 saat). Kalici surecte
+# ayni 12 isci 6,62 poz/sn veriyor (200k = ~8,4 saat). Etiketler birebir
+# ayni: 3 dilimde (race/contact/bar) karsilastirildi, tum diziler esit.
 $ErrorActionPreference = "Continue"
 $root = "F:\Projects\VijualStudioski\TavlaAI_Project"
 Set-Location $root
@@ -53,7 +59,7 @@ for ($w = 0; $w -lt $todo.Count; $w += $wave) {
 			"ml/gnubg_distill.py", "label-policy",
 			"--positions-file", $pos,
 			"--shards", "$shards", "--shard-index", "$i",
-			"--plies", "2", "--dists",
+			"--plies", "2", "--dists", "--persistent",
 			"--out", "$run/d5_shard_$i.npz", "--quiet"
 		)
 		$procs += Start-Process -FilePath $py -ArgumentList $a -WindowStyle Hidden -PassThru `
