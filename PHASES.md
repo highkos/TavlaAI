@@ -15295,7 +15295,7 @@ ensemble dagitimi), `test_286` (bilinmeyen yol), yeni `test_287`
 ### 103.70.3 Olcum
 
 `ml/artifacts/f850/run_ppg_ens.ps1`: P8+P9+P10 toplulugu, gnubg 2-ply,
-1000 oyun (P8/P10 denetim noktalari 1000 satir), tohum 2026, 6 isci, denetim noktasi `ppg_ENS_2ply.jsonl`;
+2000 oyun (denetim noktasinda satir = cift, yani 1000 satir), tohum 2026, 6 isci, denetim noktasi `ppg_ENS_2ply.jsonl`;
 ardindan `f823_ppg_compare.py --control ppg_P8_2ply.jsonl`. Sonuc
 F8-50.26'da raporlanir.
 
@@ -15374,3 +15374,64 @@ kazancidir, model kalitesi degil; F8-50.26'nin ER/ppg sonucu degismez.
 - `ml/gnubg_distill.py` -- `label-policy --persistent`, kalici `dist_session`
 - `ml/tests/test_gnubg_hint.py` -- `test_92_persistent_hint_matches_batch`
 - `ml/artifacts/f850/run_dagger5.ps1` -- `--persistent` eklendi
+
+## 103.74 F8-50.26: topluluk ppg -- anlamli degil
+
+### 103.74.1 Soru
+
+F8-50.24'te topluluk (P8+P9+P10 ortalama logit) ER'de P8'e karsi
+anlamli kazandi (-0,000468, GA sifiri kapsamiyor). Bu, bugune kadar
+olculen tek anlamli kazanc. Ama ER bir **secim** olcutu; asil hedef
+ppg. Topluluk kazanci ppg'ye cevriliyor mu?
+
+### 103.74.2 Kurulum
+
+`ml/artifacts/f850/run_ppg_ens.ps1`: P8+P9+P10 toplulugu, gnubg 2-ply,
+2000 oyun (denetim noktasinda satir = cift, yani 1000 satir), tohum
+2026, 6 isci, denetim noktasi `ppg_ENS_2ply.jsonl`. Kontrol:
+`ppg_P8_2ply.jsonl` (ayni tohum, ayni cift sayisi). Eslesmis fark ve
+esli bootstrap: `f823_ppg_compare.py`.
+
+Not: ilk kosu yanlislikla 1000 oyunla (500 cift) baslatildi. Denetim
+noktasinda satir bir **cift**tir (ayni zar iki renk = 2 oyun), yani
+kontrolle ortak cift sayisi 500'de kaliyordu ve eslesmis testin gucu
+yarilanacakti. Kosu 2000 oyuna (1000 cift) tamamlandi; asagidaki sonuc
+1000 ortak cift uzerindendir.
+
+### 103.74.3 Olcum
+
+| Kol | Cift | Oyun | ppg | %95 GA | SE | Kazanma |
+|---|---|---|---|---|---|---|
+| P8 (kontrol) | 1000 | 2000 | -0,1320 | [-0,1915; -0,0720] | 0,0305 | 0,453 |
+| Topluluk | 1000 | 2000 | -0,1360 | [-0,1955; -0,0770] | 0,0303 | 0,450 |
+
+Eslesmis fark (topluluk - P8): **-0,0080 [-0,1090; +0,0910]**, SE
+0,0510, ayni skorlu cift 553/1000 (0,553), **anlamli degil**.
+
+### 103.74.4 Yorum
+
+ER'deki anlamli kazanc ppg'de gorunmuyor. Uc nokta:
+
+- **Isaret bile tutmuyor**: ER'de topluluk P8'den iyi (-0,000468),
+  ppg'de 0,008 kotu. Fark gurultu seviyesinde.
+- **Test bu buyuklugu cozemez.** Eslesmis farkin SE'si 0,0510; %80
+  gucle cozulebilir en kucuk fark 2,8 x SE = **0,143 ppg**. ER'deki
+  kazancin ppg karsiligi bundan cok kucuk olmali. Yani bu kosu
+  "topluluk ppg'de kazandirmiyor" demiyor; "bu buyuklugu olcemez"
+  diyor.
+- **Ayni skorlu cift orani 0,553**, P10-P8 karsilastirmasinda 0,405.
+  Topluluk P8'i icerdigi icin P8'e P10'dan daha yakin oynuyor; bu
+  eslesmis testin gucunu artirir ama yetmiyor.
+
+Sonuc: topluluk ER kazanci **ppg'de gosterilemedi**. ppg'de anlamli
+bir kazanc gostermek icin ya cok daha fazla oyun (SE'yi ~0,01'e indirmek
+icin ~25000 cift) ya da ER gibi dusuk varyansli bir olcut gerekir. Bu,
+F8-50.24'un "topluluk en guvenilir kazanc yolu" yorumunu curutmuyor
+ama kazancin **buyuklugu** hakkinda bir sey soylemiyor: ER'de %11,7'lik
+bir iyilesme oyun sonucuna olculebilir bir ppg farki olarak yansimiyor.
+
+### 103.75 Dosyalar
+
+- `ml/artifacts/f850/run_ppg_ens.ps1` -- topluluk ppg kosusu (2000 oyun)
+- `ml/runs/f850/ppg_ENS_2ply.jsonl`, `.json` -- topluluk kayitlari (gitignore)
+- `ml/runs/f850/ppg_compare_ENS.json`, `.md` -- eslesmis fark (gitignore)

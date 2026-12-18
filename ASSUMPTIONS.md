@@ -13814,7 +13814,7 @@ ayni kazanci uretti. Topluluk, farkli tohumlarin varyansini ortalar.
 **Durum:** Olculuyor. `vs_gnubg.py`'ye `ensemble` yolu eklendi
 (`er_paths.choose_ensemble`, `--ensemble`, coklu scorer). Kosu:
 `run_ppg_ens.ps1` -- P8+P9+P10, gnubg 2-ply, 2000 oyun, tohum 2026.
-Sonuc F8-50.25'de.
+Sonuc F8-50.26'da.
 
 ### F8-50.25
 
@@ -13831,3 +13831,19 @@ Sonuc F8-50.25'de.
 - **Kalici surecte durum tasinmaz.** Ayni surecte ardisik iki `hint`
   cagrisi ayni hamle listesini verir; `load_board` sirasi ve tahtayi
   acikca yazar, `set cache 0` onbellegi kapatir. **Kabul edildi**.
+
+### F8-50.26
+
+- **Topluluk ER kazanci ppg'ye cevrilmez.** ER'de -0,000468 (anlamli)
+  olan kazanc, gnubg 2-ply'a karsi 2000 oyunda -0,0080 [-0,1090;
+  +0,0910] ppg verdi (anlamsiz, isaret bile tutmuyor). **Kabul edildi**:
+  ER bir secim olcutudur, oyun sonucu degil; ER'deki iyilesme ppg'de
+  olculebilir bir fark uretmez.
+- **ppg testi bu buyuklugu cozemez.** Eslesmis farkin SE'si 0,0510;
+  %80 gucle cozulebilir en kucuk fark 0,143 ppg. **Kabul edildi**: ppg
+  ile anlamli kazanc gostermek icin ~25000 cift gerekir; ER gibi dusuk
+  varyansli olcutler tercih edilir.
+- **Denetim noktasinda satir = cift.** `vs_gnubg.py` her satira ayni
+  zarla iki renk oyunu yazar (2 oyun). Eslesmis karsilastirma ayni
+  sayida **cift** ister; 2000 oyun = 1000 satir. **Kabul edildi**:
+  `run_ppg_ens.ps1` 2000 oyunla kosar.

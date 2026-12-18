@@ -9922,3 +9922,29 @@ esit, en buyuk mutlak fark 0,0.
 - `ml/gnubg_distill.py` -- `label-policy --persistent`, kalici `dist_session`
 - `ml/tests/test_gnubg_hint.py` -- `test_92_persistent_hint_matches_batch`
 - `ml/artifacts/f850/run_dagger5.ps1` -- `--persistent` eklendi
+
+### 108.65 F8-50.26: topluluk ppg -- anlamli degil
+
+Topluluk (P8+P9+P10 ortalama logit) ER'de P8'e karsi anlamli kazaniyor
+(-0,000468) ama ppg'de kazanmiyor: gnubg 2-ply'a karsi 2000 oyun
+(1000 cift, tohum 2026) sonucu ppg -0,1360 [-0,1955; -0,0770], P8
+kontrolu -0,1320 [-0,1915; -0,0720]. Eslesmis fark -0,0080
+[-0,1090; +0,0910], SE 0,0510, ayni skorlu cift 553/1000, anlamli
+degil.
+
+Eslesmis farkin SE'si 0,0510 oldugu icin test ancak 2,8 x SE = 0,143
+ppg'lik bir farki %80 gucle cozer. ER'deki %11,7'lik iyilesmenin ppg
+karsiligi bundan kucuk olmali; yani kosu "topluluk kazandirmiyor"
+degil, "bu buyuklugu olcemez" diyor. Ayni skorlu cift orani 0,553
+(P10-P8'de 0,405): topluluk P8'i icerdigi icin P8'e daha yakin oynuyor.
+
+Denetim noktasinda satir bir cift (ayni zar iki renk = 2 oyun) oldugu
+icin 2000 oyun = 1000 satir gerekir; ilk kosu 1000 oyunla (500 cift)
+baslatildi ve ortak cift sayisi 500'de kaliyordu, kosu 2000 oyuna
+tamamlandi.
+
+### 108.66 Dosyalar
+
+- `ml/artifacts/f850/run_ppg_ens.ps1` -- topluluk ppg kosusu (2000 oyun)
+- `ml/runs/f850/ppg_ENS_2ply.jsonl`, `.json` -- topluluk kayitlari (gitignore)
+- `ml/runs/f850/ppg_compare_ENS.json`, `.md` -- eslesmis fark (gitignore)

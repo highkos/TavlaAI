@@ -4,9 +4,10 @@
 # agdan anlamli derecede iyi ER veriyor (P8+P9 -0,000268; P10+P8+P9
 # -0,000468). Bu, olculen tek anlamli kazanc. Ama toplulugun **ppg'si hic
 # olculmedi**. Bu kosu P8 kolunu (zaten var) ve toplulugu ayni zar tohumuyla
-# (2026) 1000'er oyun oynatir (P8/P10 denetim noktalari 1000 satir; eslesmis
-# karsilastirma ayni sayida oyun ister); f823_ppg_compare.py eslesmis fark ve
-# GA verir.
+# (2026) 2000'er oyun oynatir. Denetim noktasinda her satir bir **cift**tir
+# (ayni zar iki renk = 2 oyun), yani 2000 oyun = 1000 satir; P8 denetim
+# noktasi da 1000 satirdir ve eslesmis karsilastirma ayni sayida cift ister.
+# f823_ppg_compare.py eslesmis fark ve GA verir.
 $ErrorActionPreference = "Continue"
 $root = "F:\Projects\VijualStudioski\TavlaAI_Project"
 Set-Location $root
@@ -32,7 +33,7 @@ $a = @(
 	"ml/vs_gnubg.py",
 	"--model", $m8,
 	"--ensemble", $m9, $m10,
-	"--games", "1000", "--path", "ensemble",
+	"--games", "2000", "--path", "ensemble",
 	"--gnubg-plies", "2", "--seed", "2026", "--workers", "$workers",
 	"--checkpoint", "$run/ppg_ENS_2ply.jsonl",
 	"--out", "$run/ppg_ENS_2ply.json",
