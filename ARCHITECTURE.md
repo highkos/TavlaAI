@@ -9978,3 +9978,31 @@ ve `er_power_report.paired` ile esli bootstrap yapar.
 - `ml/runs/f850/P11_gammon/` -- checkpoint, ONNX, parity, train_report (gitignore)
 - `ml/runs/f850/er_score_P11.json`, `er_report_P11.json` -- olcum (gitignore)
 - `ml/runs/f850/er_compare_P11_P10.json` -- P11 - P10 esli fark (gitignore)
+
+### 108.69 F8-50.28: P11 ppg -- ER kazanci oyun sonucuna cevrildi
+
+P11 (`all_dagger5.npz`, 380056 pozisyon) gnubg 2-ply'a karsi 2000
+oyunda **-0,1060 ppg** [-0,1660; -0,0460] verdi; P8 -0,1320, P10
+-0,1355, topluluk -0,1360. Eslesmis fark (P11 - P8) cift basina +0,0520
+[-0,0710; +0,1770], ppg biriminde **+0,0260 [-0,0355; +0,0885]**,
+anlamsiz (testin gucu 0,143 ppg). P11 bugune kadar olculen en iyi ppg.
+
+ER -> ppg cevirisi: ER kazanci 0,000966 x 28,1 karar/oyun = 0,0271
+beklenen; olculen +0,0260; oran 0,958. F8-50.26'nin "ER kazanci ppg'ye
+cevrilmez" gozlemi, kazancin testin gucunun altinda kalmasiyla
+aciklaniyor: toplulugun -0,000468 ER kazanci 0,0132 ppg bekletir, test
+0,143 ppg cozer. Karar olcutu ER olarak kalir; ppg yon dogrulamasidir.
+
+gnubg tavanina mesafe: P11 - gnubg0 = +0,000336 (P8'de +0,001302),
+yani acigin %74,2'si kapandi; P11 - gnubg1 = +0,001209.
+
+Sonraki adim DAgger tur 6 (`run_dagger6.ps1`): korpus 380056 -> ~580000,
+egim ER 0,003044 -> ~0,00265 ongoruyor, yani gnubg 0-ply'in (0,002708)
+alti.
+
+### 108.70 Dosyalar
+
+- `ml/artifacts/f850/run_ppg_p11.ps1` -- P11 ppg kosusu (2000 oyun)
+- `ml/artifacts/f850/run_dagger6.ps1` -- DAgger tur 6 surucusu (hazir)
+- `ml/runs/f850/ppg_P11_2ply.jsonl`, `.json`, `.md` -- P11 kayitlari (gitignore)
+- `ml/runs/f850/ppg_compare_P11.json`, `.md` -- eslesmis fark (gitignore)

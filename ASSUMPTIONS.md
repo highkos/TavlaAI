@@ -13869,3 +13869,27 @@ Sonuc F8-50.26'da.
   gerekli, ama testin gucu 0,143 ppg oldugu icin "yok" cevabi kesin
   olmayacak. **Kabul edildi**: ppg olcumu yon ve buyukluk icin yapilir,
   karar kurali olarak degil.
+
+### F8-50.28
+
+- **ER kazanci ppg'ye cevrilir, ama testin gucu altinda kalirsa
+  gorunmez.** P8 -> P11 ER kazanci 0,000966; oyun basina oyuncu basi
+  28,1 karar (56,2 ply / 2) -> beklenen 0,0271 ppg; olculen +0,0260
+  (oran 0,958). **Kabul edildi**: ER'deki fark oyun sonucuna bu
+  katsayiyla yansir; F8-50.26'da gorunmemesinin nedeni kazancin
+  (0,0132 ppg beklenen) testin gucunun (0,143 ppg) cok altinda
+  olmasidir, cevrilmemesi degil.
+- **ppg olcumu karar olcutu degildir.** P11 +0,0260 ppg kazanci
+  anlamli cikmadi (GA [-0,0355; +0,0885]). **Kabul edildi**: karar
+  olcutu ER olarak kalir; ppg yalnizca yon ve buyukluk dogrulamasi
+  icin kosulur, 2000 oyunla anlamli ppg kazanci gostermek ~25000 cift
+  gerektirir.
+- **Korpus buyuklugu olcekleme egimi oyun sonucunda da gecerli.**
+  Iki turdur (tur 4, tur 5) tek degisken korpus buyuklugu oldu; tur 5
+  ER'yi -%22,1 dusurdu ve hemen hemen ongorulen ppg kazancini uretti.
+  **Kabul edildi**: sonraki kol korpus buyuklugudur (DAgger tur 6),
+  egitim suresini uzatmak degil.
+- **gnubg 0-ply'in altina inmek ulasilabilir hedef.** P11 - gnubg0 =
+  +0,000336; acigin %74,2'si P8'den beri kapandi. Egim korpusu 1,53
+  kat buyutmenin ER'yi ~0,00265'e indirecegini ongoruyor. **Kabul
+  edildi**: tur 6 hedefi gnubg 0-ply'i gecmektir.

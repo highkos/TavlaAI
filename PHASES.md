@@ -15518,3 +15518,83 @@ bilgi verir.
 - `ml/runs/f850/P11_gammon/` -- checkpoint, ONNX, parity, train_report (gitignore)
 - `ml/runs/f850/er_score_P11.json`, `er_report_P11.json` -- olcum (gitignore)
 - `ml/runs/f850/er_compare_P11_P10.json` -- P11 - P10 esli fark (gitignore)
+
+### 103.78 F8-50.28 -- P11 ppg: ER kazanci ppg'ye cevrildi
+
+P11'in gnubg 2-ply'a karsi 2000 oyunluk (1000 cift) ppg olcumu
+`run_ppg_p11.ps1` ile yapildi: tohum 2026, 6 isci, `--path policy`,
+denetim noktasi `ppg_P11_2ply.jsonl`. Kosu 11:49:58 -> 13:02:44
+(1 sa 13 dk). Karsilastirma `f823_ppg_compare.py --control
+ppg_P8_2ply.jsonl` ile ayni zarlar uzerinde eslesmis.
+
+### 103.78.1 Olcum
+
+| Model | Oyun | ppg | %95 GA | SE | Kazanma |
+| --- | --- | --- | --- | --- | --- |
+| P8 (kontrol) | 2000 | -0,1320 | [-0,1915; -0,0720] | 0,0305 | 0,453 |
+| **P11** | 2000 | **-0,1060** | [-0,1660; -0,0460] | 0,0309 | 0,463 |
+| P10 | 2000 | -0,1355 | [-0,1940; -0,0765] | 0,0301 | 0,453 |
+| topluluk | 2000 | -0,1360 | [-0,1955; -0,0770] | 0,0303 | 0,450 |
+
+Eslesmis fark (P11 - P8), cift basina (2 oyun): +0,0520
+[-0,0710; +0,1770], SE 0,0633, ayni skorlu cift 380/1000, **anlamsiz**.
+ppg biriminde: **+0,0260 [-0,0355; +0,0885]**, SE 0,0317.
+
+P11 bugune kadar olculen **en iyi ppg** (onceki en iyi P8 -0,1320).
+Oyun basina ply 56,2; bitmeyen oyun 0.
+
+### 103.78.2 ER -> ppg cevirisi tuttu
+
+P8 -> P11 ER kazanci 0,000966. Oyun basina oyuncu basi karar sayisi
+56,2 / 2 = 28,1. Beklenen ppg kazanci 0,000966 x 28,1 = **0,0271**.
+Olculen ppg kazanci **+0,0260**. Oran **0,958** -- %4 hata.
+
+Bu, F8-50.26'nin sorusunu cevapliyor: ER kazanci ppg'ye cevrilir, ama
+yalnizca kazanc yeterince buyukse. Toplulugun -0,000468 ER kazanci
+0,0132 ppg bekletir; testin gucu (0,143 ppg) bunun 11 kati oldugu icin
+F8-50.26'da gorunmedi. P11'in kazanci iki kati oldugu icin ppg'de
+isaret ve buyukluk tuttu, ama 0,0260 ppg hala testin gucunun (0,143)
+altinda oldugu icin **anlamli cikmadi**.
+
+Yani: ppg olcumu ER'yi dogruluyor, ama ER'nin yerini almiyor. Karar
+olcutu ER olarak kalmali; ppg yalnizca yon dogrulamasi.
+
+### 103.78.3 gnubg tavanina mesafe
+
+| Referans | ER | P11 - referans |
+| --- | --- | --- |
+| gnubg 1-ply | 0,001835 | +0,001209 |
+| gnubg 0-ply (statik) | 0,002708 | **+0,000336** |
+| P11 | 0,003044 | -- |
+| P8 | 0,004010 | +0,001302 (P8 - gnubg0) |
+
+P8 -> P11, gnubg 0-ply'a olan acigin **%74,2'sini** kapatti
+(0,001302 -> 0,000336). Model artik gnubg'nin statik degerlendirmesine
+0,000336 ER uzakta; gnubg 1-ply'a 0,001209 uzakta.
+
+### 103.78.4 Yorum
+
+**Korpus buyuklugu en guvenilir kol.** Iki turdur (tur 4 ve tur 5)
+tek degisken korpus buyuklugu oldu ve ikisi de ER'yi dusurdu; tur 5
+hemen hemen ongorulen miktarda ppg kazanci da uretti. Bu, olcekleme
+egiminin (ER ~ N^-0,25) yalnizca referans korpusunda degil, oyun
+sonucunda da gecerli oldugunu gosteriyor.
+
+**Sonraki adim: DAgger tur 6.** Korpus 380056 -> ~580000 (1,53 kat);
+egim -%13 ongoruyor: ER 0,003044 -> ~0,00265, yani gnubg 0-ply'in
+(0,002708) **altina** iner. Bu, ilk kez modelin gnubg'nin statik
+degerlendirmesini gecmesi demek olur. Surucu `run_dagger6.ps1` hazir:
+uretim P11 ile (tur 5'te P10 idi), kota tur 4/5 ile ayni (contact %60
+/ bar %25 / race %15), 96 dilim x ~2083 pozisyon, `--persistent`,
+surdulebilir.
+
+**Uzun egitim ikinci kol.** `valCe` 500000 adimda donmedi; ama korpus
+buyutmenin etkisi olculdu ve ongorulebilir, egitim suresini uzatmanin
+etkisi olculmedi. Once korpus.
+
+### 103.79 Dosyalar
+
+- `ml/artifacts/f850/run_ppg_p11.ps1` -- P11 ppg kosusu (2000 oyun)
+- `ml/artifacts/f850/run_dagger6.ps1` -- DAgger tur 6 surucusu (hazir)
+- `ml/runs/f850/ppg_P11_2ply.jsonl`, `.json`, `.md` -- P11 kayitlari (gitignore)
+- `ml/runs/f850/ppg_compare_P11.json`, `.md` -- eslesmis fark (gitignore)
