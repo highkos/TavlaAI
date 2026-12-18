@@ -15435,3 +15435,86 @@ bir iyilesme oyun sonucuna olculebilir bir ppg farki olarak yansimiyor.
 - `ml/artifacts/f850/run_ppg_ens.ps1` -- topluluk ppg kosusu (2000 oyun)
 - `ml/runs/f850/ppg_ENS_2ply.jsonl`, `.json` -- topluluk kayitlari (gitignore)
 - `ml/runs/f850/ppg_compare_ENS.json`, `.md` -- eslesmis fark (gitignore)
+
+## 103.76 F8-50.27: P11 -- DAgger turu 5 sonrasi olcum
+
+### 103.76.1 Soru
+
+F8-50.22'de olculen veri olcekleme egimi (ER ~ N^-0,25) korpuse +200000
+pozisyon eklenmesinin ER'yi %17 dusurecegini ongoruyordu. Tur 5
+(195687 pozisyon, P10'un kendi dagilimindan) korpusu 184369 -> 380056
+(%108) buyuttu. Egim tutuyor mu, fark esli bootstrap'in araliginin
+disina cikiyor mu?
+
+### 103.76.2 Kurulum
+
+`ml/artifacts/f850/run_p11.ps1`: recete P8/P9/P10 ile birebir ayni
+(`large`, higgins-value simetri, 500000 adim, cosine, tohum 0), tek
+degisken korpus. Egitim 01:21:07 -> 11:40:25 (**10 sa 19 dk**),
+`bestStep` 495000, `valTop1` 0,7997. ONNX ihraci esdeger
+(`maxAbsDeltaValue` 4,7e-06, `maxAbsDeltaPolicyLogit` 6,5e-05 <
+`policyTolerance` 6,6e-04).
+
+Olcum: `er_score.py` ayni 6811 vakalik gnubg 2-ply onbellegi uzerinde
+P11 + P8 + P9; esli bootstrap `er_power_report.py --base P8_gammon`.
+P11 ile P10 ayri kosularda oldugu icin yeni `er_compare.py` iki
+`er_score` dosyasini vaka adina gore hizalar.
+
+### 103.76.3 Olcum
+
+| Model | ER | tam isabet | P8'e gore fark | %95 GA | anlamli |
+| --- | --- | --- | --- | --- | --- |
+| **P11** | **0,003044** | **0,7890** | **-0,000966** | [-0,001262; -0,000676] | **EVET** |
+| P8 | 0,004010 | 0,7683 | -- | -- | -- |
+| P9 | 0,004027 | 0,7508 | +0,000017 | [-0,000253; +0,000286] | hayir |
+| topluluk (P11+P8+P9) | 0,003268 | 0,7871 | -0,000742 | [-0,000964; -0,000528] | EVET |
+| oracle | 0,001741 | -- | -- | -- | -- |
+
+P11 - P10 (ayni onbellek, `er_compare.py`): **-0,000864
+[-0,001147; -0,000582]**, anlamli; P11 606 vakada, P10 381 vakada daha
+iyi, 5824 vaka esit.
+
+Faz kirilimi (ER):
+
+| Faz | n | P10 | P11 | degisim |
+| --- | --- | --- | --- | --- |
+| bar | 2126 | 0,004253 | 0,003157 | -%25,8 |
+| contact | 4143 | 0,004065 | 0,003265 | -%19,7 |
+| race | 542 | 0,001369 | 0,000917 | -%33,0 |
+
+Uc fazin hepsi dusuyor; en buyuk dusus yarista (kucuk n, en gurultulu).
+
+### 103.76.4 Yorum
+
+**Olcekleme egimi tuttu, hatta asti.** P10 -> P11 korpus 2,06 kat
+buyudu; egim -%16,6 ongoruyordu, olculen -%22,1 (P8'e gore -%24,1).
+Fark esli bootstrap'in +-0,00027'lik araliginin cok disinda: bu, bugune
+kadar olculen **en buyuk ve tek buyuk** ER kazanci (onceki en iyi:
+topluluk -0,000468).
+
+**Maskeleme karisikligi elendi.** Tur 5 `label-policy` ile etiketlendi,
+yani `all_dagger5.npz`'de adaylarin %32,7'si `nan` (tur 4'te
+`relabel.py` ile bu oran 0,0'a indirilmisti). P11 bu yuzden P10'dan iki
+noktada ayriliyor: korpus buyuklugu **ve** maskeleme orani. Ama ayni
+korpus (164370 pozisyon) uzerinde egitilmis P8 (masked 0,6404) ile P9
+(masked 0,0) arasindaki fark +0,000017 ve anlamsiz. Yani maskeleme orani
+ER'yi etkilemiyor; kazanc korpus buyuklugune yazilabilir.
+
+**Topluluk artik P11'i de iceriyor** ve P8'e gore -0,000742 veriyor;
+P11 tek basina -0,000966 ile topluluktan daha iyi. Yani P11 guclu
+oldugu icin topluluk kazanci P11'in altinda kaliyor: topluluk P11'in
+varyansini ortalamiyor, P8/P9'un zayifligini tasiyor.
+
+**Sonraki soru ppg.** F8-50.26'da ER kazanci ppg'ye cevrilmemisti
+(topluluk -0,000468 ER -> -0,0080 ppg, anlamsiz). P11'in kazanci onun
+iki kati; ppg'de gorunup gorunmedigi olculmeli. Test gucu 0,143 ppg
+oldugu icin yine "yok" cevabi kesin olmayacak, ama isaret ve buyukluk
+bilgi verir.
+
+### 103.77 Dosyalar
+
+- `ml/artifacts/f850/er_compare.py` -- iki `er_score` dosyasini esli karsilastirir
+- `ml/artifacts/f850/run_p11.ps1` -- P11 egitim + ER (F8-50.23'te eklendi)
+- `ml/runs/f850/P11_gammon/` -- checkpoint, ONNX, parity, train_report (gitignore)
+- `ml/runs/f850/er_score_P11.json`, `er_report_P11.json` -- olcum (gitignore)
+- `ml/runs/f850/er_compare_P11_P10.json` -- P11 - P10 esli fark (gitignore)

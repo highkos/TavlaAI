@@ -13847,3 +13847,25 @@ Sonuc F8-50.26'da.
   zarla iki renk oyunu yazar (2 oyun). Eslesmis karsilastirma ayni
   sayida **cift** ister; 2000 oyun = 1000 satir. **Kabul edildi**:
   `run_ppg_ens.ps1` 2000 oyunla kosar.
+
+### F8-50.27
+
+- **Veri olcekleme egimi korpusta gecerli.** Korpus 184369 -> 380056
+  (%108) buyuyunce ER 0,003909 -> 0,003044 (-%22,1); esli bootstrap
+  P8'e karsi -0,000966 [-0,001262; -0,000676], P10'a karsi -0,000864
+  [-0,001147; -0,000582], ikisi de anlamli. **Kabul edildi**: bu,
+  bugune kadar olculen en buyuk ER kazanci ve tek buyuk kazanci.
+- **Maskeleme orani ER'yi etkilemez.** Ayni 164370 pozisyon uzerinde
+  P8 (maskedCandidateRate 0,6404) ile P9 (0,0) arasindaki fark
+  +0,000017 ve anlamsiz. **Kabul edildi**: `all_dagger5.npz`'nin 0,327
+  masked orani P11 - P10 farkini aciklamaz; kazanc korpus buyuklugune
+  yazilabilir. (Tur 5'i `relabel.py` ile yeniden etiketlemek gerekmez.)
+- **Topluluk P11'in altinda kaliyor.** P11 tek basina -0,000966, P11
+  iceren topluluk -0,000742. **Kabul edildi**: topluluk P11'in
+  varyansini ortalamiyor, P8/P9'un zayifligini tasiyor; topluluk
+  yalnizca esit gucte aglar icin anlamli.
+- **ER kazanci ppg'ye cevrilir mi hala acik.** F8-50.26'da -0,000468
+  ER kazanci ppg'de gorunmedi. P11'in kazanci iki kati; ppg olcumu
+  gerekli, ama testin gucu 0,143 ppg oldugu icin "yok" cevabi kesin
+  olmayacak. **Kabul edildi**: ppg olcumu yon ve buyukluk icin yapilir,
+  karar kurali olarak degil.

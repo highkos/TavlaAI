@@ -9948,3 +9948,33 @@ tamamlandi.
 - `ml/artifacts/f850/run_ppg_ens.ps1` -- topluluk ppg kosusu (2000 oyun)
 - `ml/runs/f850/ppg_ENS_2ply.jsonl`, `.json` -- topluluk kayitlari (gitignore)
 - `ml/runs/f850/ppg_compare_ENS.json`, `.md` -- eslesmis fark (gitignore)
+
+### 108.67 F8-50.27: P11 -- DAgger turu 5 sonrasi olcum
+
+P11 (`all_dagger5.npz`, 380056 pozisyon, recete P8/P9/P10 ile ayni)
+gnubg 2-ply onbelleginde ER **0,003044** (tam isabet 0,7890) verdi;
+P8 0,004010, P9 0,004027, topluluk (P11+P8+P9) 0,003268, oracle
+0,001741. Esli bootstrap: P11 - P8 = **-0,000966 [-0,001262;
+-0,000676]** (anlamli), P11 - P10 = **-0,000864 [-0,001147;
+-0,000582]** (anlamli). Egitim 10 sa 19 dk, `bestStep` 495000.
+
+Olcekleme egimi (ER ~ N^-0,25) korpus 2,06 kat buyuyunce -%16,6
+ongoruyordu; olculen -%22,1. Uc fazin hepsi dustu (bar -%25,8,
+contact -%19,7, race -%33,0).
+
+Maskeleme karisikligi: tur 5 `label-policy` ile etiketlendigi icin
+`all_dagger5.npz`'de maskedCandidateRate 0,327 (P10'da 0,0). Ayni
+korpus uzerinde P8 (0,6404) ile P9 (0,0) arasindaki fark +0,000017 ve
+anlamsiz oldugu icin maskeleme orani ER'yi etkilemiyor; kazanc korpus
+buyuklugune yazilabilir.
+
+P11 ile P10 ayri `er_score` kosularinda oldugu icin yeni
+`ml/artifacts/f850/er_compare.py` iki dosyayi vaka adina gore hizalar
+ve `er_power_report.paired` ile esli bootstrap yapar.
+
+### 108.68 Dosyalar
+
+- `ml/artifacts/f850/er_compare.py` -- iki `er_score` dosyasini esli karsilastirir
+- `ml/runs/f850/P11_gammon/` -- checkpoint, ONNX, parity, train_report (gitignore)
+- `ml/runs/f850/er_score_P11.json`, `er_report_P11.json` -- olcum (gitignore)
+- `ml/runs/f850/er_compare_P11_P10.json` -- P11 - P10 esli fark (gitignore)
