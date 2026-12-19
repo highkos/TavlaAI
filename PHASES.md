@@ -15598,3 +15598,137 @@ etkisi olculmedi. Once korpus.
 - `ml/artifacts/f850/run_dagger6.ps1` -- DAgger tur 6 surucusu (hazir)
 - `ml/runs/f850/ppg_P11_2ply.jsonl`, `.json`, `.md` -- P11 kayitlari (gitignore)
 - `ml/runs/f850/ppg_compare_P11.json`, `.md` -- eslesmis fark (gitignore)
+
+### 103.80 F8-50.30 -- oyun yollari: arama (search1) politika kafasindan 2,5 kat daha kotu
+
+#### 103.80.1 Olcum
+
+`er_score.py` yalnizca politika kafasini olcuyordu. Yeni `er_score_path.py`
+ayni 6811 vakalik onbellek referansina karsi `er_paths` secicilerini
+kullanarak uc yolu olcer:
+
+| Yol | Ne yapar | ER | Tam isabet |
+|---|---|---|---|
+| `policy` | politika kafasi argmax'i | **0,003044** | 0,7890 |
+| `value` | deger kafasi (`probs` -> equity) argmax'i | 0,005090 | 0,7459 |
+| `search1` | 1-ply arama: `V1(a) = -E[max_o V_o(o)]` | 0,007581 | 0,7202 |
+| Oracle (ucunun en iyisi) | -- | 0,001262 | -- |
+
+Esli bootstrap (taban `policy`):
+
+| A | A-B | %95 GA | Anlamli |
+|---|---|---|---|
+| `value` | +0,002046 | [+0,001624, +0,002490] | EVET |
+| `search1` | +0,004536 | [+0,003973, +0,005121] | EVET |
+
+Yani 1-ply arama ER'yi **2,5 katina** cikariyor. 103.59'un "deger kafasi
+zayif" teshisi dogrulandi: `search1`'in yaprak degerleri `probs` kafasindan
+geliyor ve o kafa siralama olarak politika kafasindan 1,67 kat daha kotu.
+
+#### 103.80.2 Hata yapisi: ER'nin %33'u 76 vakadan geliyor
+
+P11'in 6811 vakadaki kayip dagilimi:
+
+| Esik | Vaka | Oran | Toplam kaybin payi | Esik duzeltilse ER |
+|---|---|---|---|---|
+| > 0,05 | 76 | %1,1 | **%33,0** | 0,00204 |
+| > 0,02 | 304 | %4,5 | %66,3 | 0,00102 |
+| > 0,01 | 576 | %8,5 | %85,8 | 0,00043 |
+
+Faz kirilimi:
+
+| Faz | Vaka | Ortalama kayip | Buyuk hata (>0,05) | Kaybin payi |
+|---|---|---|---|---|
+| contact | 4143 | 0,00326 | 52 | %65,2 |
+| bar | 2126 | 0,00316 | 24 | %32,4 |
+| race | 542 | 0,00092 | **0** | %2,4 |
+
+Yaris neredeyse cozulmus (0 buyuk hata, kaybin %2,4'u). ER temas ve barda.
+
+#### 103.80.3 Politika logit marji buyuk hatayi ongoruyor
+
+Politika kafasinin en iyi iki aday arasindaki logit farki (marj):
+
+| Marj | Vaka | Ortalama kayip | Buyuk hata |
+|---|---|---|---|
+| [0, 0,5) | 3122 | 0,00531 | 54 (%1,7) |
+| [0,5, 1) | 1239 | 0,00217 | 12 (%1,0) |
+| [1, 2) | 1069 | 0,00128 | 9 (%0,8) |
+| [2, 4) | 794 | 0,00015 | 1 (%0,1) |
+| [4, 8) | 476 | 0,00000 | 0 |
+| >= 8 | 111 | 0,00000 | 0 |
+
+76 buyuk hatanin **hepsi** marj < 2,1; 54'u marj < 0,5. Marj >= 4 olan
+587 vakada kayip **tam olarak sifir**.
+
+#### 103.80.4 Secici arama ise yaramiyor
+
+"Marj dusukse aramaya basvur" kollari (esik T: marj < T ise `search1`,
+degilse `policy`):
+
+| T | Vaka | Melez ER |
+|---|---|---|
+| 0 (yalniz politika) | 0 | 0,003044 |
+| 0,05 | 501 | **0,003027** |
+| 0,1 | 930 | 0,003124 |
+| 0,2 | 1663 | 0,003546 |
+| 0,5 | 3122 | 0,004586 |
+| 2,0 | 5430 | 0,006776 |
+
+En iyi melez 0,003027 -- politika 0,003044'e gore 0,000017, yani gurultu.
+Arama buyuk hatayi duzeltiyor (76 vakada 0,0900 -> 0,0389) ama marj dusuk
+olup hata olmayan 3046 vakada 0,0039 -> 0,0078 kaybettiriyor; marj bu
+ikisini ayiramiyor.
+
+#### 103.80.5 Politika kafasini yaprak degeri olarak kullanmak
+
+Politika kafasi (`policy_logit`) da afterstate basina tek sayi uretir ve
+siralama olarak `probs` kafasindan iyi. `search1logit` yolu yaprak
+degerlerini ondan okur:
+
+| Vaka kumesi | `policy` | `search1` | `search1logit` |
+|---|---|---|---|
+| 76 buyuk hata | 0,089987 | 0,038908 | **0,030579** |
+| 400 dusuk marjli, hata olmayan | 0,003880 | 0,007802 | 0,021530 |
+
+Buyuk hatada daha iyi (0,0306), ama diger her yerde cok daha kotu (0,0215).
+Logit kafasi aday siralamasi icin egitildi, equity olceginde degil:
+logit -> equity dogrusal kalibrasyonu (korelasyon 0,901, egim 0,0711)
+`search1cal` yolunu `search1logit` ile **birebir ayni** yapiyor, cunku
+pozitif dogrusal donusum `-E[max_o V_o]`'nin argmax'ini degistirmez.
+
+#### 103.80.6 Buyuk hatalarin bir kismi 2-ply'a ozel
+
+Ayni 6811 vaka icin 0-ply referansi da uretildi (`er_ref_8505_p0.json`):
+
+| Olcum | Deger |
+|---|---|
+| P11 vs 2-ply ER | 0,003044 |
+| P11 vs 0-ply ER | 0,003354 |
+| 76 buyuk hatanin 0-ply kaybi > 0,05 | 29 |
+| 76 buyuk hatanin 0-ply kaybi = 0 | 15 |
+
+Yani buyuk hatalarin ~%20'si 2-ply'in 0-ply'dan farkli gordugu pozisyonlar;
+modelin hamlesi 0-ply'da en iyisi. Bu, ER'nin bir kisminin **etiket
+gurultusu** oldugunu gosteriyor (2-ply referansin kendisi tartismali).
+
+#### 103.80.7 Sonuc
+
+1. **Arama kaldiracı bu deger kafasiyla kapali.** `search1` ER'yi 2,5
+   katina cikariyor; secici kullanimi da kazanc vermiyor.
+2. **ER buyuk hatalarda yogunlasiyor** (%1,1 vaka = %33 kayip) ve marj
+   bunlari kismen ongoruyor, ama arama ile duzeltilemiyor.
+3. **Yaris cozuldu**; kalan acik temas + bar.
+4. **Korpus buyuklugu ana kol olmaya devam ediyor** (P12 egitimde).
+
+### 103.81 Dosyalar
+
+- `ml/artifacts/f850/er_score_path.py` -- oyun yolu ER olcumu
+  (`policy`/`value`/`search1`/`search1logit`/`search1cal`, `--only`, `--calib`)
+- `ml/artifacts/f850/run_dagger.ps1` -- parametreli DAgger surucusu (tur 7+)
+- `ml/artifacts/f850/run_train.ps1` -- parametreli egitim+olcum surucusu (P13+)
+- `ml/er_paths.py` -- `search1_values`/`choose_search1` `value_fn` parametresi
+- `ml/runs/f850/er_paths_P11_pv.json`, `er_paths_P11.json`,
+  `er_paths_P11_all.json`, `er_paths_P11_report.json` (gitignore)
+- `ml/runs/f850/er_blunder76*.json`, `er_lowmargin400*.json` (gitignore)
+- `ml/runs/f850/er_ref_8505_p0.json` -- 0-ply referans onbellegi (gitignore)

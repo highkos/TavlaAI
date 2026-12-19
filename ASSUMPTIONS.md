@@ -13893,3 +13893,28 @@ Sonuc F8-50.26'da.
   +0,000336; acigin %74,2'si P8'den beri kapandi. Egim korpusu 1,53
   kat buyutmenin ER'yi ~0,00265'e indirecegini ongoruyor. **Kabul
   edildi**: tur 6 hedefi gnubg 0-ply'i gecmektir.
+
+### F8-50.30
+
+- **Arama kaldiracı bu deger kafasiyla kapali.** `search1` ER'yi 0,003044
+  -> 0,007581 (2,5 kat) cikariyor; `value` 0,005090. Esli bootstrap iki
+  farki da anlamli buluyor. Secici kullanim (marj < T ise arama) en iyi
+  0,003027 veriyor -- 0,000017, gurultu. **Kabul edildi**: arama, deger
+  kafasi siralama olarak politika kafasina yetisene kadar kaldirac degil.
+- **ER buyuk hatalarda yogunlasiyor.** 76 vaka (%1,1) toplam kaybin
+  %33,0'u; 304 vaka (%4,5) %66,3'u. Marj >= 4 olan 587 vakada kayip tam
+  olarak sifir. **Kabul edildi**: ER olcutu bu kuyruga duyarli; buyuk
+  hata sayisi ikincil bir tani olcutu olarak raporlanir.
+- **Yaris cozuldu.** 542 yaris vakasinda 0 buyuk hata, kaybin %2,4'u.
+  **Kabul edildi**: DAgger kotasi (contact %60 / bar %25 / race %15)
+  degistirilmez; yaris payi zaten kaybin kucuk bir kismi.
+- **Buyuk hatalarin ~%20'si 2-ply'a ozel.** 76 buyuk hatanin 15'i 0-ply
+  referansinda en iyi hamle, 29'u 0-ply'da da buyuk hata. **Kabul
+  edildi**: ER'nin bir tabani etiket gurultusudur; 2-ply referansin
+  kendisi tartismali oldugu icin ER'de 0,0002-0,0003'luk bir taban
+  beklenir.
+- **Politika kafasi yaprak degeri olarak kalibre edilemez.** Logit ->
+  equity dogrusal kalibrasyonu (korelasyon 0,901) `search1` sonucunu
+  birebir degistirmiyor, cunku pozitif dogrusal donusum
+  `-E[max_o V_o]`'nin argmax'ini korur. **Kabul edildi**: logit kafasi
+  arama yapragi olarak kullanilmaz.

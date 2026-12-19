@@ -32,13 +32,26 @@ import gnubg_er  # noqa: E402
 from ensemble_er import _balanced_sample  # noqa: E402
 
 
-def _choose(path: str, scorer, case: dict) -> tuple[int, int]:
+def _choose(path: str, scorer, case: dict, calib=None) -> tuple[int, int]:
     if path == "policy":
         return er_paths.choose_policy(scorer, case), 0
     if path == "value":
         return er_paths.choose_value(scorer, case), 0
     if path == "search1":
         return er_paths.choose_search1(scorer, case)
+    if path == "search1logit":
+        # F8-50.30: yaprak degerleri politika kafasindan (``policy_logit``).
+        return er_paths.choose_search1(scorer, case, value_fn=scorer.logits)
+    if path == "search1cal":
+        # F8-50.30: logit -> equity dogrusal kalibrasyonu (``--calib``).
+        if calib is None:
+            raise ValueError("search1cal icin --calib gerekli")
+        scale, bias = calib
+
+        def _fn(vectors):
+            return [scale * v + bias for v in scorer.logits(vectors)]
+
+        return er_paths.choose_search1(scorer, case, value_fn=_fn)
     raise ValueError("bilinmeyen yol: %r" % (path,))
 
 
@@ -56,7 +69,19 @@ def main() -> int:
         default=None,
         help="vaka adlarindan olusan JSON liste; verilirse yalnizca bunlar olculur",
     )
+    ap.add_argument(
+        "--calib",
+        default=None,
+        help="search1cal icin 'scale,bias' (logit -> equity dogrusal kalibrasyon)",
+    )
     args = ap.parse_args()
+    calib = None
+    if args.calib:
+        parts = [float(x) for x in args.calib.split(",")]
+        if len(parts) != 2:
+            print("hata: --calib 'scale,bias' biciminde olmali", file=sys.stderr)
+            return 1
+        calib = (parts[0], parts[1])
 
     paths = [p.strip() for p in args.paths.split(",") if p.strip()]
     cache = json.load(io.open(args.cache, encoding="utf-8"))
@@ -92,7 +117,7 @@ def main() -> int:
             "choices": {},
         }
         for path in paths:
-            chosen, _terminal = _choose(path, scorer, case)
+            chosen, _terminal = _choose(path, scorer, case, calib)
             row["choices"][path] = {
                 "index": int(chosen),
                 "loss": round(best_equity - ref[chosen], 6),

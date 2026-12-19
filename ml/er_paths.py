@@ -180,7 +180,7 @@ def choose_ensemble(scorers: Sequence[gnubg_er.OnnxScorer], case: dict[str, Any]
 
 
 def search1_values(
-    scorer: gnubg_er.OnnxScorer, case: dict[str, Any]
+    scorer: gnubg_er.OnnxScorer, case: dict[str, Any], *, value_fn: Any = None
 ) -> tuple[list[float], int]:
     """Her aday afterstate icin 1-ply degeri; (degerler, terminal_aday_sayisi).
 
@@ -194,10 +194,14 @@ def search1_values(
     candidates = [
         (a["board"], a["whiteOff"], a["blackOff"]) for a in case["afterStates"]
     ]
+    # F8-50.30: ``value_fn`` verilirse yaprak degerleri o kafadan okunur
+    # (tipik: ``scorer.logits`` -- politika kafasi da afterstate basina tek
+    # sayi uretir ve siralama olarak ``probs`` kafasindan iyidir).
+    value_fn = scorer.values if value_fn is None else value_fn
 
     # 1) Adaylarin kendi degerleri (rakip bakisi) -- rakip oynayamazsa gerekli.
     own_vectors = _vectors_for(candidates, opponent)
-    own_values = scorer.values(own_vectors)
+    own_values = value_fn(own_vectors)
 
     # 2) Her aday icin rakibin 21 zarina ait afterstate'leri topla.
     flat_vectors: list[list[float]] = []
@@ -219,7 +223,7 @@ def search1_values(
             per_roll.append((start, len(flat_vectors)))
         spans.append(per_roll)
 
-    flat_values = scorer.values(flat_vectors) if flat_vectors else []
+    flat_values = value_fn(flat_vectors) if flat_vectors else []
 
     # F7-80: rakibin **terminal** afterstate'leri deger kafasindan degil
     # oyun kuralindan gelir. Eski kod bunlari deger kafasiyla tahmin ediyordu;
@@ -268,10 +272,10 @@ def search1_values(
 
 
 def choose_search1(
-    scorer: gnubg_er.OnnxScorer, case: dict[str, Any]
+    scorer: gnubg_er.OnnxScorer, case: dict[str, Any], *, value_fn: Any = None
 ) -> tuple[int, int]:
     """1-ply arama argmax'i; (indeks, terminal_aday_sayisi)."""
-    values, terminal_count = search1_values(scorer, case)
+    values, terminal_count = search1_values(scorer, case, value_fn=value_fn)
     return max(range(len(values)), key=lambda i: values[i]), terminal_count
 
 

@@ -10006,3 +10006,52 @@ alti.
 - `ml/artifacts/f850/run_dagger6.ps1` -- DAgger tur 6 surucusu (hazir)
 - `ml/runs/f850/ppg_P11_2ply.jsonl`, `.json`, `.md` -- P11 kayitlari (gitignore)
 - `ml/runs/f850/ppg_compare_P11.json`, `.md` -- eslesmis fark (gitignore)
+
+### 108.71 F8-50.30: oyun yollari -- arama politika kafasindan 2,5 kat daha kotu
+
+`er_score.py` yalnizca politika kafasini olcuyordu. Yeni
+`ml/artifacts/f850/er_score_path.py` ayni 6811 vakalik onbellek referansina
+karsi `er_paths` secicilerini kullanarak `policy`/`value`/`search1`
+yollarini olcer; cikti semasi `er_score.py` ile ayni oldugu icin
+`er_power_report.py` ve `er_compare.py` dogrudan uygulanir.
+
+P11 icin: `policy` 0,003044 (tam isabet 0,7890), `value` 0,005090 (0,7459),
+`search1` 0,007581 (0,7202), oracle 0,001262. Esli bootstrap (taban
+`policy`): `value` +0,002046 [+0,001624, +0,002490], `search1` +0,004536
+[+0,003973, +0,005121] -- ikisi de anlamli derecede kotu. 1-ply arama ER'yi
+2,5 katina cikariyor; yaprak degerleri `probs` kafasindan geliyor ve o kafa
+siralama olarak politika kafasindan 1,67 kat daha kotu.
+
+Hata yapisi: 76 vaka (%1,1) toplam kaybin %33,0'unu, 304 vaka (%4,5)
+%66,3'unu uretiyor. Faz kirilimi: contact %65,2 (52 buyuk hata), bar %32,4
+(24), race %2,4 (**0** buyuk hata). Yaris cozuldu.
+
+Politika logit marji buyuk hatayi ongoruyor: marj >= 4 olan 587 vakada
+kayip tam olarak sifir; 76 buyuk hatanin hepsi marj < 2,1. Ama secici
+arama ise yaramiyor: "marj < T ise search1" kollarinda en iyi ER 0,003027
+(T=0,05, 501 vaka) -- politika 0,003044'e gore 0,000017, gurultu. Arama
+buyuk hatayi duzeltiyor (0,0900 -> 0,0389) ama marj dusuk olup hata
+olmayan 3046 vakada 0,0039 -> 0,0078 kaybettiriyor.
+
+Politika kafasini yaprak degeri olarak kullanmak (`search1logit`) buyuk
+hatada daha iyi (0,0306) ama diger her yerde cok daha kotu (0,0215).
+Logit -> equity dogrusal kalibrasyonu (korelasyon 0,901) sonucu
+degistirmiyor: pozitif dogrusal donusum `-E[max_o V_o]`'nin argmax'ini
+korur.
+
+0-ply referansi da uretildi: P11 vs 0-ply ER 0,003354 (2-ply'a karsi
+0,003044). 76 buyuk hatanin 29'u 0-ply'da da buyuk hata, 15'i 0-ply'da
+en iyi hamle -- yani buyuk hatalarin ~%20'si 2-ply'a ozel, etiket
+gurultusu.
+
+Sonuc: arama kaldiracı bu deger kafasiyla kapali; korpus buyuklugu ana kol
+olmaya devam ediyor (P12 egitimde).
+
+### 108.72 Dosyalar
+
+- `ml/artifacts/f850/er_score_path.py` -- oyun yolu ER olcumu
+- `ml/artifacts/f850/run_dagger.ps1` -- parametreli DAgger surucusu (tur 7+)
+- `ml/artifacts/f850/run_train.ps1` -- parametreli egitim+olcum surucusu (P13+)
+- `ml/er_paths.py` -- `search1_values`/`choose_search1` `value_fn` parametresi
+- `ml/runs/f850/er_paths_P11_*.json`, `er_blunder76*.json`,
+  `er_lowmargin400*.json`, `er_ref_8505_p0.json` (gitignore)
