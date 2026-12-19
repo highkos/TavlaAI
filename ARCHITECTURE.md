@@ -10072,3 +10072,39 @@ olmaya devam ediyor (P12 egitimde).
 - `ml/er_paths.py` -- `search1_values`/`choose_search1` `value_fn` parametresi
 - `ml/runs/f850/er_paths_P11_*.json`, `er_blunder76*.json`,
   `er_lowmargin400*.json`, `er_ref_8505_p0.json` (gitignore)
+
+### 108.73 F8-50.29: P12 -- korpus %52 buyudu, ER degismedi
+
+`run_p12.ps1` recetesi P8..P11 ile birebir ayni, tek degisken korpus:
+`all_dagger6.npz` (578118 pozisyon). Egitim 10 sa 30 dk, `bestStep`
+487000, `valTop1` 0,8036, `valCe` 0,10602, `valueMse` 0,01534.
+
+P12 ER **0,002974** (tam isabet 0,7880); P8'e gore -0,001037
+[-0,001346; -0,000736] anlamli. P11 - P12 = +0,000070
+[-0,000148; +0,000296] **anlamsiz** (P12 402, P11 398 vakada daha iyi,
+6011 esit). Topluluk (P12+P8+P9) 0,003158 -- P12'nin tek basina
+0,002974'unden kotu, cunku P8/P9 artik cok uzak.
+
+Olcekleme egimi (ER ~ N^-0,25) 1,521 kat buyume icin -%9,96
+(0,002741) ongoruyordu; olculen -%2,30. Ongorulen kazanc 0,000303,
+bootstrap araliginin ust siniri 0,000296 -- sinirda disarida. Egim
+kirildi.
+
+Mekanizma: P12, P11'in 76 buyuk hatasinin 28'ini duzelti (o 76 vakada
+0,0900 -> 0,0586) ama 21 yeni buyuk hata uretti (0,0755). Buyuk hata
+76 -> 69, kaybin payi %33,0 -> %29,2; 0,01-0,05 bandinda kayip biraz
+artti. Toplam ER ayni.
+
+gnubg 0-ply'a mesafe 0,000266 (P8 -> P12 acigin %79,6'si kapandi;
+P11'de %74,2).
+
+Sonuc: korpus buyuklugu kolu doydu, model 2-ply etiket tavanina dayandi.
+Kalan aday: deger kafasini guclendirmek (`--value-listwise-weight`
+0,5 -> 2,0) -- arama kaldiracini acmak icin.
+
+### 108.74 Dosyalar
+
+- `ml/artifacts/f850/run_p12.ps1` -- P12 egitim + ER + karsilastirma surucusu
+- `ml/runs/f850/er_score_P12.json`, `er_report_P12.json`,
+  `er_compare_P12_P11.json` (gitignore)
+- `ml/runs/f850/P12_gammon/` -- P12 denetim noktasi ve ONNX (gitignore)

@@ -15790,3 +15790,109 @@ olur. Tek degiskenli, 10 saatlik bir egitim gerektirir.
   `er_paths_P11_topk.json` (gitignore)
 - `ml/runs/f850/er_ref_8505_p0.json` -- 0-ply referans onbellegi (gitignore)
 
+### 103.82 F8-50.29 -- P12: korpus %52 buyudu, ER degismedi (olcekleme egimi kirildi)
+
+#### 103.82.1 Kurulum
+
+`ml/artifacts/f850/run_p12.ps1`: recete P8/P9/P10/P11 ile birebir ayni
+(`large`, higgins-value simetri, 500000 adim, cosine, tohum 0), tek
+degisken korpus: `all_dagger6.npz` (578118 pozisyon, DAgger turu 6 dahil).
+Egitim 10:09:50 -> 20:39:31 (**10 sa 30 dk**), `bestStep` 487000,
+`valTop1` 0,8036, `valCe` 0,10602, `valueMse` 0,01534.
+
+Olcum: `er_score.py` ayni 6811 vakalik gnubg 2-ply onbellegi uzerinde
+P12 + P8 + P9; esli bootstrap `er_power_report.py --base P8_gammon`;
+P12 - P11 `er_compare.py`.
+
+#### 103.82.2 Olcum
+
+| Model | ER | tam isabet | P8'e gore fark | %95 GA | anlamli |
+| --- | --- | --- | --- | --- | --- |
+| **P12** | **0,002974** | **0,7880** | **-0,001037** | [-0,001346; -0,000736] | **EVET** |
+| P11 | 0,003044 | 0,7890 | -0,000966 | [-0,001262; -0,000676] | EVET |
+| P8 | 0,004010 | 0,7683 | -- | -- | -- |
+| P9 | 0,004027 | 0,7508 | +0,000017 | [-0,000253; +0,000286] | hayir |
+| topluluk (P12+P8+P9) | 0,003158 | 0,7905 | -0,000853 | [-0,001090; -0,000623] | EVET |
+| oracle | 0,001657 | -- | -- | -- | -- |
+
+P11 - P12 = **+0,000070 [-0,000148; +0,000296]**, anlamli: **hayir**.
+P12 402 vakada, P11 398 vakada daha iyi, 6011 vaka esit.
+
+Faz kirilimi (P12):
+
+| Faz | n | P12 ER | buyuk hata (>0,05) |
+| --- | --- | --- | --- |
+| bar | 2126 | 0,003002 | 25 |
+| contact | 4143 | 0,003222 | 44 |
+| race | 542 | 0,000967 | 0 |
+
+#### 103.82.3 Olcekleme egimi kirildi
+
+F8-50.22'nin egimi (ER ~ N^-0,25) korpus 1,521 kat buyuyunce
+**-%9,96** (0,003044 -> 0,002741) ongoruyordu. Olculen **-%2,30**
+(0,002974). Ongorulen kazanc 0,000303, esli bootstrap araliginin ust
+siniri 0,000296 -- yani egimin ongorusu **sinirda disarida**.
+
+P10 -> P11'de (2,06 kat) egim -%16,6 ongorup -%22,1 olculmustu; simdi
+1,52 kat icin -%9,96 ongorup -%2,30 olculdu. Egim artik tutmuyor.
+
+#### 103.82.4 Neden: eski hatalar duzeldi, yenileri geldi
+
+P12, P11'in 76 buyuk hatasinin **28'ini duzelti** (o 76 vakada ortalama
+kayip 0,0900 -> 0,0586) ama **21 yeni buyuk hata** uretti (ortalama
+0,0755). Kesisim 48.
+
+| | P11 | P12 |
+| --- | --- | --- |
+| buyuk hata (>0,05) | 76 (%1,1) | 69 (%1,0) |
+| kaybin payi | %33,0 | %29,2 |
+| >0,02 | 304 (%4,5) | 310 (%4,6) |
+| >0,01 | 576 (%8,5) | 586 (%8,6) |
+
+Yani P12 buyuk hata sayisini 76 -> 69 dusurdu, ama 0,01-0,05 bandinda
+kaybi biraz artirdi; toplam ER ayni kaldi.
+
+#### 103.82.5 gnubg tavanina mesafe
+
+| Referans | ER | P12 - referans |
+| --- | --- | --- |
+| gnubg 1-ply | 0,001835 | +0,001139 |
+| gnubg 0-ply (statik) | 0,002708 | **+0,000266** |
+| P12 | 0,002974 | -- |
+
+P8 -> P12, gnubg 0-ply'a olan acigin **%79,6'sini** kapatti
+(0,001302 -> 0,000266). P11'de bu %74,2'ydi.
+
+#### 103.82.6 Topluluk artik tek modeli gecmiyor
+
+P12+P8+P9 toplulugu 0,003158 -- P12'nin tek basina 0,002974'unden
+**kotu**. Onceki turlarda topluluk tek modeli geciyordu (P11+P8+P9
+0,003268 < P11 0,003044 degil, ama P8 doneminde geciyordu). Sebep:
+P8 ve P9 artik P12'den cok uzak (0,004010 / 0,004027) ve ortalama logit'i
+asagi cekiyor. Topluluk yalnizca benzer gucte modellerle anlamli.
+
+#### 103.82.7 Yorum
+
+**Korpus buyuklugu kolu doyuma ulasti.** Iki turdur korpus buyuyor ve
+ER dusuyordu; bu tur %52 buyume olcum gurultusunun altinda kaldi.
+Model gnubg 0-ply'a 0,000266 ER uzakta -- 2-ply etiket tavanina dayandi.
+
+Bu, F8-50.30'un bulgusuyla birlikte okunmali: arama kaldiracı deger
+kafasi zayif oldugu icin kapali, korpus kolu da doydu. Kalan iki aday:
+
+1. **Deger kafasini guclendirmek** (F8-50.31): `--value-listwise-weight`
+   0,5 -> 2,0. Deger kafasi politika kafasinin 1,67 kat gerisinde ve
+   arama yapragi olarak kullanilamiyor. Bu duzelirse `search1` kaldirac
+   olur (gnubg1 - gnubg0 = 0,000873).
+2. **Daha uzun egitim**: `valCe` 500000 adimda hala dusuyor (P12 best
+   487000, P11 best 495000). Ama 103.48'de +100000 adim anlamsiz
+   cikmisti.
+
+Sira: (1) once -- cunku tek basina en buyuk ve en temelli acik.
+
+### 103.83 Dosyalar
+
+- `ml/artifacts/f850/run_p12.ps1` -- P12 egitim + ER + karsilastirma surucusu
+- `ml/runs/f850/er_score_P12.json`, `er_report_P12.json`,
+  `er_compare_P12_P11.json` (gitignore)
+- `ml/runs/f850/P12_gammon/` -- P12 denetim noktasi ve ONNX (gitignore)

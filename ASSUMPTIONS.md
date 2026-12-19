@@ -13918,3 +13918,33 @@ Sonuc F8-50.26'da.
   birebir degistirmiyor, cunku pozitif dogrusal donusum
   `-E[max_o V_o]`'nin argmax'ini korur. **Kabul edildi**: logit kafasi
   arama yapragi olarak kullanilmaz.
+
+### F8-50.29
+
+- **Korpus buyuklugu kolu doydu.** 380056 -> 578118 pozisyon (%52,1)
+  buyume ER'yi 0,003044 -> 0,002974 dusurdu; fark +0,000070
+  [-0,000148; +0,000296] anlamsiz. Olcekleme egimi (ER ~ N^-0,25)
+  -%9,96 ongoruyordu, olculen -%2,30; ongorulen kazanc 0,000303
+  bootstrap araliginin ust siniri 0,000296'nin hemen disinda. **Kabul
+  edildi**: DAgger turu 7 (korpusu ~780K'ya cikarmak) oncelikli kol
+  degil; ayni buyume baska bir kolda denenmeden tekrarlanmaz.
+- **Model 2-ply etiket tavanina dayandi.** gnubg 0-ply'a mesafe 0,000266
+  (P8 -> P12 acigin %79,6'si kapandi). **Kabul edildi**: ER'de 0,0002-0,0003
+  taban beklenir; bu tabanin altina inmek icin etiket derinligi ya da
+  farkli bir hedef gerekir.
+- **P12 eski hatalari duzeltip yenilerini uretiyor.** P11'in 76 buyuk
+  hatasinin 28'i duzeldi (0,0900 -> 0,0586), 21 yeni buyuk hata geldi
+  (0,0755). Buyuk hata 76 -> 69, toplam ER ayni. **Kabul edildi**: buyuk
+  hata sayisi tek basina ilerleme olcutu degil; ER ile birlikte okunur.
+- **Topluluk yalnizca benzer gucte modellerle anlamli.** P12+P8+P9
+  toplulugu 0,003158 -- P12'nin tek basina 0,002974'unden kotu. **Kabul
+  edildi**: topluluk kurulurken en guclu modele yakin modeller secilir;
+  zayif modeller ortalama logit'i asagi ceker.
+- **Deger kafasi politika kafasinin 1,67 kat gerisinde ve arama yapragi
+  olamiyor.** `topk` yeniden siralama (politikanin ilk k adayi) bile
+  `policy` 0,003044'e karsi 0,004117 (k=2) veriyor. Iki kafanin hata
+  kumeleri ayrik: deger 377 vakada (%5,5) iyi, 720 vakada (%10,6) kotu;
+  politikanin 76 buyuk hatasinda deger 39'unda daha iyi, ama degerin 155
+  buyuk hatasinin 119'unda politika dogru. **Kabul edildi**: siradaki kol
+  deger kafasini guclendirmek (`--value-listwise-weight` 0,5 -> 2,0);
+  arama kaldiracı o zamana kadar kapali kalir.
