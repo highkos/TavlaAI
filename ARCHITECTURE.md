@@ -10108,3 +10108,37 @@ Kalan aday: deger kafasini guclendirmek (`--value-listwise-weight`
 - `ml/runs/f850/er_score_P12.json`, `er_report_P12.json`,
   `er_compare_P12_P11.json` (gitignore)
 - `ml/runs/f850/P12_gammon/` -- P12 denetim noktasi ve ONNX (gitignore)
+
+### 108.75 F8-50.31: deger kafasi kaldiraci curudu, politika 100K'da doydu
+
+`--value-listwise-weight` 0,5 -> 2,0 (P13v pilot, 100000 adim, ayni
+korpus/tohum/recete). Deger kafasi tek basina %11,6 iyilesti
+(0,005090 -> 0,004501) ama `search1` %10,5 kotulesti
+(0,007581 -> 0,008378). Sebep: listwise agirligi 2,0 kalibrasyonu
+bozuyor (`valValueMse` 0,01534 -> 0,01854); `search1` `-E[max_o V_o]`
+hesapladigi icin hem siralama hem kalibrasyon ister.
+
+Arama yapisal olarak kapali: deger kafasi RMSE'si 0,124, adaylar arasi
+medyan equity farki 0,027 -- hata sinyalin 4,6 kati. `cand_equity`
+std'si 0,7712, R^2 = 0,974; hamle secimi kalan %2,6'da belirleniyor.
+Hedef fonksiyonu degistirmek bunu asmaz.
+
+Yan bulgu 1: politika kafasi 100000 adimda doyuyor. Pilot 100K policy ER
+0,002963 = P12 500K 0,002974. `valCe` 0,11036 vs 0,10602 (hala dusuyor)
+ama ER degismiyor. 500000 adimlik butce 5 kat israf; deneyler 100K
+(1 sa 45 dk) ile kosulur.
+
+Yan bulgu 2: esit gucte iki modelin toplulugu (P12 + P13v pilot ortalama
+logiti) 0,002837 -- P12 tek basina 0,002974. Fark -0,000137
+[-0,000297, +0,000028], anlamli degil ama yon dogru. `er_score_path.py`'ye
+`ensemble` yolu eklendi (`--model A,B`).
+
+Kalan tek somut kaldirac: esit gucte 3-4 modelin toplulugu.
+
+### 108.76 Dosyalar
+
+- `ml/artifacts/f850/run_p13v_pilot.ps1` -- P13v pilot surucusu
+- `ml/artifacts/f850/er_score_path.py` -- `ensemble` yolu, `--model A,B`
+- `ml/runs/f850/er_paths_P13v_pilot.json`, `er_paths_P13v_pilot_all.json`,
+  `er_paths_ens_P12_P13v.json`, `er_compare_ens_P12_P13v.json` (gitignore)
+- `ml/runs/f850/P13v_pilot/` -- pilot denetim noktasi ve ONNX (gitignore)

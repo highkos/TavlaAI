@@ -52,7 +52,14 @@ def _choose_topk(scorer, case: dict, k: int) -> int:
     return max(short, key=lambda i: values[i])
 
 
-def _choose(path: str, scorer, case: dict, calib=None, topk: int = 3) -> tuple[int, int]:
+def _choose(
+    path: str, scorer, case: dict, calib=None, topk: int = 3, scorers=None
+) -> tuple[int, int]:
+    if path == "ensemble":
+        # F8-50.31: esit gucte modellerin ortalama logit'i (bkz. er_paths).
+        if not scorers:
+            raise ValueError("ensemble yolu icin birden fazla --model gerekli")
+        return er_paths.choose_ensemble(scorers, case), 0
     if path == "policy":
         return er_paths.choose_policy(scorer, case), 0
     if path == "value":
@@ -82,7 +89,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", type=Path, required=True)
     ap.add_argument("--selfplay", type=Path, required=True)
-    ap.add_argument("--model", type=Path, required=True)
+    ap.add_argument(
+        "--model",
+        type=str,
+        required=True,
+        help="ONNX yolu; 'ensemble' yolu icin virgulle ayrilmis liste",
+    )
     ap.add_argument("--paths", default="policy,value,search1")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--quiet", action="store_true")
@@ -133,7 +145,9 @@ def main() -> int:
             print("hata: --only hicbir vakayla eslesmedi", file=sys.stderr)
             return 1
 
-    scorer = gnubg_er.OnnxScorer(args.model)
+    model_paths = [Path(p.strip()) for p in args.model.split(",") if p.strip()]
+    scorers = [gnubg_er.OnnxScorer(p) for p in model_paths]
+    scorer = scorers[0]
     per_case: list[dict] = []
     for index, (case, cached) in enumerate(pairs, start=1):
         ref = cached["ref"]
@@ -146,7 +160,9 @@ def main() -> int:
             "choices": {},
         }
         for path in paths:
-            chosen, _terminal = _choose(path, scorer, case, calib, args.topk)
+            chosen, _terminal = _choose(
+                path, scorer, case, calib, args.topk, scorers
+            )
             row["choices"][path] = {
                 "index": int(chosen),
                 "loss": round(best_equity - ref[chosen], 6),
@@ -172,7 +188,7 @@ def main() -> int:
 
     out = {
         "selfplay": str(args.selfplay),
-        "model": str(args.model),
+        "model": ",".join(str(p) for p in model_paths),
         "limit": cache["limit"],
         "seed": cache["seed"],
         "referencePlies": cache["referencePlies"],

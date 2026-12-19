@@ -13948,3 +13948,28 @@ Sonuc F8-50.26'da.
   buyuk hatasinin 119'unda politika dogru. **Kabul edildi**: siradaki kol
   deger kafasini guclendirmek (`--value-listwise-weight` 0,5 -> 2,0);
   arama kaldiracı o zamana kadar kapali kalir.
+
+### F8-50.31
+
+- **Deger kafasini listwise agirligiyla guclendirmek arama kaldiracini
+  acmiyor.**
+  iyilestirdi (0,005090 -> 0,004501) ama `search1` %10,5 kotulesti
+  (0,007581 -> 0,008378); `valValueMse` 0,01534 -> 0,01854. **Kabul
+  edildi**: arama kaldiraci kapali; `search1`/`topk`/`search1logit`/
+  `search1cal` yollari kapatildi, yeni arama denemesi yapilmaz.
+- **Arama bu mimari ve etiket derinligiyle yapisal olarak imkansiz.**
+  Deger kafasi RMSE'si 0,124, adaylar arasi medyan equity farki 0,027
+  (hata sinyalin 4,6 kati). **Kabul edildi**: arama icin once deger
+  kafasinin RMSE'sini 0,01 mertebesine indirecek bir hedef/mimari
+  gerekir; boyle bir aday yoksa arama gundeme gelmez.
+- **Politika kafasi 100000 adimda doyuyor.** Pilot 100K policy ER
+  0,002963 = P12 500K 0,002974; `valCe` 0,11036 vs 0,10602. **Kabul
+  edildi**: ER deneyleri 100000 adimla (1 sa 45 dk) kosulur; 500000 adim
+  yalnizca nihai model icin.
+- **Esit gucte iki modelin toplulugu kucuk ama anlamsiz kazanc veriyor.**
+  P12 + P13v pilot 0,002837 vs P12 0,002974; fark -0,000137
+  [-0,000297, +0,000028]. **Kabul edildi**: topluluk 3-4 esit gucte
+  modelle denenir; iki model yeterli degil.
+- **`valCe` ER icin iyi bir vekil degil.** 100K -> 500K arasinda valCe
+  %4 dustu, ER degismedi. **Kabul edildi**: model secimi ve erken durdurma
+  ER uzerinden yapilir; valCe yalnizca tani amacli raporlanir.

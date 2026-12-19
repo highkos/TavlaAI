@@ -15896,3 +15896,84 @@ Sira: (1) once -- cunku tek basina en buyuk ve en temelli acik.
 - `ml/runs/f850/er_score_P12.json`, `er_report_P12.json`,
   `er_compare_P12_P11.json` (gitignore)
 - `ml/runs/f850/P12_gammon/` -- P12 denetim noktasi ve ONNX (gitignore)
+
+### 103.84 F8-50.31: Deger kafasi kaldiraci -- hipotez curudu
+
+#### 103.84.1 Deney
+
+P13v pilot: P12 ile ayni korpus (`all_dagger6.npz`), ayni recete, ayni
+tohum; tek degisken `--value-listwise-weight` 0,5 -> 2,0 (politika
+kafasinin `dist_weight` degeriyle esit). 100000 adim, 1 sa 45 dk.
+
+#### 103.84.2 Sonuc
+
+| Yol | P11 (500K, w=0,5) | P12 (500K, w=0,5) | P13v pilot (100K, w=2,0) |
+| --- | --- | --- | --- |
+| policy | 0,003044 | 0,002974 | 0,002963 |
+| value | 0,005090 | 0,005090 | **0,004501** |
+| search1 | 0,007581 | -- | **0,008378** |
+| oracle | 0,001262 | -- | 0,001291 |
+
+Deger kafasi tek basina **%11,6 iyilesti** (0,005090 -> 0,004501) ama
+`search1` **%10,5 kotulesti** (0,007581 -> 0,008378). Hipotez curudu.
+
+Not: `search1` karsilastirmasi temiz degil -- P11 500000 adim, pilot
+100000 adim. Ama politika kafasi 100000 adimda doydugu icin (103.84.5)
+adim farki aciklamiyor; asil sebep kalibrasyon (103.84.3).
+
+#### 103.84.3 Neden: kalibrasyon bozuldu
+
+`valValueMse` 0,01534 (P12) -> 0,01854 (pilot). Listwise terim agirligi
+2,0'a cikinca siralama duzeliyor ama mutlak olcek bozuluyor. `search1`
+`-E[max_o V_o]` hesaplar; bu hem siralama hem kalibrasyon ister.
+Kalibrasyon bozulunca rakip yanitlarinin maksimumu sistematik olarak
+carptiriliyor.
+
+#### 103.84.4 Arama neden yapisal olarak kapali
+
+Deger kafasinin RMSE'si 0,124 (`valValueMse` 0,01534'un karekoku).
+Adaylar arasindaki medyan equity farki 0,027. Yani deger hatasi sinyalin
+**4,6 kati**. `cand_equity` std'si 0,7712 (aralik -3..+3); R^2 = 0,974,
+yani varyansin %97,4'u aciklaniyor ama hamle secimi kalan %2,6'da
+belirleniyor.
+
+Bu, listwise agirligini degistirerek asilacak bir engel degil: hedef
+fonksiyonu ne olursa olsun deger kafasi 0,027'lik farklari 0,124'luk
+gurultuyle ayirt edemez. **Kabul edildi**: arama kaldiracı bu mimari ve
+etiket derinligiyle kapali; `search1`/`topk`/`search1logit`/`search1cal`
+yollari kapatildi.
+
+#### 103.84.5 Yan bulgu: politika kafasi 100000 adimda doyuyor
+
+P13v pilot 100000 adimda policy ER 0,002963 verdi -- P12'nin 500000
+adimdaki 0,002974'une esit. `valCe` 0,11036 (pilot) vs 0,10602 (P12):
+valCe hala dusuyor ama ER degismiyor.
+
+| Adim | policy ER |
+| --- | --- |
+| 100000 | 0,002963 |
+| 500000 | 0,002974 |
+
+**Kabul edildi**: ER icin 100000 adim yeterli; 500000 adimlik butce
+5 kat israf. Bundan sonraki deneyler 100000 adimla (1 sa 45 dk) kosulur.
+
+#### 103.84.6 Yan bulgu: esit gucte iki modelin toplulugu
+
+P12 + P13v pilot ortalama logiti: 0,002837 (P12 tek basina 0,002974).
+Fark -0,000137 [-0,000297, +0,000028] -- anlamli degil, ama yon dogru ve
+iki model yeterli degil. `er_score_path.py`'ye `ensemble` yolu eklendi
+(`--model A,B`).
+
+#### 103.84.7 Yorum
+
+Deger kafasi kolu kapandi. Kalan tek somut kaldirac topluluk: esit gucte
+3-4 modelin ortalama logiti. 100000 adimlik egitim 1 sa 45 dk oldugu icin
+bu artik ucuz.
+
+### 103.85 Dosyalar
+
+- `ml/artifacts/f850/run_p13v_pilot.ps1` -- P13v pilot surucusu
+- `ml/artifacts/f850/er_score_path.py` -- `ensemble` yolu, `--model A,B`
+- `ml/runs/f850/er_paths_P13v_pilot.json`, `er_paths_P13v_pilot_all.json`,
+  `er_paths_ens_P12_P13v.json`, `er_compare_ens_P12_P13v.json` (gitignore)
+- `ml/runs/f850/P13v_pilot/` -- pilot denetim noktasi ve ONNX (gitignore)
