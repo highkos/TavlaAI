@@ -10048,6 +10048,10 @@ Iki kafayi birlestirmek de kazanc vermiyor: "politikanin ilk k adayini
 deger kafasiyla yeniden sirala" (`topk`) yolu `policy` 0,003044'e karsi
 `topk2` 0,004117, `topk3` 0,004565, `topk5` 0,004769, `topk10` 0,005007
 veriyor. Deger kafasi politikanin ilk 2 adayi arasinda bile daha kotu.
+Vaka bazinda iki kafa farkli yerlerde yaniliyor: deger 377 vakada (%5,5)
+politikadan iyi, 720 vakada (%10,6) kotu. Politikanin 76 buyuk hatasinda
+deger 39'unda daha iyi, ama degerin kendi buyuk hatalari 155 tane ve
+bunlarin 119'unda politika dogru (kesisim 38).
 
 Deger kafasinin zayifliginin nedeni: politika ve deger kafalarinin listwise
 hedefleri ayni (`softmax(equity/T)`, T=0,05) ama agirliklar farkli --

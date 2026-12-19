@@ -15741,6 +15741,20 @@ Deger kafasi politikanin **ilk 2 adayi arasinda bile** daha kotu. Yani
 sorun kaba siralama degil, ince ayrim: deger kafasi politika kafasinin
 her olcekte gerisinde. Iki kafayi birlestirmenin kazanci yok.
 
+Vaka bazinda iki kafa farkli yerlerde yaniliyor:
+
+| | Vaka | Oran |
+|---|---|---|
+| deger politikadan iyi | 377 | %5,5 |
+| deger politikadan kotu | 720 | %10,6 |
+| ayni hamle | 5714 | %83,9 |
+
+Politikanin 76 buyuk hatasinda deger **39'unda daha iyi**, yalnizca 2'sinde
+daha kotu. Ama degerin kendi buyuk hatalari 155 tane (politikanin 2 kati) ve
+bunlarin 119'unda politika dogru. Iki kumenin kesisimi 38. Yani deger kafasi
+politikanin hatalarinin yarisini duzeltiyor ama iki kat fazla yeni hata
+uretiyor -- bu yuzden `topk` ve melez kollar kazanc vermiyor.
+
 #### 103.80.9 Deger kafasi neden zayif: listwise agirligi 4 kat dusuk
 
 Politika ve deger kafalarinin listwise hedefleri ayni: `softmax(equity/T)`,
