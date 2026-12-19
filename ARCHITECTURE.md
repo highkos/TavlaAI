@@ -10044,12 +10044,25 @@ korur.
 en iyi hamle -- yani buyuk hatalarin ~%20'si 2-ply'a ozel, etiket
 gurultusu.
 
+Iki kafayi birlestirmek de kazanc vermiyor: "politikanin ilk k adayini
+deger kafasiyla yeniden sirala" (`topk`) yolu `policy` 0,003044'e karsi
+`topk2` 0,004117, `topk3` 0,004565, `topk5` 0,004769, `topk10` 0,005007
+veriyor. Deger kafasi politikanin ilk 2 adayi arasinda bile daha kotu.
+
+Deger kafasinin zayifliginin nedeni: politika ve deger kafalarinin listwise
+hedefleri ayni (`softmax(equity/T)`, T=0,05) ama agirliklar farkli --
+politika `dist_weight` 2,0, deger `value_listwise_weight` 0,5, ayrica deger
+kafasi MSE ile mutlak equity olcegine cekiliyor. En iyi ile ikinci aday
+arasindaki medyan equity farki 0,027 (T=0,05'te logit farki 0,54), yani
+hedef cok yumusak. Hipotez (F8-50.31 adayi): `--value-listwise-weight 2.0`
+deger kafasinin siralama ER'sini politika kafasina yaklastirir.
+
 Sonuc: arama kaldiracı bu deger kafasiyla kapali; korpus buyuklugu ana kol
 olmaya devam ediyor (P12 egitimde).
 
 ### 108.72 Dosyalar
 
-- `ml/artifacts/f850/er_score_path.py` -- oyun yolu ER olcumu
+- `ml/artifacts/f850/er_score_path.py` -- oyun yolu ER olcumu (	opk dahil)
 - `ml/artifacts/f850/run_dagger.ps1` -- parametreli DAgger surucusu (tur 7+)
 - `ml/artifacts/f850/run_train.ps1` -- parametreli egitim+olcum surucusu (P13+)
 - `ml/er_paths.py` -- `search1_values`/`choose_search1` `value_fn` parametresi

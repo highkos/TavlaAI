@@ -32,11 +32,34 @@ import gnubg_er  # noqa: E402
 from ensemble_er import _balanced_sample  # noqa: E402
 
 
-def _choose(path: str, scorer, case: dict, calib=None) -> tuple[int, int]:
+def _choose_topk(scorer, case: dict, k: int) -> int:
+    """F8-50.30: politika ilk k adayi, deger kafasiyla yeniden sirala.
+
+    Deger kafasi genel siralamada politika kafasindan kotu (ER 0,005090'a
+    karsi 0,003044) ama politika yanildiginda daha iyi (76 buyuk hatada
+    0,0539'a karsi 0,0900). Bu yol, deger kafasinin yalnizca politikanin
+    yakin adaylari arasinda ince ayrim yapip yapamadigini olcer.
+    """
+    turn = int(case["turn"])
+    states = [
+        (a["board"], a["whiteOff"], a["blackOff"]) for a in case["afterStates"]
+    ]
+    vectors = er_paths._vectors_for(states, turn)
+    logits = scorer.logits(vectors)
+    order = sorted(range(len(logits)), key=lambda i: logits[i], reverse=True)
+    short = order[: max(1, min(k, len(order)))]
+    values = scorer.values(vectors)
+    return max(short, key=lambda i: values[i])
+
+
+def _choose(path: str, scorer, case: dict, calib=None, topk: int = 3) -> tuple[int, int]:
     if path == "policy":
         return er_paths.choose_policy(scorer, case), 0
     if path == "value":
         return er_paths.choose_value(scorer, case), 0
+    if path.startswith("topk"):
+        k = int(path[4:]) if len(path) > 4 else topk
+        return _choose_topk(scorer, case, k), 0
     if path == "search1":
         return er_paths.choose_search1(scorer, case)
     if path == "search1logit":
@@ -73,6 +96,12 @@ def main() -> int:
         "--calib",
         default=None,
         help="search1cal icin 'scale,bias' (logit -> equity dogrusal kalibrasyon)",
+    )
+    ap.add_argument(
+        "--topk",
+        type=int,
+        default=3,
+        help="'topk' yolu icin politika ilk k aday sayisi (yol adi 'topk5' ise 5)",
     )
     args = ap.parse_args()
     calib = None
@@ -117,7 +146,7 @@ def main() -> int:
             "choices": {},
         }
         for path in paths:
-            chosen, _terminal = _choose(path, scorer, case, calib)
+            chosen, _terminal = _choose(path, scorer, case, calib, args.topk)
             row["choices"][path] = {
                 "index": int(chosen),
                 "loss": round(best_equity - ref[chosen], 6),

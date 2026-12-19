@@ -15721,14 +15721,58 @@ gurultusu** oldugunu gosteriyor (2-ply referansin kendisi tartismali).
 3. **Yaris cozuldu**; kalan acik temas + bar.
 4. **Korpus buyuklugu ana kol olmaya devam ediyor** (P12 egitimde).
 
+#### 103.80.8 Iki kafayi birlestirmek de kazanc vermiyor
+
+Deger kafasi genel siralamada politika kafasindan kotu (0,005090'a karsi
+0,003044) ama politika yanildiginda daha iyi (76 buyuk hatada 0,0539'a
+karsi 0,0900). Bu yuzden "politikanin ilk k adayini deger kafasiyla
+yeniden sirala" (`topk`) denendi:
+
+| Yol | ER | Tam isabet |
+|---|---|---|
+| `policy` | **0,003044** | 0,7890 |
+| `topk2` | 0,004117 | 0,7638 |
+| `topk3` | 0,004565 | 0,7536 |
+| `topk5` | 0,004769 | 0,7491 |
+| `topk10` | 0,005007 | 0,7460 |
+| `value` | 0,005090 | 0,7459 |
+
+Deger kafasi politikanin **ilk 2 adayi arasinda bile** daha kotu. Yani
+sorun kaba siralama degil, ince ayrim: deger kafasi politika kafasinin
+her olcekte gerisinde. Iki kafayi birlestirmenin kazanci yok.
+
+#### 103.80.9 Deger kafasi neden zayif: listwise agirligi 4 kat dusuk
+
+Politika ve deger kafalarinin listwise hedefleri ayni: `softmax(equity/T)`,
+T=0,05. Ama agirliklar farkli:
+
+| Kafa | Terim | Agirlik |
+|---|---|---|
+| politika | KL(hedef || tahmin) | `dist_weight` = 2,0 |
+| deger | KL(hedef || tahmin) | `value_listwise_weight` = 0,5 |
+| deger | MSE(equity) | `value_weight` = 1,0 |
+
+Deger kafasi ayrica mutlak equity olcegine cekilir (MSE), politika kafasi
+ise yalnizca siralamayi ogrenir. Referans equity farklari kucuk: en iyi
+ile ikinci aday arasindaki medyan fark 0,027 (p10 0,002, p90 0,197), yani
+T=0,05'te medyan logit farki yalnizca 0,54 -- cok yumusak bir hedef.
+Politika kafasi bu yumusak hedefi 4 kat guclu ve MSE'siz ogreniyor.
+
+**Hipotez (F8-50.31 adayi):** `--value-listwise-weight 2.0` deger kafasinin
+siralama ER'sini politika kafasina yaklastirir; o zaman `search1` kaldirac
+olur. Tek degiskenli, 10 saatlik bir egitim gerektirir.
+
 ### 103.81 Dosyalar
 
 - `ml/artifacts/f850/er_score_path.py` -- oyun yolu ER olcumu
-  (`policy`/`value`/`search1`/`search1logit`/`search1cal`, `--only`, `--calib`)
+  (`policy`/`value`/`search1`/`search1logit`/`search1cal`/`topk`,
+  `--only`, `--calib`, `--topk`)
 - `ml/artifacts/f850/run_dagger.ps1` -- parametreli DAgger surucusu (tur 7+)
 - `ml/artifacts/f850/run_train.ps1` -- parametreli egitim+olcum surucusu (P13+)
 - `ml/er_paths.py` -- `search1_values`/`choose_search1` `value_fn` parametresi
 - `ml/runs/f850/er_paths_P11_pv.json`, `er_paths_P11.json`,
   `er_paths_P11_all.json`, `er_paths_P11_report.json` (gitignore)
-- `ml/runs/f850/er_blunder76*.json`, `er_lowmargin400*.json` (gitignore)
+- `ml/runs/f850/er_blunder76*.json`, `er_lowmargin400*.json`,
+  `er_paths_P11_topk.json` (gitignore)
 - `ml/runs/f850/er_ref_8505_p0.json` -- 0-ply referans onbellegi (gitignore)
+
