@@ -10142,3 +10142,35 @@ Kalan tek somut kaldirac: esit gucte 3-4 modelin toplulugu.
 - `ml/runs/f850/er_paths_P13v_pilot.json`, `er_paths_P13v_pilot_all.json`,
   `er_paths_ens_P12_P13v.json`, `er_compare_ens_P12_P13v.json` (gitignore)
 - `ml/runs/f850/P13v_pilot/` -- pilot denetim noktasi ve ONNX (gitignore)
+
+### 108.77 F8-50.32: esit gucte topluluk -- 3 model anlamli
+
+P13s1 (tohum 1) ve P13s2 (tohum 2), P12/P13v ile ayni recete, 100000
+adim. P13s1 13 sa 8 dk'da bitti (GPU paylasimli). valCe 0,11094, valTop1
+0,80177, valValueMse 0,01547 -- P12 ile esit gucte.
+
+Topluluk (ortalama logit, 6811 vaka):
+
+| Model | ER | Fark vs policy | Anlamli |
+| --- | --- | --- | --- |
+| P12 (policy, tek) | 0,002974 | -- | -- |
+| P12+P13v | 0,002837 | -0,000137 [-0,000297, +0,000028] | hayir |
+| P12+P13s1 | 0,002857 | -0,000117 [-0,000264, +0,000028] | hayir |
+| P12+P13v+P13s1 | 0,002677 | -0,000297 [-0,000454, -0,000143] | EVET |
+
+oracle (3'lu) 0,002277; tam isabet 0,7880 -> 0,8009.
+
+Kazanc model sayisiyla buyuyor. Iki farkli 2'li ayni buyuklukte: recete
+cesitliligi (P13v) n=2'de olculebilir katki vermiyor, kazanc tohum
+cesitliligindan geliyor. ppg karsiligi: 0,000297 x 28,1 = 0,0083 ppg.
+
+Sonraki adim: P13s2 bitince 4'lu topluluk; anlamli kalirsa 6-8 model ya
+da toplulugun tek modele damitilmasi.
+
+### 108.78 Dosyalar
+
+- `ml/artifacts/f850/run_p13_ens.ps1` -- F8-50.32 topluluk surucusu
+- `ml/runs/f850/P13s1_gammon/`, `P13s2_gammon/` -- topluluk uyeleri
+  (gitignore)
+- `ml/runs/f850/er_paths_ens3.json`, `er_compare_ens3.json`,
+  `er_paths_ens2s.json`, `er_compare_ens2s.json` (gitignore)

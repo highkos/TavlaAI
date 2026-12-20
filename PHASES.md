@@ -15977,3 +15977,51 @@ bu artik ucuz.
 - `ml/runs/f850/er_paths_P13v_pilot.json`, `er_paths_P13v_pilot_all.json`,
   `er_paths_ens_P12_P13v.json`, `er_compare_ens_P12_P13v.json` (gitignore)
 - `ml/runs/f850/P13v_pilot/` -- pilot denetim noktasi ve ONNX (gitignore)
+
+### 103.86 F8-50.32: esit gucte topluluk -- 3 model anlamli
+
+Deney: P13s1 (tohum 1) ve P13s2 (tohum 2), P12/P13v ile ayni recete
+(`--value-listwise-weight 0,5`), 100000 adim. P13s1 13:46:32'de bitti
+(00:38:22 -> 13:46:32, 13 sa 8 dk; GPU 19 surecle paylasimli oldugu icin
+pilotun 1 sa 45 dk'sinin ~7,5 kati). P13s2 ayni surucude devam ediyor.
+
+P13s1 egitim raporu: valCe 0,11094, valTop1 0,80177, valValueMse
+0,01547, bestStep 100000. P12: 0,10602 / 0,8036 / 0,01534. Esit gucte.
+
+Topluluk olcumu (6811 vaka, ortalama logit, `er_score_path.py --paths
+ensemble`):
+
+| Model | ER | Fark vs policy | Anlamli |
+| --- | --- | --- | --- |
+| P12 (policy, tek) | 0,002974 | -- | -- |
+| P12+P13v | 0,002837 | -0,000137 [-0,000297, +0,000028] | hayir |
+| P12+P13s1 | 0,002857 | -0,000117 [-0,000264, +0,000028] | hayir |
+| P12+P13v+P13s1 | 0,002677 | -0,000297 [-0,000454, -0,000143] | EVET |
+
+oracle (3'lu) 0,002277. Tam isabet 0,7880 -> 0,8009.
+
+#### 103.86.1 Yorum
+
+Kazanc model sayisiyla buyuyor: 2 model ~-0,00012 (anlamsiz), 3 model
+-0,000297 (anlamli). Iki farkli 2'li ayni buyuklukte -- biri recete
+cesitliligi (P13v, listwise 2,0), biri yalnizca tohum cesitliligi
+(P13s1). Yani n=2'de recete cesitliligi olculebilir bir sey eklemiyor;
+kazanc tohum cesitliligindan geliyor.
+
+ER kazanci ppg'ye cevrilince (28,1 karar/oyuncu/oyun): 0,000297 x 28,1 =
+0,0083 ppg. Kucuk ama gercek ve simdiye kadar anlamli cikan tek kaldirac.
+
+#### 103.86.2 Sonraki adim
+
+P13s2 bitince 4'lu topluluk (P12+P13v+P13s1+P13s2) olculecek. Egri
+dogrusalsa 4'lu ~-0,0004 beklenir. Topluluk anlamli kalirsa iki yol var:
+(1) 6-8 modele cikarmak, (2) toplulugu tek modele damitmak (distillation)
+-- ikincisi cikarim maliyetini 1'e indirir.
+
+### 103.87 Dosyalar
+
+- `ml/artifacts/f850/run_p13_ens.ps1` -- F8-50.32 topluluk surucusu
+- `ml/runs/f850/P13s1_gammon/`, `P13s2_gammon/` -- topluluk uyeleri
+  (gitignore)
+- `ml/runs/f850/er_paths_ens3.json`, `er_compare_ens3.json`,
+  `er_paths_ens2s.json`, `er_compare_ens2s.json` (gitignore)

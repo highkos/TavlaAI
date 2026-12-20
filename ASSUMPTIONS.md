@@ -13973,3 +13973,25 @@ Sonuc F8-50.26'da.
 - **`valCe` ER icin iyi bir vekil degil.** 100K -> 500K arasinda valCe
   %4 dustu, ER degismedi. **Kabul edildi**: model secimi ve erken durdurma
   ER uzerinden yapilir; valCe yalnizca tani amacli raporlanir.
+
+### F8-50.32
+
+- **Esit gucte 3 modelin toplulugu anlamli kazanc veriyor.**
+  P12+P13v+P13s1 ortalama logiti 0,002677 vs P12 0,002974; fark -0,000297
+  [-0,000454, -0,000143], anlamli. **Kabul edildi**: topluluk bundan sonra
+  birinci sinif kaldirac; 4'lu ve gerekirse 6-8'li denenecek.
+- **Kazanc model sayisiyla buyuyor, 2 model yetmiyor.** 2'li topluluklar
+  -0,000117 ve -0,000137 (ikisi de anlamsiz), 3'lu -0,000297 (anlamli).
+  **Kabul edildi**: topluluk deneyleri en az 3 uyeyle kosulur; 2'li
+  sonuclar karar icin kullanilmaz.
+- **Recete cesitliligi n=2'de olculebilir katki vermiyor.** P12+P13v
+  (farkli recete) -0,000137, P12+P13s1 (ayni recete, farkli tohum)
+  -0,000117 -- ayni buyuklukte. **Kabul edildi**: uyeler ayni receteyle,
+  farkli tohumla egitilir; recete cesitliligi icin ayri deney yapilmaz.
+- **Topluluk kazanci ppg'ye kucuk ama gercek olarak yansir.**
+  0,000297 x 28,1 = 0,0083 ppg. **Kabul edildi**: ppg olcumu (MDE ~0,089
+  ppg) bu buyuklugu goremez; topluluk karari ER uzerinden verilir.
+- **GPU paylasimi egitim suresini ~7,5 kat uzatiyor.** Pilot 1 sa 45 dk,
+  P13s1 13 sa 8 dk. **Kabul edildi**: 100000 adimlik egitim suresi ortam
+  yukune gore 2-13 sa arasinda raporlanir; deney planlamasi bu aralikla
+  yapilir.
