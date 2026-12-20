@@ -11,6 +11,9 @@
 #   P14c: --dist-weight 1.0, tohum 0
 # Sonra P12+P13v+her biri ve 5'li topluluk olculur; en iyi bilinen
 # P12+P13v+P13s1 (0,002677) ile eslesmis bootstrap yapilir.
+#
+# GPU 19 surecle paylasimli (4 GB kart); egitim CUDA OOM ile dusebilir.
+# Train-One 6 kez dener, aralarda 5 dk bekler.
 $ErrorActionPreference = "Continue"
 $root = "F:\Projects\VijualStudioski\TavlaAI_Project"
 Set-Location $root
@@ -40,10 +43,16 @@ function Train-One {
 	param([string]$Name, [string[]]$Extra, [int]$Seed)
 	$dir = "$run/$Name"
 	New-Item -ItemType Directory -Force -Path $dir | Out-Null
-	Write-Output "--- $Name (tohum $Seed) basladi $(Get-Date -Format o) ---"
-	$args2 = $base + $Extra + @("--out-dir", $dir, "--seed", "$Seed")
-	& $py ml/phase_experts.py train @args2
-	if ($LASTEXITCODE -ne 0) { Write-Output "DURDURULDU: $Name egitim"; exit 1 }
+	$ok = $false
+	for ($try = 1; $try -le 6; $try++) {
+		Write-Output "--- $Name (tohum $Seed) deneme $try basladi $(Get-Date -Format o) ---"
+		$args2 = $base + $Extra + @("--out-dir", $dir, "--seed", "$Seed")
+		& $py ml/phase_experts.py train @args2
+		if ($LASTEXITCODE -eq 0) { $ok = $true; break }
+		Write-Output "--- $Name deneme $try basarisiz (kod $LASTEXITCODE), 5 dk bekle ---"
+		Start-Sleep -Seconds 300
+	}
+	if (-not $ok) { Write-Output "DURDURULDU: $Name egitim 6 denemede basarisiz"; exit 1 }
 	& $py ml/export_onnx.py --checkpoint "$dir/checkpoint.pt" --out "$dir/model.onnx" `
 		--output-version 2 --profile large
 	if ($LASTEXITCODE -ne 0) { Write-Output "DURDURULDU: $Name ihracat"; exit 1 }
