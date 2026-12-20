@@ -10174,3 +10174,40 @@ da toplulugun tek modele damitilmasi.
   (gitignore)
 - `ml/runs/f850/er_paths_ens3.json`, `er_compare_ens3.json`,
   `er_paths_ens2s.json`, `er_compare_ens2s.json` (gitignore)
+
+### 108.79 F8-50.32 tamamlandi: 4'lu topluluk ve recete cesitliligi
+
+P13s2 (tohum 2) 4 sa 15 dk'da bitti: valCe 0,11018, valTop1 0,80392,
+valValueMse 0,01538.
+
+| Alt kume | ER |
+| --- | --- |
+| P12 | 0,002974 |
+| P12+P13v | 0,002837 |
+| P12+P13s1 | 0,002857 |
+| P12+P13s1+P13s2 | 0,002885 |
+| P12+P13v+P13s2 | 0,002757 |
+| P13v+P13s1+P13s2 | 0,002781 |
+| P12+P13v+P13s1 | 0,002677 |
+| P12+P13v+P13s1+P13s2 | 0,002699 |
+
+4'lu vs 3'lu: +0,000022 [-0,000090, +0,000127], anlamsiz -- topluluk 3
+uyede doyuyor.
+
+Recete cesitliligi tohum cesitliliginden onemli: P12+P13v+P13s1 (0,002677)
+vs P12+P13s1+P13s2 (0,002885), fark -0,000208 [-0,000336, -0,000082],
+anlamli. Ayni receteyle 3 tohum neredeyse hic kazanc vermiyor (-0,000089,
+anlamsiz). Mekanizma: P13v'nin deger kafasi kaybi paylasilan govdeyi
+farkli temsile zorluyor; politika logitleri cesitleniyor.
+
+Sonraki adim (F8-50.33): uc yeni model, tek degiskenle farkli recete
+(vlw 2,0 / politika sicakligi 0,03 / dist agirligi 1,0), 100000 adim.
+
+### 108.80 Dosyalar
+
+- `ml/runs/f850/P13s2_gammon/` -- topluluk uyesi (gitignore)
+- `ml/runs/f850/er_paths_ens4.json`, `er_compare_ens4.json`,
+  `er_paths_ens3s.json`, `er_paths_ens3v2.json`, `er_paths_ens3v12.json`,
+  `er_compare_ens4_vs_ens3.json`, `er_compare_ens3s_vs_ens3.json`,
+  `er_compare_ens3v2_vs_ens3s.json`, `er_compare_ens3v12_vs_ens3s.json`
+  (gitignore)

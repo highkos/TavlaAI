@@ -13984,10 +13984,10 @@ Sonuc F8-50.26'da.
   -0,000117 ve -0,000137 (ikisi de anlamsiz), 3'lu -0,000297 (anlamli).
   **Kabul edildi**: topluluk deneyleri en az 3 uyeyle kosulur; 2'li
   sonuclar karar icin kullanilmaz.
-- **Recete cesitliligi n=2'de olculebilir katki vermiyor.** P12+P13v
-  (farkli recete) -0,000137, P12+P13s1 (ayni recete, farkli tohum)
-  -0,000117 -- ayni buyuklukte. **Kabul edildi**: uyeler ayni receteyle,
-  farkli tohumla egitilir; recete cesitliligi icin ayri deney yapilmaz.
+- **Recete cesitliligi n=2'de olculebilir katki vermiyor (n=3'te DUZELTILDI).**
+  P12+P13v (farkli recete) -0,000137, P12+P13s1 (ayni recete, farkli tohum)
+  -0,000117 -- ayni buyuklukte. **Kabul edildi (gecersiz)**: n=3'te recete
+  cesitliligi anlamli cikti; bkz. F8-50.32 (tamamlandi).
 - **Topluluk kazanci ppg'ye kucuk ama gercek olarak yansir.**
   0,000297 x 28,1 = 0,0083 ppg. **Kabul edildi**: ppg olcumu (MDE ~0,089
   ppg) bu buyuklugu goremez; topluluk karari ER uzerinden verilir.
@@ -13995,3 +13995,24 @@ Sonuc F8-50.26'da.
   P13s1 13 sa 8 dk. **Kabul edildi**: 100000 adimlik egitim suresi ortam
   yukune gore 2-13 sa arasinda raporlanir; deney planlamasi bu aralikla
   yapilir.
+
+### F8-50.32 (tamamlandi)
+
+- **Topluluk 3 uyede doyuyor.** 4'lu (P12+P13v+P13s1+P13s2) 0,002699 vs
+  3'lu (P12+P13v+P13s1) 0,002677; fark +0,000022 [-0,000090, +0,000127],
+  anlamsiz. **Kabul edildi**: topluluk 3 uyeyle sinirli tutulur; 4+ uye
+  icin ayri gerekce gerekir.
+- **Recete cesitliligi tohum cesitliliginden onemli.** P12+P13v+P13s1
+  0,002677 vs P12+P13s1+P13s2 0,002885; fark -0,000208 [-0,000336,
+  -0,000082], anlamli. Ayni receteyle 3 tohum -0,000089 (anlamsiz).
+  **Kabul edildi**: topluluk uyeleri farkli receteyle egitilir; tohum
+  cesitliligi tek basina yeterli sayilmaz.
+- **Cesitlilik kaynagi paylasilan govdenin farkli kayipla egitilmesi.**
+  P13v'nin politika ER'si tek basina P12 ile esit (0,002963 vs 0,002974)
+  ama topluluga katkisi buyuk. **Kabul edildi**: topluluk icin aday
+  modeller tek basina daha iyi olmak zorunda degil; farkli kayip
+  agirliklari yeterli cesitlilik uretir.
+- **Onceki F8-50.32 notu (n=2'de recete cesitliligi katki vermiyor)
+  duzeltildi.** n=2'de iki 2'li ayni buyuklukteydi (-0,000137 vs
+  -0,000117); n=3'te fark anlamli cikti. **Kabul edildi**: topluluk
+  kararlari en az 3 uyeli kumelerle verilir.

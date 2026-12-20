@@ -16025,3 +16025,57 @@ dogrusalsa 4'lu ~-0,0004 beklenir. Topluluk anlamli kalirsa iki yol var:
   (gitignore)
 - `ml/runs/f850/er_paths_ens3.json`, `er_compare_ens3.json`,
   `er_paths_ens2s.json`, `er_compare_ens2s.json` (gitignore)
+
+### 103.88 F8-50.32 tamamlandi: 4'lu topluluk ve recete cesitliligi
+
+P13s2 (tohum 2) 18:01:13'te bitti (13:46:32 -> 18:01:13, 4 sa 15 dk).
+valCe 0,11018, valTop1 0,80392, valValueMse 0,01538, bestStep 99000.
+
+Tum alt kumeler (6811 vaka, ortalama logit):
+
+| Alt kume | ER | Fark vs P12 | Anlamli |
+| --- | --- | --- | --- |
+| P12 | 0,002974 | -- | -- |
+| P12+P13v | 0,002837 | -0,000137 | hayir |
+| P12+P13s1 | 0,002857 | -0,000117 | hayir |
+| P12+P13s1+P13s2 | 0,002885 | -0,000089 | hayir |
+| P12+P13v+P13s2 | 0,002757 | -0,000217 | -- |
+| P13v+P13s1+P13s2 | 0,002781 | -0,000193 | -- |
+| P12+P13v+P13s1 | 0,002677 | -0,000297 | EVET |
+| P12+P13v+P13s1+P13s2 | 0,002699 | -0,000275 | EVET |
+
+4'lu topluluk 3'luden hafif kotu: +0,000022 [-0,000090, +0,000127],
+anlamsiz. Yani topluluk 3 uyede doyuyor.
+
+#### 103.88.1 Recete cesitliligi tohum cesitliliginden onemli
+
+P13v'yi iceren alt kumelerin hepsi 0,00268-0,00284 araliginda; P13v'siz
+alt kumeler 0,00286-0,00289. En net karsilastirma: P12+P13v+P13s1
+(0,002677) vs P12+P13s1+P13s2 (0,002885) -- fark -0,000208
+[-0,000336, -0,000082], anlamli.
+
+Yani ayni receteyle farkli tohumla egitilmis 3 model (P12+P13s1+P13s2)
+neredeyse hic kazanc vermiyor (-0,000089, anlamsiz); recetesi farkli tek
+bir model (P13v, `--value-listwise-weight 2,0`) eklenince kazanc
+-0,000297'ye cikiyor.
+
+Mekanizma: P13v'nin politika ER'si tek basina P12 ile esit (0,002963 vs
+0,002974), ama deger kafasi kaybi paylasilan govdeyi farkli bir temsile
+zorluyor; politika logitleri bu yuzden cesitleniyor. Tohum degisikligi
+govdeyi yeterince cesitlendirmiyor.
+
+#### 103.88.2 Sonraki adim
+
+Recete cesitliligi kaldirac. F8-50.33: uc yeni model, her biri tek
+degiskenle farkli recete (vlw 2,0 / politika sicakligi 0,03 / dist
+agirligi 1,0), 100000 adim. Sonra P12+P13v+her biri ve tam topluluk
+olculur.
+
+### 103.89 Dosyalar
+
+- `ml/runs/f850/P13s2_gammon/` -- topluluk uyesi (gitignore)
+- `ml/runs/f850/er_paths_ens4.json`, `er_compare_ens4.json`,
+  `er_paths_ens3s.json`, `er_paths_ens3v2.json`, `er_paths_ens3v12.json`,
+  `er_compare_ens4_vs_ens3.json`, `er_compare_ens3s_vs_ens3.json`,
+  `er_compare_ens3v2_vs_ens3s.json`, `er_compare_ens3v12_vs_ens3s.json`
+  (gitignore)
