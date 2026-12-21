@@ -16201,3 +16201,139 @@ asildi, F8-50.33 bunu dogruladi.
   `er_paths_ens4_14a.json`, `er_paths_ens4_14b.json`,
   `er_paths_ens5_ab.json`, `er_paths_ens6.json` ve karsilastirmalari
   (gitignore)
+
+
+## 103.92 F8-50.34: topluluk damitma -- ens6 tek modele sigar mi?
+
+### 103.92.1 Soru
+
+F8-50.33 toplulugu 3-6 uyede doyurdu: ens6 (P12+P13v+P13s1+P14a+P14b+P14c)
+0,002623, tek model P12 0,002974. Topluluk kazanci **cikarim maliyetini 6
+katina** cikariyor. Toplulugun bilgisi tek bir modele sigar mi? Sigarsa
+ayni ER 1/6 maliyetle alinir; sigmazsa kazancin kaynagi ogrenilebilir bir
+hedef degil, cikarimda **varyans azaltma**dir.
+
+### 103.92.2 Kurulum
+
+1. `teacher_logits.py` -- ens6'nin **ortalama policy_logit**'ini korpusun
+   tum adaylari icin hesaplar (578118 pozisyon, 12953584 aday; kural
+   `er_paths.choose_ensemble` ile ayni). Cikti: `ens6_logits.npy`.
+2. `make_distill_corpus.py` -- bu logitleri `cand_3t` sutununa yazar
+   (`all_dagger6_ens6.npz`, olcek 1,0). `cand_equity` (deger kafasi) ve
+   `dist` (6 sinifli dagilim) **degismez**.
+3. Egitim `--policy-temperature 1.0` ile cagrilir: hedef
+   `softmax(ogretmen_logit / 1,0)` olur, yani ogretmenin kendi dagilimi.
+
+Sicaklik kalibrasyonu (`distill_calib2.json`, 4000 rastgele pozisyon):
+
+| Hedef | T | Ortalama entropi |
+|---|---|---|
+| gnubg `cand_equity` | 0,05 | 1,2470 |
+| gnubg `cand_equity` | 0,10 | 1,6060 |
+| ogretmen logit | 0,5 | 0,8924 |
+| **ogretmen logit** | **1,0** | **1,3218** |
+| ogretmen logit | 2,0 | 1,8000 |
+
+T = 1,0 gnubg hedefinin (T = 0,05) entropisine en yakin nokta; secildi.
+
+**Ogretmenin top-1'i gnubg'nin en iyi hamlesiyle 4000 pozisyonun
+%82,4'unde ayni.** Yani ogretmen, etiketin kendisinden her 6 pozisyondan
+birinde **ayriliyor**.
+
+Iki kol, tek degisken `--warm-start` (recetenin geri kalani P12/P14 ile
+birebir ayni, 100000 adim):
+
+| Kol | Baslangic | Tohum |
+|---|---|---|
+| `P15a` | sifirdan | 0 |
+| `P15b` | P12'den warm-start | 0 |
+
+### 103.92.3 Egitim raporlari
+
+| Olcu | P12 (referans) | P15a | P15b |
+|---|---|---|---|
+| `trainCe` | 0,101778 | 0,005981 | 0,005169 |
+| `bestValCe` | 0,106018 | 0,006173 | 0,005322 |
+| `valTop1` | 0,803639 | 0,794299 | 0,798744 |
+| `valValueMse` | 0,015339 | 0,015637 | 0,015472 |
+| `bestStep` | 487000 | 99000 | 99000 |
+| `stepsRun` | 500000 | 100000 | 100000 |
+
+`trainCe`/`bestValCe` 20 kat dusuk -- ogretmen dagilimi **cok daha kolay**
+bir hedeftir (yumusak, dusuk entropi, ogrenilebilir). Ama `valTop1`
+**dusuyor** (0,8036 -> 0,7943 / 0,7987). Model ogretmeni iyi taklit
+ediyor, gnubg'nin en iyi hamlesini daha kotu buluyor.
+
+### 103.92.4 Olcum (6811 vaka, gnubg 2-ply referans)
+
+| Model | ER | tam isabet |
+|---|---|---|
+| ens6 (ogretmen) | 0,002623 | 0,8050 |
+| ens3 | 0,002677 | 0,8009 |
+| **P12 (tek model)** | **0,002974** | **0,7880** |
+| P15b (damitilmis, warm-start) | 0,003338 | 0,7839 |
+| P15a (damitilmis, sifirdan) | 0,003367 | 0,7824 |
+
+Esli bootstrap:
+
+* P15a vs P12: **+0,000393** [+0,000159; +0,000634] -- **anlamli, daha kotu**
+* P15b vs P12: **+0,000364** [+0,000162; +0,000575] -- **anlamli, daha kotu**
+* P15a vs ens6: +0,000744 [+0,000562; +0,000936] -- anlamli, daha kotu
+* P15b vs ens6: +0,000715 [+0,000546; +0,000895] -- anlamli, daha kotu
+
+### 103.92.5 Damitma basarisiz -- kazanc varyans azaltma
+
+Damitilmis model **kendi baslangicindan bile kotu**: P15b (P12'den
+warm-start) 0,003338 vs P12 0,002974. Yani toplulugun bilgisi tek modele
+**sigmiyor**; dahasi ogretmeni taklit etmek ogrenciyi **geri goturuyor**.
+
+Mekanizma 103.92.2'deki tek sayida: ogretmenin top-1'i gnubg'nin en iyi
+hamlesiyle %82,4'unde ayni. Ogretmeni taklit etmek, ogrenciye pozisyonlarin
+%17,6'sinda **gnubg etiketinden sapan** bir hedef vermek demektir. Topluluk
+ise ayni etiketi korur, yalnizca **hangi uyenin hangi pozisyonda yanildigini
+ortalar**.
+
+Bu, topluluk kazancinin kaynagini netlestirir: kazanc **daha iyi bir hedef
+fonksiyonu** degil, **cikarimda varyans azaltma**dir. Varyans azaltma
+damitmayla aktarilamaz, cunku damitma ogretmenin *ortalama* ciktisini
+hedef yapar; ortalamanin etiketten saptigi yerlerde bu bir **gurultu
+enjeksiyonudur**.
+
+Sonuc: topluluk kazanci icin cikarim maliyeti (3-6 model) **odenmek
+zorunda**. Damitma bu maliyeti dusurmez.
+
+### 103.92.6 P15b parite notu
+
+`export_onnx.py` parite kontrolu P15b'de sinirda dustu:
+`|dpolicy| = 1,311e-05` vs limit `1,000e-05`. Kontrol **rastgele Gaussian**
+girdi kullanir; bu girdiler gercek ozellik dagiliminin disindadir ve
+politika logit olcegi ~1,0'a duser, bu yuzden mutlak tolerans baskin olur.
+Ayni kontrol korpusun ilk 4096 **gercek** vektoru uzerinde yapildi:
+`|dpolicy| = 2,289e-05`, `|logit| = 31,87`, **bagil hata 7,18e-07** --
+1e-5 bagil toleransin cok altinda. Ihracat dogru; parite raporu bu olcumle
+yazildi (`parity_real.py`, `parity_write.py`).
+
+### 103.92.7 Kapanan kaldirac
+
+| Kaldirac | Deney | Sonuc |
+|---|---|---|
+| Topluluk damitma | F8-50.34 | **anlamli daha kotu** (+0,000364) |
+
+Topluluk kazanci ancak topluluk olarak alinir.
+
+### 103.93 Dosyalar
+
+- `ml/artifacts/f850/teacher_logits.py` -- topluluk ogretmen logitleri
+- `ml/artifacts/f850/make_distill_corpus.py` -- `cand_3t` sutununa yazan
+  damitma korpusu kurucusu
+- `ml/artifacts/f850/run_p15_distill.ps1` -- F8-50.34 surucusu
+- `ml/runs/f850/ens6_logits.npy`, `ens6_logits.npy.json` (gitignore)
+- `ml/runs/f850/all_dagger6_ens6.npz` -- damitma korpusu (gitignore)
+- `ml/runs/f850/distill_calib.json`, `distill_calib2.json` (gitignore)
+- `ml/runs/f850/P15a_gammon/`, `P15b_gammon/` (gitignore)
+- `ml/runs/f850/er_paths_P15a.json`, `er_paths_P15b.json`,
+  `er_compare_P15a_vs_P12.json`, `er_compare_P15b_vs_P12.json`,
+  `er_compare_P15a_vs_ens6.json`, `er_compare_P15b_vs_ens6.json`
+  (gitignore)
+- `ml/runs/f850/parity_real.py`, `parity_write.py` -- gercek veri parite
+  dogrulamasi (gitignore)

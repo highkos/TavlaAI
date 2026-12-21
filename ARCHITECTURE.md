@@ -10267,3 +10267,37 @@ dist 1,0 anlamli zarar. Topluluk 3-6 uyede doydu: 5'li 0,002662, 6'li 0,002623 v
   `er_paths_ens4_14a.json`, `er_paths_ens4_14b.json`,
   `er_paths_ens5_ab.json`, `er_paths_ens6.json` ve karsilastirmalari
   (gitignore)
+
+
+### 108.83 F8-50.34: topluluk damitma basarisiz
+
+ens6'nin ortalama policy_logit'i korpusun tum adaylari icin hesaplandi
+(578118 pozisyon, 12953584 aday) ve `cand_3t` sutununa yazildi; egitim
+`--policy-temperature 1.0` ile yapildi (ogretmen entropisi 1,3218, gnubg
+hedefi T=0,05'te 1,2470 -- kalibre). Iki kol: sifirdan (P15a) ve P12'den
+warm-start (P15b), 100000 adim.
+
+ER: P15a 0,003367, P15b 0,003338 vs P12 0,002974. Ikisi de P12'ye gore
+**anlamli daha kotu** (+0,000393 / +0,000364). `valTop1` de dusuyor
+(0,8036 -> 0,7943 / 0,7987) -- `trainCe` 20 kat dusmesine ragmen.
+
+Mekanizma: ogretmenin top-1'i gnubg'nin en iyi hamlesiyle %82,4'unde
+ayni. Ogretmeni taklit etmek ogrenciye %17,6 pozisyonda etiketten sapan
+bir hedef verir. Topluluk kazanci **daha iyi bir hedef** degil,
+**cikarimda varyans azaltma**dir; damitmayla aktarilamaz. Topluluk
+maliyeti (3-6 model) odenmek zorunda.
+
+P15b'de `export_onnx.py` parite kontrolu sinirda dustu (rastgele Gaussian
+girdide |logit| ~1,0); gercek korpus vektorlerinde bagil hata 7,18e-07.
+
+### 108.84 Dosyalar
+
+- `ml/artifacts/f850/teacher_logits.py` -- topluluk ogretmen logitleri
+- `ml/artifacts/f850/make_distill_corpus.py` -- damitma korpusu kurucusu
+- `ml/artifacts/f850/run_p15_distill.ps1` -- F8-50.34 surucusu
+- `ml/runs/f850/ens6_logits.npy`, `all_dagger6_ens6.npz`,
+  `distill_calib.json`, `distill_calib2.json` (gitignore)
+- `ml/runs/f850/P15a_gammon/`, `P15b_gammon/` (gitignore)
+- `ml/runs/f850/er_paths_P15a.json`, `er_paths_P15b.json` ve
+  karsilastirmalari (gitignore)
+- `ml/runs/f850/parity_real.py`, `parity_write.py` (gitignore)

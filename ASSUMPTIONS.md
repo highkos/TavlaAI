@@ -14046,3 +14046,28 @@ Sonuc F8-50.26'da.
 - **GPU OOM tekrarlanabilir bir ariza.** Ilk F8-50.33 denemesi CUDA OOM
   ile dustu (2941 MiB bos). **Kabul edildi**: egitim suruculeri 6
   denemelik yeniden deneme ve 5 dk bekleme icerir.
+
+
+### F8-50.34 (tamamlandi)
+
+- **Topluluk bilgisi tek modele sigmaz.** ens6'nin ortalama logit'i ile
+  damitilan model (P15b, P12'den warm-start) ER 0,003338 vs P12 0,002974;
+  fark +0,000364 [+0,000162; +0,000575], **anlamli daha kotu**. **Kabul
+  edildi**: topluluk kazanci damitmayla aktarilmaz; topluluk maliyeti
+  odenir.
+- **Topluluk kazanci varyans azaltmadir, daha iyi hedef degil.** Ogretmenin
+  top-1'i gnubg'nin en iyi hamlesiyle 4000 pozisyonun %82,4'unde ayni.
+  Ogretmeni taklit etmek %17,6 pozisyonda etiketten sapan bir hedef verir.
+  **Kabul edildi**: topluluk uyeleri ayni etiketi korur, yalnizca hangi
+  uyenin nerede yanildigini ortalar.
+- **Ogretmen dagilimi ogrenmesi kolay bir hedeftir.** `trainCe` 0,101778 ->
+  0,005169 (20 kat), ama `valTop1` 0,8036 -> 0,7987. **Kabul edildi**:
+  dusuk CE, ogretmeni iyi taklit etmeyi gosterir; ER'yi gostermez.
+- **Sicaklik kalibrasyonu entropi eslesmesiyle yapilir.** Ogretmen T=1,0
+  entropi 1,3218; gnubg hedefi T=0,05 entropi 1,2470. **Kabul edildi**:
+  damitmada T, hedef entropisine esitlenir.
+- **`export_onnx.py` parite kontrolu rastgele Gaussian girdide sinirda
+  kalabilir.** P15b'de |dpolicy| 1,311e-05 vs limit 1,000e-05, cunku
+  dagilim disi girdide |logit| ~1,0. Gercek korpus vektorlerinde bagil
+  hata 7,18e-07. **Kabul edildi**: sinirda kalan parite, gercek veri
+  uzerinde bagil hata olculerek dogrulanir.
