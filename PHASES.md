@@ -16079,3 +16079,125 @@ olculur.
   `er_compare_ens4_vs_ens3.json`, `er_compare_ens3s_vs_ens3.json`,
   `er_compare_ens3v2_vs_ens3s.json`, `er_compare_ens3v12_vs_ens3s.json`
   (gitignore)
+
+### 103.90 F8-50.33 -- recete cesitliligi yone bagli: uc yeni uye kazanc eklemedi
+
+#### 103.90.1 Kurulum
+
+`ml/artifacts/f850/run_p14_div.ps1`: F8-50.32'nin bulgusu (cesitlilik
+receteden gelir, tohumdan degil) uzerine uc yeni model, her biri P12
+recetesinden tek degiskenle ayrilir, 100000 adim:
+
+| Model | Tek degisken | Tohum |
+| --- | --- | --- |
+| P14a | `--value-listwise-weight 2,0` | 1 |
+| P14b | `--policy-temperature 0,03` | 0 |
+| P14c | `--dist-weight 1,0` | 0 |
+
+P14a, P13v'nin recetesini yeni tohumla tekrarlar (recete ekseninde ikinci
+uye). P14b ve P14c iki yeni eksen dener.
+
+Egitim 23:12:47 -> 11:32:10 (P14a 9 sa 2 dk, P14b 1 sa 34 dk, P14c 1 sa
+40 dk). Ilk deneme CUDA OOM ile dustu (GPU 19 surecle paylasimli, 2941
+MiB bos); surucuye 6 denemelik yeniden deneme eklendi.
+
+#### 103.90.2 Egitim raporlari
+
+| Model | valCe | valTop1 | valValueMse |
+| --- | --- | --- | --- |
+| P12 (referans) | 0,10602 | 0,8036 | 0,01534 |
+| P13v (pilot) | 0,11036 | 0,7987 | 0,01854 |
+| P14a (vlw 2,0) | 0,10999 | 0,80134 | 0,01812 |
+| P14b (T 0,03) | 0,12441 | 0,80201 | 0,01520 |
+| P14c (dist 1,0) | 0,11210 | 0,79720 | 0,01691 |
+
+P14a P13v'nin neredeyse ayni puani (valCe 0,10999 vs 0,11036). P14b'nin
+valCe'si belirgin kotu (0,12441) ama valTop1'i yuksek (0,80201) -- daha
+keskin hedef daha iyi top-1 ama daha kotu kalibrasyon. P14c her iki
+eksende de zayif (valTop1 0,79720).
+
+#### 103.90.3 Olcum
+
+En iyi bilinen kume ens3 = P12+P13v+P13s1 (0,002677). Eslesmis bootstrap
+(6811 vaka):
+
+| Alt kume | ER | Fark vs ens3 | %95 GA | anlamli |
+| --- | --- | --- | --- | --- |
+| P12+P13v+P14a | 0,002687 | +0,000010 | [-0,000113; +0,000137] | hayir |
+| P12+P13v+P14b | 0,002696 | +0,000020 | [-0,000096; +0,000135] | hayir |
+| P12+P13v+P14c | 0,002843 | +0,000166 | [+0,000038; +0,000301] | EVET (kotu) |
+| 5'li (P12+P13v+P14a+P14b+P14c) | 0,002662 | -0,000015 | [-0,000142; +0,000118] | hayir |
+| P12+P13s1+P14a | 0,002779 | +0,000102 | [-0,000038; +0,000248] | hayir |
+| P12+P13s1+P14b | 0,002826 | +0,000150 | [+0,000027; +0,000276] | EVET (kotu) |
+| P12+P13s1+P14c | 0,002776 | +0,000099 | [-0,000015; +0,000216] | hayir |
+
+Ek alt kumeler (ayni referans ens3 = 0,002677):
+
+| Alt kume | ER | tam isabet | Fark vs ens3 | %95 GA | anlamli |
+| --- | --- | --- | --- | --- | --- |
+| P11+P12+P13v+P13s1 | 0,002688 | 0,8015 | +0,000011 | [-0,000083; +0,000111] | hayir |
+| P10+P12+P13v+P13s1 | 0,002792 | 0,7986 | +0,000116 | [-0,000012; +0,000253] | hayir |
+| P12+P13v+P13s1+P14a | 0,002701 | 0,8031 | +0,000024 | [-0,000078; +0,000134] | hayir |
+| P12+P13v+P13s1+P14b | 0,002670 | 0,8014 | -0,000007 | [-0,000107; +0,000096] | hayir |
+| P12+P13v+P13s1+P14a+P14b | 0,002701 | 0,8038 | +0,000024 | [-0,000095; +0,000150] | hayir |
+| 6'li (P12+P13v+P13s1+P14a+P14b+P14c) | **0,002623** | **0,8050** | -0,000054 | [-0,000177; +0,000073] | hayir |
+
+6'li topluluk olculen en iyi ER ve en iyi tam isabet orani (0,8050).
+ens5'e gore -0,000039 [-0,000098; +0,000018], ens4_14b'ye gore -0,000047
+[-0,000145; +0,000054] -- ikisi de anlamsiz. Yani 6'li uye sayisi
+artirmak yonunde tutarli bir egilim var (ens3 0,002677 -> ens5 0,002662
+-> ens6 0,002623) ama hicbir adim anlamli degil.
+
+P11 ve P10 eklemek de kazanc getirmiyor (0,002688 / 0,002792): eski
+uyeler topluluga yeni bilgi katmiyor.
+
+#### 103.90.4 Cesitlilik yone bagli
+
+Uc yeni receteden hicbiri ens3'un uzerine anlamli kazanc eklemedi.
+P14a (vlw 2,0, yeni tohum) ens3'u birebir tekrarliyor (+0,000010) --
+yani vlw 2,0 ekseninde ikinci uye fayda etmiyor, eksen tek modelde
+doyuyor. P14b (T 0,03) notr. P14c (dist 1,0) **anlamli zarar**
+(+0,000166).
+
+P12+P13s1+... kumelerinde de ayni tablo: P14b anlamli kotu (+0,000150),
+P14a ve P14c notr. P14b'nin P12+P13v ile notr, P12+P13s1 ile kotu
+olmasi, kazancin uyeden degil P13v'nin varligindan geldigini gosteriyor.
+
+Sonuc: F8-50.32'nin "recete cesitliligi tohum cesitliliginden onemli"
+bulgusu **genel bir kural degil, tek bir yonun (deger kafasi listwise
+kaybi) etkisi**. Cesitlilik her farkli receteden gelmiyor; yalnizca
+paylasilan govdeyi farkli bir temsile zorlayan ve tek basina guclu kalan
+receteden geliyor.
+
+#### 103.90.5 Topluluk doydu
+
+5'li topluluk 0,002662 -- olculen en iyi ER. ens3'e gore fark -0,000015
+[-0,000142; +0,000118], anlamsiz. 3 uyeden 5 uyeye cikmak (2 yeni model,
+~11 sa egitim) olculebilir kazanc uretmedi.
+
+Topluluk kaldiraci **kapandi**: 3 uye (P12+P13v+P13s1, 0,002677) ile 5
+uye (0,002662) ve 6 uye (0,002623) arasinda anlamli fark yok. Bundan
+sonra topluluk uyesi eklemek gerekce ister.
+
+Not: hem ens3 (0,002677) hem 5'li topluluk (0,002662) gnubg 0-ply'in
+statik degerlendirmesinin (0,002708) altinda. Fark ilk kez F8-50.32'de
+asildi, F8-50.33 bunu dogruladi.
+
+### 103.91 Dosyalar
+
+- `ml/artifacts/f850/run_p14_div.ps1` -- F8-50.33 surucusu (OOM yeniden
+  denemeli)
+- `ml/runs/f850/P14a_gammon/`, `P14b_gammon/`, `P14c_gammon/` -- yeni
+  uyeler (gitignore)
+- `ml/runs/f850/er_paths_ens3_14a.json`, `er_paths_ens3_14b.json`,
+  `er_paths_ens3_14c.json`, `er_paths_ens5.json`,
+  `er_compare_ens3_14a_vs_ens3.json`, `er_compare_ens3_14b_vs_ens3.json`,
+  `er_compare_ens3_14c_vs_ens3.json`, `er_compare_ens5_vs_ens3.json`
+  (gitignore)
+- `ml/runs/f850/er_paths_ens3_12s1_14a.json`, `..._14b.json`,
+  `..._14c.json` ve karsilastirmalari (gitignore)
+- `ml/artifacts/f850/run_ens_extra.ps1` -- ek alt kume olcum surucusu
+- `ml/runs/f850/er_paths_ens4_11.json`, `er_paths_ens4_10.json`,
+  `er_paths_ens4_14a.json`, `er_paths_ens4_14b.json`,
+  `er_paths_ens5_ab.json`, `er_paths_ens6.json` ve karsilastirmalari
+  (gitignore)

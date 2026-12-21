@@ -14016,3 +14016,33 @@ Sonuc F8-50.26'da.
   duzeltildi.** n=2'de iki 2'li ayni buyuklukteydi (-0,000137 vs
   -0,000117); n=3'te fark anlamli cikti. **Kabul edildi**: topluluk
   kararlari en az 3 uyeli kumelerle verilir.
+
+### F8-50.33 (tamamlandi)
+
+- **Recete cesitliligi genel bir kural degil, yone bagli.** P14a (vlw
+  2,0, yeni tohum) ens3'e +0,000010 [-0,000113; +0,000137] ekledi
+  (anlamsiz); P14b (T 0,03) +0,000020 (anlamsiz); P14c (dist 1,0)
+  +0,000166 [+0,000038; +0,000301] **anlamli zarar**. **Kabul edildi**:
+  F8-50.32'nin "farkli recete = cesitlilik" kurali yalnizca deger kafasi
+  listwise kaybi ekseninde gecerli; her farkli recete cesitlilik
+  uretmez.
+- **vlw 2,0 ekseni tek modelde doyuyor.** P13v (vlw 2,0, tohum 0) buyuk
+  katki verdi; P14a (vlw 2,0, tohum 1) hicbir katki vermedi. **Kabul
+  edildi**: ayni eksende ikinci uye eklenmez.
+- **Topluluk 3-6 uyede doydu.** 5'li (P12+P13v+P14a+P14b+P14c) 0,002662
+  vs ens3 0,002677; fark -0,000015 [-0,000142; +0,000118], anlamsiz.
+  6'li (P12+P13v+P13s1+P14a+P14b+P14c) 0,002623, ens3'e gore -0,000054
+  [-0,000177; +0,000073], anlamsiz. **Kabul edildi**: topluluk kaldiraci
+  kapandi; yeni uye ancak yeni bir gerekceyle eklenir. 6'li olculen en
+  iyi ER ve tam isabet (0,8050) oldugu icin raporlamada anilir ama
+  anlamli olmadigi icin tercih gerekcesi sayilmaz.
+- **Eski uyeler (P10, P11) topluluga bilgi katmiyor.** P11+P12+P13v+P13s1
+  0,002688, P10+P12+P13v+P13s1 0,002792; ikisi de ens3'e gore anlamsiz.
+  **Kabul edildi**: topluluk uyeleri ayni korpus kusagindan secilir.
+- **Model gnubg 0-ply'in statik degerlendirmesini ER'de gecti.** ens3
+  0,002677 ve 5'li 0,002662, gnubg 0-ply 0,002708'in altinda. **Kabul
+  edildi**: bu esik artik referans olarak kullanilmaz; sonraki hedef
+  gnubg 1-ply (0,001835).
+- **GPU OOM tekrarlanabilir bir ariza.** Ilk F8-50.33 denemesi CUDA OOM
+  ile dustu (2941 MiB bos). **Kabul edildi**: egitim suruculeri 6
+  denemelik yeniden deneme ve 5 dk bekleme icerir.

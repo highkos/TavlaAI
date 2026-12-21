@@ -10211,3 +10211,59 @@ Sonraki adim (F8-50.33): uc yeni model, tek degiskenle farkli recete
   `er_compare_ens4_vs_ens3.json`, `er_compare_ens3s_vs_ens3.json`,
   `er_compare_ens3v2_vs_ens3s.json`, `er_compare_ens3v12_vs_ens3s.json`
   (gitignore)
+
+### 108.81 F8-50.33 -- recete cesitliligi yone bagli
+
+Uc yeni uye, her biri P12 recetesinden tek degiskenle ayrilir, 100000
+adim: P14a (`--value-listwise-weight 2,0`, tohum 1), P14b
+(`--policy-temperature 0,03`, tohum 0), P14c (`--dist-weight 1,0`,
+tohum 0).
+
+| Model | valCe | valTop1 | valValueMse |
+| --- | --- | --- | --- |
+| P12 (referans) | 0,10602 | 0,8036 | 0,01534 |
+| P13v (pilot) | 0,11036 | 0,7987 | 0,01854 |
+| P14a (vlw 2,0) | 0,10999 | 0,80134 | 0,01812 |
+| P14b (T 0,03) | 0,12441 | 0,80201 | 0,01520 |
+| P14c (dist 1,0) | 0,11210 | 0,79720 | 0,01691 |
+
+Eslesmis bootstrap (6811 vaka), referans ens3 = P12+P13v+P13s1
+(0,002677):
+
+| Alt kume | ER | Fark vs ens3 | %95 GA | anlamli |
+| --- | --- | --- | --- | --- |
+| P12+P13v+P14a | 0,002687 | +0,000010 | [-0,000113; +0,000137] | hayir |
+| P12+P13v+P14b | 0,002696 | +0,000020 | [-0,000096; +0,000135] | hayir |
+| P12+P13v+P14c | 0,002843 | +0,000166 | [+0,000038; +0,000301] | EVET (kotu) |
+| 5'li | 0,002662 | -0,000015 | [-0,000142; +0,000118] | hayir |
+| P12+P13s1+P14a | 0,002779 | +0,000102 | [-0,000038; +0,000248] | hayir |
+| P12+P13s1+P14b | 0,002826 | +0,000150 | [+0,000027; +0,000276] | EVET (kotu) |
+| P12+P13s1+P14c | 0,002776 | +0,000099 | [-0,000015; +0,000216] | hayir |
+| P11+P12+P13v+P13s1 | 0,002688 | +0,000011 | [-0,000083; +0,000111] | hayir |
+| P10+P12+P13v+P13s1 | 0,002792 | +0,000116 | [-0,000012; +0,000253] | hayir |
+| P12+P13v+P13s1+P14a | 0,002701 | +0,000024 | [-0,000078; +0,000134] | hayir |
+| P12+P13v+P13s1+P14b | 0,002670 | -0,000007 | [-0,000107; +0,000096] | hayir |
+| P12+P13v+P13s1+P14a+P14b | 0,002701 | +0,000024 | [-0,000095; +0,000150] | hayir |
+| 6'li (P12+P13v+P13s1+P14a+P14b+P14c) | 0,002623 | -0,000054 | [-0,000177; +0,000073] | hayir |
+
+F8-50.32'nin "recete cesitliligi tohum cesitliliginden onemli" bulgusu
+genel bir kural degil, tek bir yonun (deger kafasi listwise kaybi)
+etkisi. vlw 2,0 ekseninde ikinci uye (P14a) fayda etmiyor; T 0,03 notr;
+dist 1,0 anlamli zarar. Topluluk 3-6 uyede doydu: 5'li 0,002662, 6'li 0,002623 vs ens3
+0,002677; ikisi de anlamsiz. 6'li olculen en iyi ER ve tam isabet
+(0,8050).
+
+### 108.82 Dosyalar
+
+- `ml/artifacts/f850/run_p14_div.ps1` -- F8-50.33 surucusu
+- `ml/runs/f850/P14a_gammon/`, `P14b_gammon/`, `P14c_gammon/` (gitignore)
+- `ml/runs/f850/er_paths_ens3_14a.json`, `er_paths_ens3_14b.json`,
+  `er_paths_ens3_14c.json`, `er_paths_ens5.json`,
+  `er_compare_ens3_14a_vs_ens3.json`, `er_compare_ens3_14b_vs_ens3.json`,
+  `er_compare_ens3_14c_vs_ens3.json`, `er_compare_ens5_vs_ens3.json`
+  (gitignore)
+- `ml/artifacts/f850/run_ens_extra.ps1` -- ek alt kume olcum surucusu
+- `ml/runs/f850/er_paths_ens4_11.json`, `er_paths_ens4_10.json`,
+  `er_paths_ens4_14a.json`, `er_paths_ens4_14b.json`,
+  `er_paths_ens5_ab.json`, `er_paths_ens6.json` ve karsilastirmalari
+  (gitignore)
