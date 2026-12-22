@@ -14071,3 +14071,24 @@ Sonuc F8-50.26'da.
   dagilim disi girdide |logit| ~1,0. Gercek korpus vektorlerinde bagil
   hata 7,18e-07. **Kabul edildi**: sinirda kalan parite, gercek veri
   uzerinde bagil hata olculerek dogrulanir.
+
+
+### F8-50.35 (tamamlandi)
+
+- **100K adim yeterli degildir.** P16c (100K, all_dagger6, P12 ile ayni
+  recete ve tohum) self-play ER 0,003268 vs P12 0,002974; fark +0,000294
+  [+0,000076; +0,000517], **anlamli daha kotu**. F8-50.31'in "100K adim
+  doyuyor" bulgusu P13v pilotuna dayaniyordu ve o pilot
+  `--value-listwise-weight`'i de degistirmisti. **Kabul edildi**: adim
+  butcesi hala bir kaldiractir; kiyaslar ayni butcede yapilir.
+- **Korpus buyumesi epoch sayisini seyreltir.** P16 100K adimda 773791
+  pozisyonun 4,6 epoch'unu, P12 500K adimda 578118 pozisyonun 30,7
+  epoch'unu gordu. **Kabul edildi**: adim butcesi sabit tutulursa buyuk
+  korpus dezavantajlidir; butce epoch'a gore olceklenir.
+- **DAgger 7 korpusu 100K'da notr, yon olumlu.** P16 vs P16c (ayni 100K
+  butcesi): -0,000177 [-0,000405; +0,000046], anlamli degil. **Kabul
+  edildi**: korpus etkisi ancak 500K butcede olculur (P16f).
+- **`reference_corpus_v3` ikinci bir olcum eksenidir.** 1000 vaka (gnubg2
+  950 / random 50; contact 600 / bar 250 / race 150). P8 0,005549, P12
+  0,005945, P16 0,006484. **Kabul edildi**: self-play ER'deki kazanc
+  referans korpusa tasinmiyor; her aday model iki eksende de olculur.

@@ -10301,3 +10301,38 @@ girdide |logit| ~1,0); gercek korpus vektorlerinde bagil hata 7,18e-07.
 - `ml/runs/f850/er_paths_P15a.json`, `er_paths_P15b.json` ve
   karsilastirmalari (gitignore)
 - `ml/runs/f850/parity_real.py`, `parity_write.py` (gitignore)
+
+### 108.85 F8-50.35 -- DAgger 7 ve 100K adim yanilgisi
+
+DAgger 7 turu 14000 oyunla toplandi (694563 kayit, 631952 tekil); 200000
+pozisyon yazildi (contact 120000, race 30000, bar 50000), 195673'u
+etiketlendi. `all_dagger7.npz` = 773791 pozisyon, 17343743 aday, ortalama
+22,414 aday, maskedCandidateRate 0,4844.
+
+P16 (100K adim, all_dagger7): self-play ER 0,003091 vs P12 0,002974
+(+0,000117 [-0,000096; +0,000333], anlamli degil); refv3 ER 0,006484 vs
+0,005945 (+0,000539, anlamli degil). `valCe` 100K'da hala dusuyordu.
+
+Karistirici: P16 100K adimda korpusun 4,6 epoch'unu gordu; P12 500K
+adimda 30,7 epoch. F8-50.31'in "100K doyuyor" bulgusu P13v pilotuna
+dayaniyordu ve o pilot `--value-listwise-weight`'i de degistirmisti.
+
+P16c kontrolu (100K, all_dagger6, P12 ile ayni recete/tohum): self-play ER
+0,003268 vs P12 0,002974, fark +0,000294 [+0,000076; +0,000517],
+**anlamli daha kotu**. 100K adim yetersizdir; adim butcesi hala
+kaldiractir. P16 vs P16c: -0,000177 [-0,000405; +0,000046], yon DAgger 7
+lehine ama anlamli degil.
+
+`run_p16.ps1` artik self-play ER karsilastirmasina ek olarak
+`reference_corpus_v3` olcumunu de calistirir (`value_diag.py --corpus
+ml/artifacts/reference_corpus_v3.json --split all --plies 2 --paths policy
+--per-case --cache ml/runs/f850/refv3_cache.json`).
+
+### 108.86 Dosyalar
+
+- `ml/artifacts/f850/run_p16.ps1` -- P16/P16c/P16f surucusu
+- `ml/runs/f850/refv3_cmp2.py`, `refv3_meta.py` (gitignore)
+- `ml/runs/f850/dagger7.npz`, `all_dagger7.npz` (gitignore)
+- `ml/runs/f850/P16_gammon/`, `P16c_gammon/` (gitignore)
+- `ml/runs/f850/er_paths_P16.json`, `er_paths_P16c.json` ve
+  karsilastirmalari (gitignore)

@@ -16337,3 +16337,81 @@ Topluluk kazanci ancak topluluk olarak alinir.
   (gitignore)
 - `ml/runs/f850/parity_real.py`, `parity_write.py` -- gercek veri parite
   dogrulamasi (gitignore)
+
+### 103.94 F8-50.35 -- DAgger 7 korpusu ve 100K adim yanilgisi
+
+#### 103.94.1 Soru
+
+F8-50.34 topluluk damitmayi kapatti. Kalan kaldirac: daha fazla ve daha
+cesitli pozisyon. DAgger 7 turu 14000 oyunla toplandi; P16 bu korpusla
+egitildi. Beklenti: 100K adim yeterli (F8-50.31), korpus buyumesi ER'yi
+dusurur.
+
+#### 103.94.2 DAgger 7 korpusu
+
+- 14000 oyun, 694563 kayit, 631952 tekil pozisyon
+- 200000 pozisyon yazildi: contact 120000, race 30000, bar 50000
+- 195673 pozisyon etiketlendi, 4390159 aday, ortalama 22,4 aday
+- `all_dagger7.npz` = all_dagger6 (578118) + dagger7 (195673) = **773791
+  pozisyon**, 17343743 aday, ortalama 22,414, maskedCandidateRate 0,4844,
+  ortalama -0,0294, std 0,8538, hasDist true, hasCandEquity true,
+  hasCand3t false
+
+#### 103.94.3 P16 (100K, all_dagger7) -- sonuc yok
+
+| Olcum | P16 | P12 | Fark | Anlamli |
+|---|---|---|---|---|
+| self-play ER (6811) | 0,003091 | 0,002974 | +0,000117 [-0,000096; +0,000333] | hayir |
+| refv3 ER (1000) | 0,006484 | 0,005945 | +0,000539 [-0,000402; +0,001540] | hayir |
+
+P16 tam isabet 0,7834 (P12 0,7880). Egitim raporu: steps 100000,
+bestStep 99000, valCe 0,11628, valTop1 0,7962, trainCe 0,11377,
+valValueMse 0,014673, count 773791, trainCount 696412, valCount 77379.
+
+`valCe` 100K'da hala dusuyordu (91000-100000 arasi 0,1163-0,1174 bandinda
+sabit degil, egilim asagi). P12'nin 100K'daki degeri 0,11036 degil --
+P12 500K'da 0,10602'ye indi.
+
+#### 103.94.4 Karistirici: 100K adim yanilgisi
+
+P16 100K adimda 773791 pozisyonun yalnizca **4,6 epoch**'unu gordu
+(100000*32/696412). P12 500K adimda 578118 pozisyonun **30,7 epoch**'unu
+gordu. F8-50.31'in "100K adim doyuyor" bulgusu P13v pilotuna dayaniyordu;
+o pilot ayni anda `--value-listwise-weight` degerini 2,0'a cikarmisti, yani
+temiz kontrol degildi.
+
+#### 103.94.5 P16c kontrolu -- 100K adim YETERSIZ
+
+P16c: P12 ile ayni korpus (all_dagger6), ayni recete, ayni tohum, ama
+100000 adim (6,15 epoch).
+
+| Olcum | P16c | P12 | Fark | Anlamli |
+|---|---|---|---|---|
+| self-play ER (6811) | 0,003268 | 0,002974 | +0,000294 [+0,000076; +0,000517] | **EVET** |
+| refv3 ER (1000) | 0,006513 | 0,005945 | +0,000568 | -- |
+
+P16c tam isabet 0,7842. **100K adim P12'ye gore anlamli daha kotu.**
+F8-50.31'in "100K doyuyor" sonucu gecersiz; adim butcesi hala bir
+kaldiractir.
+
+P16 vs P16c (ayni 100K butcesi, farkli korpus): -0,000177
+[-0,000405; +0,000046], anlamli degil -- yon DAgger 7 lehine.
+
+#### 103.94.6 Sonuc
+
+P16'nin 100K'daki sonucsuzlugu P12 ile adil kiyas degildi. DAgger 7
+korpusunun etkisi ancak P12 ile ayni 500K butcesinde olculur (P16f).
+
+### 103.95 Dosyalar
+
+- `ml/artifacts/f850/run_p16.ps1` -- P16/P16c/P16f surucusu; self-play ER
+  karsilastirmasina ek olarak `reference_corpus_v3` olcumu icerir
+- `ml/runs/f850/refv3_cmp2.py` -- refv3 esli bootstrap (gitignore)
+- `ml/runs/f850/refv3_meta.py` -- refv3 kompozisyon incelemesi (gitignore)
+- `ml/runs/f850/dagger7.npz`, `all_dagger7.npz`, `all_dagger7_merge.json`,
+  `dagger7_positions.json` (gitignore)
+- `ml/runs/f850/P16_gammon/`, `P16c_gammon/` (gitignore)
+- `ml/runs/f850/er_paths_P16.json`, `er_paths_P16c.json`,
+  `er_compare_P16_P12.json`, `er_compare_P16c_P12.json`,
+  `er_compare_P16_P16c.json`, `value_diag_P16_refv3.json`,
+  `value_diag_P16c_refv3.json` (gitignore)
