@@ -1360,7 +1360,8 @@ def train_policy_head(
     if checkpoint is not None and resume and Path(checkpoint).exists():
         saved = torch.load(str(checkpoint), map_location="cpu", weights_only=False)
         model.load_state_dict(saved["model"])
-        opt.load_state_dict(saved["opt"])
+        if saved.get("opt") is not None:
+            opt.load_state_dict(saved["opt"])
         if sched is not None and saved.get("sched") is not None:
             sched.load_state_dict(saved["sched"])
         history = list(saved.get("history") or [])

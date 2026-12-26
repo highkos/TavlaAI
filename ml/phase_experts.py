@@ -518,6 +518,9 @@ def train_expert(
     symmetry: bool = False,
     symmetry_mode: str = "basis",
     quiet: bool = False,
+    checkpoint: Path | None = None,
+    checkpoint_every: int = 0,
+    resume: bool = False,
 ) -> tuple[Any, dict[str, Any]]:
     """Bir uzman agi egitir; ``(model, report)`` dondurur."""
     import gnubg_distill  # noqa: PLC0415
@@ -567,6 +570,9 @@ def train_expert(
         lr_schedule=lr_schedule,
         lr_final_ratio=lr_final_ratio,
         progress=progress,
+        checkpoint=checkpoint,
+        checkpoint_every=checkpoint_every,
+        resume=resume,
     )
     report.update(
         {
@@ -823,6 +829,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_train.add_argument("--symmetry", action="store_true")
     p_train.add_argument("--symmetry-mode", default="basis")
     p_train.add_argument("--quiet", action="store_true")
+    p_train.add_argument(
+        "--checkpoint-every",
+        type=int,
+        default=0,
+        help="F8-50.36: her N adimda out-dir/checkpoint.pt'ye ara kayit (0 = kapali)",
+    )
+    p_train.add_argument(
+        "--resume",
+        action="store_true",
+        help="F8-50.36: out-dir/checkpoint.pt varsa kaldigi adimdan devam et",
+    )
 
     p_eval = sub.add_parser("evaluate", help="dogrulama bolmesinde olc")
     p_eval.add_argument("--data", type=Path, required=True)
@@ -961,6 +978,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             symmetry=args.symmetry,
             symmetry_mode=args.symmetry_mode,
             quiet=args.quiet,
+            checkpoint=(
+                args.out_dir / "checkpoint.pt"
+                if (args.checkpoint_every > 0 or args.resume)
+                else None
+            ),
+            checkpoint_every=args.checkpoint_every,
+            resume=args.resume,
         )
         args.out_dir.mkdir(parents=True, exist_ok=True)
         import torch  # noqa: PLC0415

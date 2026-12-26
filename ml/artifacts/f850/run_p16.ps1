@@ -32,7 +32,7 @@ if (-not (Test-Path $cache)) { Write-Output "DURDURULDU: $cache yok"; exit 1 }
 Write-Output "=== $Tag basladi $(Get-Date -Format o) ==="
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 
-if (-not (Test-Path "$dir/checkpoint.pt")) {
+if (-not (Test-Path "$dir/train_report.json")) {
 	& $py ml/phase_experts.py train `
 		--data $Data --out-dir $dir `
 		--profile large --symmetry --symmetry-mode higgins-value --steps $Steps --lr 0.001 --batch 32 `
@@ -41,11 +41,12 @@ if (-not (Test-Path "$dir/checkpoint.pt")) {
 		--value-listwise-temperature 0.05 `
 		--val-fraction 0.1 --patience 0 --eval-every 1000 `
 		--weight-decay 0.0001 --lr-schedule cosine --lr-final-ratio 0.1 `
-		--seed 0 --device cuda --quiet
+		--seed 0 --device cuda --quiet `
+		--checkpoint-every 5000 --resume
 	if ($LASTEXITCODE -ne 0) { Write-Output "DURDURULDU: egitim"; exit 1 }
 	Write-Output "egitim bitti $(Get-Date -Format o)"
 } else {
-	Write-Output "egitim atlandi (checkpoint var)"
+	Write-Output "egitim atlandi (train_report var)"
 }
 
 if (-not (Test-Path "$dir/model.onnx")) {
