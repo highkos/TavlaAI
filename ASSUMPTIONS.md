@@ -14092,3 +14092,20 @@ Sonuc F8-50.26'da.
   950 / random 50; contact 600 / bar 250 / race 150). P8 0,005549, P12
   0,005945, P16 0,006484. **Kabul edildi**: self-play ER'deki kazanc
   referans korpusa tasinmiyor; her aday model iki eksende de olculur.
+
+### F8-50.36 (tamamlandi)
+
+- **DAgger 7 korpusu 500K butcede anlamli kazanc vermez.** P16f (500K,
+  all_dagger7, P12 ile ayni recete/tohum) self-play ER 0,002936 vs P12
+  0,002974; fark -0,000038 [-0,000254; +0,000171], anlamli degil. refv3
+  ER 0,006548 vs 0,005945, fark +0,000603 [-0,000389; +0,001666],
+  anlamli degil. **Kabul edildi**: korpus buyumesi kaldirac bu butcede
+  kapali; yeni korpus turu gerekce ister.
+- **valTop1 artisi ER'ye tasinmaz.** P16f valTop1 0,8063 (P12 0,8036) ve
+  tam isabet 0,7918 (P12 0,7880) olmasina ragmen ER farki anlamli degil.
+  **Kabul edildi**: valTop1/tam isabet tek basina kabul olcutu degildir;
+  karar esli bootstrap ER ile verilir.
+- **Uzun kosular periyodik checkpoint ve resume ister.** P16f iki kez
+  oturum kapanmasiyla kayboldu; checkpoint yalnizca egitim sonunda
+  yaziliyordu. **Kabul edildi**: uzun kosular `--checkpoint-every` ve
+  `--resume` ile, detached baslatilir.

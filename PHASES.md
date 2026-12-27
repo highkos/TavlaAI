@@ -16415,3 +16415,47 @@ korpusunun etkisi ancak P12 ile ayni 500K butcesinde olculur (P16f).
   `er_compare_P16_P12.json`, `er_compare_P16c_P12.json`,
   `er_compare_P16_P16c.json`, `value_diag_P16_refv3.json`,
   `value_diag_P16c_refv3.json` (gitignore)
+
+### 103.96 F8-50.36 -- P16f: DAgger 7, 500K adim
+
+P16f: P12 ile ayni recete ve tohum, tek degisken korpus (all_dagger7,
+773791 pozisyon), 500000 adim, vlw 0,5. Kosu iki kez oturum kapanmasiyla
+kesildi (checkpoint yalnizca egitim sonunda yaziliyordu); ucuncu kosu
+detached baslatildi ve 5000 adimda bir ara checkpoint alindi.
+
+| Olcum | P16f | P12 | Fark | Anlamli |
+|---|---|---|---|---|
+| self-play ER (6811) | 0,002936 | 0,002974 | -0,000038 [-0,000254; +0,000171] | hayir |
+| refv3 ER (1000) | 0,006548 | 0,005945 | +0,000603 [-0,000389; +0,001666] | hayir |
+
+self-play esli bootstrap: A daha iyi 386, B daha iyi 358, esit 6067.
+P16f tam isabet 0,7918 (P12 0,7880). Egitim raporu: steps 500000,
+bestStep 497000, valCe 0,11109, valTop1 0,8063, trainCe 0,10859,
+valValueMse 0,014114, count 773791, trainCount 696412, valCount 77379.
+P12: bestStep 487000, valCe 0,10602, valTop1 0,8036, trainCe 0,10178,
+valValueMse 0,015339. valCe farkli korpuslarda kiyaslanamaz; valTop1
+P16f lehine (0,8063 vs 0,8036).
+
+#### 103.96.1 Sonuc
+
+DAgger 7 korpusu 500K butcede self-play ER'de anlamli kazanc vermedi
+(-0,000038, CI sifiri kapsiyor); refv3'te yon kotu ama anlamli degil.
+Korpus buyumesi kaldiracı bu butcede kapali. Sira P17'de (vlw 2,0).
+
+#### 103.96.2 Altyapi: periyodik checkpoint ve resume
+
+P16f'nin ilk iki denemesi oturum kapaninca kayboldu. `phase_experts.py`
+train CLI'ya `--checkpoint-every` ve `--resume` eklendi (altyapi
+`gnubg_distill.py`'de vardi, CLI'ya bagli degildi); `gnubg_distill.py`
+resume son-format checkpoint'e toleransli. `run_p16.ps1` train_report.json
+yoksa `--resume` ile devam eder. Testler: 68 passed.
+
+### 103.97 Dosyalar
+
+- `ml/phase_experts.py` -- `--checkpoint-every`, `--resume`
+- `ml/gnubg_distill.py` -- resume son-format checkpoint toleransi
+- `ml/artifacts/f850/run_p16.ps1` -- `--checkpoint-every 5000 --resume`
+- `ml/artifacts/f850/run_p17.ps1` -- `--checkpoint-every 5000 --resume`
+- `ml/runs/f850/P16f_gammon/` (gitignore)
+- `ml/runs/f850/er_paths_P16f.json`, `er_compare_P16f_P12.json`,
+  `value_diag_P16f_refv3.json` (gitignore)

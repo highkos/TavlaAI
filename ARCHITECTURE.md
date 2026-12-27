@@ -10336,3 +10336,28 @@ ml/artifacts/reference_corpus_v3.json --split all --plies 2 --paths policy
 - `ml/runs/f850/P16_gammon/`, `P16c_gammon/` (gitignore)
 - `ml/runs/f850/er_paths_P16.json`, `er_paths_P16c.json` ve
   karsilastirmalari (gitignore)
+
+### 108.87 F8-50.36 -- P16f: DAgger 7, 500K adim
+
+P16f (500K adim, all_dagger7, P12 ile ayni recete/tohum): self-play ER
+0,002936 vs P12 0,002974, fark -0,000038 [-0,000254; +0,000171], anlamli
+degil; refv3 ER 0,006548 vs 0,005945, fark +0,000603 [-0,000389;
++0,001666], anlamli degil. Tam isabet 0,7918 (P12 0,7880). valTop1 0,8063
+(P12 0,8036), valCe 0,11109 (P12 0,10602; farkli korpus).
+
+DAgger 7 korpusu 500K butcede self-play ER'de anlamli kazanc vermedi;
+korpus buyumesi kaldirac bu butcede kapali.
+
+Altyapi: `phase_experts.py` train CLI'ya `--checkpoint-every` ve
+`--resume` eklendi; `gnubg_distill.py` resume son-format checkpoint'e
+toleransli; `run_p16.ps1` ve `run_p17.ps1` train_report.json yoksa
+`--resume` ile devam eder. P16f 5000 adimda bir ara checkpoint aldi.
+
+### 108.88 Dosyalar
+
+- `ml/phase_experts.py` -- `--checkpoint-every`, `--resume`
+- `ml/gnubg_distill.py` -- resume son-format checkpoint toleransi
+- `ml/artifacts/f850/run_p16.ps1`, `run_p17.ps1` -- `--checkpoint-every 5000 --resume`
+- `ml/runs/f850/P16f_gammon/` (gitignore)
+- `ml/runs/f850/er_paths_P16f.json`, `er_compare_P16f_P12.json`,
+  `value_diag_P16f_refv3.json` (gitignore)
