@@ -1,0 +1,202 @@
+# YOL HARİTASI — TavlaAI / Faz 8 → Dünya Şampiyonu
+
+> Durum: 2026-12-27. Bu belge Faz 8'in kalan yolunu, 4-ply kararını ve EVREN
+> planını tek yerde toplar. Kanıt bağlantıları `PHASES.md`, `ARCHITECTURE.md`,
+> `ASSUMPTIONS.md`, `EVREN.md` ve `ml/artifacts/` altındadır.
+
+---
+
+## 0. Hedef tanımı
+
+| Seviye | ER (küpsüz, gnubg 2-ply referans) | Not |
+|---|---|---|
+| En iyi insanlar | ≈ 0,02–0,03 | literatür |
+| **İnsan dünya şampiyonu** | **≈ 0,0025** | literatür |
+| gnubg 4-ply + büyük ağ | ≈ 0,003 | "Kainat şampiyonu" bandı |
+| Faz 6 hedefi (2-ply) | **< 0,02** | insan dünya şampiyonu |
+| Faz 6 hedefi (3-ply) | **< 0,01** | insan dünya şampiyonu |
+
+İki yapısal uyarı:
+
+1. **Bütün ER ölçümlerimiz küpsüzdür.** Dünya şampiyonu seviyesi küp kararlarını
+   da içerir; küp hatası bağımsız ve toplanabilirdir (PHASES §3212,
+   ASSUMPTIONS 4364/4401).
+2. **Damıtma öğretmeni geçemez** (PHASES 8197). 2-ply etiketle eğitilen model
+   2-ply'ın kendisini geçemez; şampiyonluk için daha güçlü hedef (rollout/TD)
+   ve çıkarım araması gerekir.
+
+---
+
+## 1. Mevcut durum (ölçülen)
+
+| Ölçüt | Değer | Kaynak |
+|---|---|---|
+| Şampiyon | P4 (ppg ile seçildi) | F8-48 |
+| self-play ER (6811) | 0,002936 (P16f) / 0,002623 (ens6) | F8-50.36 |
+| refv3 ER (1000) | 0,006548 (P16f) / 0,005945 (P12) | F8-50.36 |
+| ppg (2000 oyun, gnubg 2-ply) | −0,1060 (P11, en iyi) … −0,1360 (ENS) | `ppg_*_2ply.md` |
+| Kazanma | %46,3 (P11) | `ppg_P11_2ply.md` |
+| gnubg 0-ply statik ER | 0,002708 | F8-37 |
+| gnubg 1-ply ER | 0,001835 | F8-37 |
+| Ağ | `large` 221-512-512-512, 642 567 parametre | `train_report.json` |
+| Küp | `cube_net.py` var; şampiyon seviyesinde değil | F8-11/F8-13 |
+
+**Okuma.** Politikamız gnubg'nin kendi 0-ply ve 1-ply değerlendiricisiyle
+istatistiksel olarak aynı seviyede (F8-37). gnubg 2-ply'a karşı −0,10 ppg
+gerideyiz; bu "ileri-orta insan" bandıdır (f845). Dünya şampiyonu değiliz.
+
+---
+
+## 2. Kapanan kaldıraçlar (tekrar denenmez)
+
+| Kaldıraç | Deney | Sonuç |
+|---|---|---|
+| 4-ply `hint` etiketi | F8-25.3 | **KAPALI** — 4-ply ≈ 2-ply öğretmen |
+| 3-ply `hint` etiketi | F8-49 | 7,4× yavaş, kayıplı; 2-ply hakeminde 57× daha kötü |
+| Topluluk damıtma | F8-50.34 | anlamlı daha kötü (+0,000364) |
+| Topluluk üye ekleme 3→5→6 | F8-50.33 | doydu |
+| 1-ply arama | F8-26/36/37 | kazanç yok; gnubg'nin kendi 1-ply'ı da geçmiyor |
+| Kapasite 2,8× (30k veri) | F8-33 | −%3,7 (eşik %15) |
+| Sıcaklık, aday maskesi, ikili sıralama | F8-32/34 | kapalı |
+| DAgger 7 korpus büyümesi (500K) | F8-50.36 | anlamlı kazanç yok |
+| 100K adım bütçesi | F8-50.35 (P16c) | anlamlı daha kötü (+0,000294) |
+
+---
+
+## 3. 4-ply sorusu — karar
+
+**Soru:** "4-ply daha iyi sonuç verecekse EVREN'de 4-ply (Kainat şampiyonu)
+yapabiliriz."
+
+**Cevap: 4-ply `hint` etiketi için koşul zaten test edildi ve yanlış çıktı.**
+
+F8-25.3 (PHASES §85), 60 vaka (20 bar / 20 temas / 20 yarış), 2-ply vs 4-ply,
+ön-kayıtlı karar kuralı:
+
+| Ölçüt | Eşik | Ölçülen | Geçti |
+|---|---|---|---|
+| `mean(loss2vs4)` | ≥ 0,00443 | **0,00045** | hayır (9,8× altında) |
+| `mean(distL1)` | ≥ 0,050 | **0,01240** | hayır (4,0× altında) |
+
+- 60 vakanın **55'inde** iki derinlik aynı hamleyi seçiyor (`p90 = 0`).
+- Ortalama politika kaybı **0,045 millipuan** — `oddEr`'in (0,008866) yirmide biri.
+- Yarışta 4-ply **hiçbir şey eklemiyor** (`loss` tam 0).
+- 4-ply `hint` 9,6 s/pozisyon; 118k pozisyon ≈ **55 saat** (gnubg CPU'ya bağlı
+  değil, paralellik yardım etmiyor). Boşa yatırım.
+
+F8-49 bunu tamamlıyor: modelin hatası **etiketten bağımsız** (P4: 0,005237 vs
+eval 2-ply, 0,005616 vs hint 3-ply) ve model 2-ply etiket tavanının
+(0,000026) **200 katı** uzağında. Yani darboğaz etiket derinliği değil.
+
+**Sonuç:** 4-ply'ı EVREN'de etiket/öğretmen olarak üretmek GPU saatini boşa
+harcar. 4-ply'ın iki farklı kullanımı var:
+
+| Kullanım | Karar | Not |
+|---|---|---|
+| Etiket / öğretmen | **KAPALI** | F8-25.3, F8-49 |
+| Hakem / ölçüm | Pahalı, gerekirse | 9,6 s/pozisyon; yalnızca zirveyi ayırmak için |
+
+"Kainat şampiyonu" bandına giden yol daha derin gnubg etiketi değil:
+**rollout/TD hedefleri + çok daha büyük ağ + çok daha fazla veri + arama + küp.**
+
+---
+
+## 4. Açık kaldıraçlar
+
+| Kaldıraç | Durum | Kanıt |
+|---|---|---|
+| Reçete / adım bütçesi (500K) | **P17 koşuyor** | F8-50.36 |
+| 3T rollout değer hedefi | **KABUL** (8k, `large`) | F8-10, F8-12 |
+| Topluluk (ürün olarak) | ens6 0,002623, 6 model | F8-50.32/33 |
+| Küp ağı | Bağımsız eksen, zorunlu | F8-11/F8-13 |
+| Çıkarım araması 2-ply | Değer kafası arama bileşeni olarak eğitilmeli | F8-37 |
+| Veri + kapasite birlikte | 100k+ pozisyon, `xlarge` | EVREN.md §9 |
+| TD kendi kendine oyun | F8-24/25 nötr; çapa kalitesi sınır | F8-25 |
+
+---
+
+## 5. Yol haritası
+
+### Aşama 0 — şimdi (2026-12-27/28)
+
+1. **P17** (500K, all_dagger6, vlw 2,0) bitsin (~00:00). Ölç: self-play ER,
+   refv3 ER, `refv3_cmp2.py`. Karar: vlw 2,0 tutulacak mı.
+2. Sonucu F8-50.37 olarak belgele (PHASES §103.98, ARCHITECTURE §108.89,
+   ASSUMPTIONS F8-50.37), test, commit, push.
+3. **EVREN başvurusunu gönder** (`ml/artifacts/evren_basvuru.md`).
+
+### Aşama 1 — yerel, EVREN'siz (1–3 hafta)
+
+Sıra, beklenen kazanç / maliyet oranına göre:
+
+1. **3T değer hedefi (CPU).** `ml/rollout_refine.py` ile mevcut korpus
+   üzerinde 3T hedefi üret (`--trials 1296 --truncate-plies 3`), P-serisi
+   şampiyonu `--value-target 3t-cal` ile yeniden eğit. F8-10/F8-12 bu kaldıracı
+   8k pozisyonda kabul etti; P-serisinde hiç denenmedi.
+   - Ölçüt: self-play ER + refv3 ER, eşleştirilmiş bootstrap.
+   - Maliyet: CPU saatleri; GPU saati yok.
+2. **Küp ağı.** `ml/cube_net.py label/train/measure`. Dünya şampiyonu için
+   zorunlu ve bağımsız eksen; şu an ölçülmüş küp ER'si yok.
+   - Ölçüt: küp ER'si (cubeful), gnubg 2-ply küp kararlarına karşı.
+3. **Çıkarım araması 2-ply.** F8-37'nin sonucu: 1-ply kapalı; arama kazancı
+   için değer kafası **arama bileşeni** olarak eğitilmeli (etiket = arama
+   derinliğindeki değer). Bu, 3T hedefiyle aynı hattı paylaşır.
+4. **Reçete süpürmesi (500K).** vlw, dist_weight, lr, batch; en az 3 tohum,
+   tohum-ortalaması + eşleştirilmiş bootstrap.
+
+### Aşama 2 — EVREN açılırsa
+
+| İş | İçerik | GPU saati |
+|---|---|---|
+| H0 | Preflight + Apptainer imajı + smoke test | < 0,05 |
+| H1 | 100k pozisyon, `xlarge` tekrar (EVREN.md §9) | 2–5 |
+| H2 | 10⁶ pozisyon, 200 iterasyon, `large`/`xlarge` → ER < 0,02 | 8–16 |
+| H3 | 10⁶, 200, `xlarge` + depth-3 distill → ER < 0,01 | 32–64 |
+
+- Veriyi değil **üreteci** taşı: C# self-play `linux-x64` self-contained.
+- Veri üretimi ve ppg **CPU'da**; GPU yalnızca eğitim.
+- B1 EVREN kapısı geçersiz (PHASES 2461): `large` kazancı zaten −%3,7 ölçüldü;
+  EVREN erişimi "large'a geçişi" gerekçelendirmiyor.
+- EVREN açıldığında ilk iş **Track H transferi** (`stage_f_train.md`).
+
+### Aşama 3 — şampiyonluk
+
+1. Küp + 3-ply+ güç + arama birlikte.
+2. 4-ply `hint` etiketi **değil**; rollout/TD ve büyük ağ.
+3. Ölçüm: 3-ply hakem (gnubg `hint --plies 3`) + cubeful ppg.
+
+---
+
+## 6. EVREN başvurusu
+
+- **Durum:** erişim yok (Faz 6 sonu: "SSB SSO erişimi yok; yalnızca Track L").
+- **Yol:** SSB SSO (`kimlik.ssb.gov.tr`), "EVREN Kaşifi" (`/kasif`),
+  `ssyz@ssb.gov.tr`, +90-312-411-9000.
+- **Ön koşul değil:** Track H hızlandırıcıdır; Track L tek başına yeterli olmalı.
+- **Başvuru metni:** `ml/artifacts/evren_basvuru.md`.
+- **Ne zaman kullanılır:** Aşama 1 tükendiğinde veya 10⁶ pozisyon / büyük ağ
+  ihtiyacı doğduğunda.
+
+---
+
+## 7. Ölçüm disiplini
+
+- **ER sıralama aracı, ppg karar aracı** (F8-43/F8-48). ER seviye aracı değil.
+- **En az 5 tohum**, tohum-ortalaması + eşleştirilmiş bootstrap (EVREN kuralı).
+- ppg test gücü ~0,089 ppg; 0,019 ppg'yi ayırmak 37 000 çift oyun ister.
+- ER → ppg çevrimi: ER × 28,1 karar/oyuncu/oyun (F8-50.28, oran 0,958);
+  0,02 ER altında çevrim kırılıyor (F8-42/43).
+
+---
+
+## 8. Riskler ve dürüstlük notu
+
+- **Takvim tahmini yok.** Yerel GTX 1650'de 500K adım ≈ 10,5 saat; 3-ply
+  korpusu ≈ 198 saat ve kayıplı. EVREN olmadan Faz 6 hedefi (0,01–0,02 ER)
+  aylar sürer ve belirsizdir.
+- **Faz 6 açığı tahmini** (ölçüm değil): eğitim ölçeği ≈ %55, arama derinliği
+  ≈ %25, 6-çıktılı değer kafası + kalibrasyon ≈ %15, kapasite ≈ %5.
+- **H200'ün değeri** "daha hızlı eğitim" değil: paralel self-play veri üretimi
+  ve çok daha büyük ağ. Mevcut ağ 642 567 parametre; H200'ün 989 TFLOPS bf16'sı
+  bu ağ için anlamsız.
+- **Damıtma öğretmeni geçemez.** Şampiyonluk için hedef kaynağı değişmeli.

@@ -392,3 +392,16 @@ cekirdek sayisini gecmesin (6 cekirdek -> 6). Cikti deterministiktir: ayni
 
 **Uyari.** `--trials 1296` + `--truncate-plies 3` tum korpusta saatler alir;
 once `--limit 50` ile duman testi yap.
+
+## 11. Basvuru ve yol haritasi
+
+Basvuru metni: `ml/artifacts/evren_basvuru.md` (EVREN Kasifi `/kasif` veya
+`ssyz@ssb.gov.tr`). Yol haritasi: `ROADMAP.md`.
+
+Durum (2026-12-27): erisim yok. Basvuru paralel yurutulur; yol haritasi
+EVREN'e bagimli kurulmaz. EVREN acildiginda ilk is Track H transferidir
+(`ml/artifacts/stage_f_train.md`).
+
+4-ply notu: 4-ply `hint` etiketi F8-25.3'te KAPALI (politika kaybi 0,00045,
+esik 0,00443; distL1 0,0124, esik 0,05). 4-ply'i EVREN'de etiket olarak
+uretme. 4-ply yalnizca hakem/olcum olarak, gerekirse.
