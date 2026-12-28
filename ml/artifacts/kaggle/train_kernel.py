@@ -99,6 +99,49 @@ def find_data(name: str) -> Path:
     raise SystemExit(f"HATA: veri setinde {name} bulunamadi")
 
 
+def ensure_onnxruntime() -> None:
+    """Kaggle imajinda onnxruntime yok; veri setindeki tekerlekten kur."""
+    try:
+        import onnxruntime  # noqa: F401
+
+        return
+    except Exception:  # noqa: BLE001
+        pass
+    wheels = sorted(INPUT.rglob("onnxruntime-*.whl"))
+    if not wheels:
+        log("UYARI: onnxruntime yok, tekerlek de yok -- parite kontrolu atlanir")
+        return
+    folder = wheels[0].parent
+    log(f"onnxruntime kuruluyor: {wheels[0].name}")
+    for packages in (["onnxruntime"], ["flatbuffers", "protobuf"]):
+        for extra in ([], ["--user"]):
+            code = subprocess.call(
+                [
+                    sys.executable,
+                    "-m",
+                    "pip",
+                    "install",
+                    "--quiet",
+                    "--no-index",
+                    "--find-links",
+                    str(folder),
+                    "--no-deps",
+                    *extra,
+                    *packages,
+                ]
+            )
+            if code == 0:
+                break
+        try:
+            import onnxruntime
+
+            log(f"onnxruntime {onnxruntime.__version__} hazir")
+            return
+        except Exception as exc:  # noqa: BLE001
+            log(f"UYARI: onnxruntime yuklenemedi ({exc}) -- bagimliliklar deneniyor")
+    log("UYARI: onnxruntime kurulamadi -- parite kontrolu atlanir")
+
+
 def gpu_report() -> int:
     import torch
 
@@ -168,6 +211,7 @@ def export_command(repo: Path, out_dir: Path) -> list[str]:
 
 def main() -> int:
     ensure_extracted()
+    ensure_onnxruntime()
     repo = find_repo()
     data = find_data(str(CONFIG["data"]))
     log(f"depo: {repo}")

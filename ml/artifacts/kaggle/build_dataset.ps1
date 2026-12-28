@@ -16,6 +16,7 @@ param(
 	[Parameter(Mandatory = $true)][string]$User,
 	[string]$Slug = "tavlaai-code",
 	[string]$Data = "ml/runs/f850/all_dagger7.npz",
+	[string]$Wheels = "ml/runs/kaggle/wheels",
 	[string]$Out = "ml/runs/kaggle/dataset"
 )
 $ErrorActionPreference = "Continue"
@@ -50,6 +51,17 @@ if (Test-Path "tools/reference_gen.py") {
 $dataName = Split-Path $Data -Leaf
 Copy-Item $Data "$Out/data/$dataName" -Force
 
+# 3b) cevrimdisi tekerlekler (Kaggle imajinda onnxruntime yok)
+$wheelCount = 0
+if (Test-Path $Wheels) {
+	New-Item -ItemType Directory -Force -Path "$Out/wheels" | Out-Null
+	Get-ChildItem $Wheels -File -Filter *.whl | ForEach-Object {
+		Copy-Item $_.FullName "$Out/wheels/$($_.Name)" -Force
+		$wheelCount++
+	}
+}
+if ($wheelCount -eq 0) { Write-Output "UYARI: tekerlek yok ($Wheels) -- onnxruntime kurulamaz" }
+
 # 4) veri seti ust verisi
 $meta = [ordered]@{
 	title    = "TavlaAI code"
@@ -60,5 +72,5 @@ $json = $meta | ConvertTo-Json -Depth 5
 [IO.File]::WriteAllText((Join-Path $root "$Out/dataset-metadata.json"), $json, (New-Object System.Text.UTF8Encoding($false)))
 
 $size = (Get-ChildItem $Out -Recurse -File | Measure-Object Length -Sum).Sum
-Write-Output ("paket: {0} ({1:N1} MB, {2} py dosyasi, veri {3})" -f $Out, ($size / 1MB), $copied, $dataName)
+Write-Output ("paket: {0} ({1:N1} MB, {2} py dosyasi, {3} tekerlek, veri {4})" -f $Out, ($size / 1MB), $copied, $wheelCount, $dataName)
 Write-Output "sonraki adim: kaggle datasets create -p $Out"

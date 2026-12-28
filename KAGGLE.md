@@ -92,7 +92,23 @@ kaggle datasets create -p ml\runs\kaggle\dataset --dir-mode zip
 `ml.zip`, `tools.zip` olarak gider; kernel bunlari acar (`ensure_extracted`).
 
 Paket: `ml/**/*.py` (runs/tests haric), `tools/reference_gen.py`,
-`data/<npz>`, `dataset-metadata.json`. Boyut ~309 MB (all_dagger7).
+`data/<npz>`, `wheels/*.whl`, `dataset-metadata.json`. Boyut ~336 MB
+(all_dagger7 + 4 tekerlek).
+
+`wheels/` icinde `onnxruntime` cp313 tekerlegi ve 3 kucuk bagimliligi
+(`flatbuffers`, `protobuf`, `packaging`) durur. Kaggle imajinda
+`onnxruntime` yok ve internet kapali; kernel acilista tekerlegi
+`pip install --no-index --find-links` ile kurar (`ensure_onnxruntime`).
+Tekerlekleri yenilemek icin:
+
+```powershell
+pip download onnxruntime --platform manylinux_2_28_x86_64 `
+    --platform manylinux_2_17_x86_64 --platform manylinux2014_x86_64 `
+    --python-version 3.13 --implementation cp --abi cp313 `
+    --only-binary=:all: -d ml\runs\kaggle\wheels
+```
+
+`numpy` tekerlegi **indirilmez** (imajda 2.1.3 var, ezilmemeli).
 
 Yeni korpus icin ayni komut + `kaggle datasets version -p ml\runs\kaggle\dataset --dir-mode zip -m "..."`.
 
@@ -180,6 +196,7 @@ Her model indikten sonra **yerelde** olculur:
 | `401 Unauthorized` | `kaggle.json` yok/yanlis | `%USERPROFILE%\.kaggle\kaggle.json` |
 | kernel `error`, log bos | preflight FAIL | Kaggle arayuzunde log sekmesine bak |
 | `CUDAExecutionProvider yok` | onnxruntime CPU tekerlegi | `preflight` WARN verir; egitim torch ile surer |
+| `No module named 'onnxruntime'` | imajda yok, internet kapali | `wheels/` tekerlegi veri setinde olmali; kernel `ensure_onnxruntime` ile kurar |
 | `QUEUED` uzun suruyor | paylasimli GPU havuzu; yeni hesapta 30-60 dk normal | bekleyin; ayni kernel icin yeni surum push etmeyin (kuyruk sifirlanir) |
 | `CANCEL_ACKNOWLEDGED` | kosu iptal edilmis (arayuz veya yeni push) | `push_kernel.ps1` ile tekrar gonderin |
 | `kaggle.json` "API tokens are supported by CLI >= 1.8.0" | yeni tip tek parca token | eski tip `username`+`key` kullanin; PyPI'da 1.8.0 yok |

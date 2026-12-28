@@ -85,7 +85,15 @@ def _check_packages() -> list[Check]:
             version = getattr(module, "__version__", "?")
             checks.append(Check("paket:%s" % name, True, str(version)))
         except Exception as exc:  # noqa: BLE001
-            checks.append(Check("paket:%s" % name, False, "eksik: %s" % exc))
+            # onnxruntime yalnizca parite kontrolu icin gerekir; egitim torch ile surer.
+            checks.append(
+                Check(
+                    "paket:%s" % name,
+                    False,
+                    "eksik: %s" % exc,
+                    fatal=name != "onnxruntime",
+                )
+            )
     return checks
 
 
@@ -130,17 +138,18 @@ def _check_onnxruntime(require_gpu: bool) -> list[Check]:
     try:
         import onnxruntime as ort
     except Exception as exc:  # noqa: BLE001
-        return [Check("onnxruntime", False, "ice aktarilamadi: %s" % exc)]
+        return [Check("onnxruntime", False, "ice aktarilamadi: %s" % exc, fatal=False)]
     providers = list(ort.get_available_providers())
     has_cpu = "CPUExecutionProvider" in providers
     has_gpu = any(p in providers for p in ("CUDAExecutionProvider", "TensorrtExecutionProvider"))
     checks = [
         Check("onnxruntime:cpu", has_cpu, ",".join(providers) or "yok"),
+        # Parite kontrolu CPU'da da yapilir; GPU saglayicisi zorunlu degil.
         Check(
             "onnxruntime:gpu",
             has_gpu or not require_gpu,
             "CUDAExecutionProvider=%s" % has_gpu,
-            fatal=require_gpu,
+            fatal=False,
         ),
     ]
     return checks
@@ -263,7 +272,7 @@ def _check_pipeline(device: str) -> list[Check]:
                 )
             )
     except Exception as exc:  # noqa: BLE001
-        checks.append(Check("boru-hatti:onnx", False, "hata: %s" % exc))
+        checks.append(Check("boru-hatti:onnx", False, "hata: %s" % exc, fatal=False))
     return checks
 
 
