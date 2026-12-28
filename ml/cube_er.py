@@ -90,6 +90,116 @@ MATCH_CONTEXTS = (
     (9, 0, 0),
 )
 
+#: Genisletilmis mac baglamlari (F8-50.39). ``MATCH_CONTEXTS`` cekirdek
+#: paneldir (eski olcumlerle karsilastirilabilirlik icin degismez); bu liste
+#: away-skor uzayini **sistematik** kapsar: her mac uzunlugu icin
+#: ``(a <= b)`` away bucket ciftlerinin tamami, Crawford oyunlari haric.
+#:
+#: Neden: kup agi yalnizca 4 baglamda etiketlenmisti ve ``reference_corpus_v2``
+#: acilis tahtasini icermiyor; model 5-point 1-0 gibi skorlarda yanlis teklif
+#: uretiyordu (F8-50.39). Away bucket'lari 8 degerdir (1..7, 8+); 9-point'te
+#: away 8 ve 9 ayni kovaya duser, bu yuzden (9, 1, 0) ile (9, 0, 0) ayni
+#: vektoru uretir ve listede yalnizca biri vardir.
+#:
+#: Kapsam: 1 (para) + 10 (5-point) + 18 (yalniz 9-point) = 29 baglam.
+#: 5-point'in 10 away-kova cifti 9-point'inkilerin alt kumesidir; vektor
+#: ayni oldugu icin tekrar etiketlenmez. Crawford (away 1-x) ve olu kup
+#: (away 1-1) disarida: gnubg ikisinde de "Cube analysis" blogu yazmaz
+#: (F8-50.39).
+EXTENDED_MATCH_LENGTHS = (5, 9)
+
+
+def _is_crawford_score(match_length: int, white_score: int, black_score: int) -> bool:
+    """``build_cube_corpus`` ile ayni Crawford kurali (tek kaynak)."""
+    return (
+        match_length > 0
+        and max(white_score, black_score) == match_length - 1
+        and white_score != black_score
+    )
+
+
+def _is_dead_cube_score(match_length: int, white_score: int, black_score: int) -> bool:
+    """Iki taraf da 1-away ise kup olu: gnubg 'Cube analysis' blogu yazmaz.
+
+    ``(5, 4, 4)`` ve ``(9, 8, 8)`` ayni away kovasina (1, 1) duser; kazanan
+    oyunu alan maci alir, ciftleme hicbir sey degistirmez (F8-50.39).
+    """
+    return (
+        match_length > 0
+        and white_score == match_length - 1
+        and black_score == match_length - 1
+    )
+
+
+def _away_key(match_length: int, white_score: int, black_score: int) -> tuple[int, ...]:
+    """Vektorlestiricinin gordugu mac durumu (F8-50.39).
+
+    ``gnubg_er.vectorize`` mac uzunlugunu **saklamaz**: yalnizca para/Crawford
+    bayraklari ile iki away kovasini yazar. Bu yuzden 5-point 4-4 ile 9-point
+    8-8 birebir ayni 221'lik vektoru uretir ve ayni hedefi tasir.
+    """
+    if match_length <= 0:
+        return ("money",)
+    return tuple(
+        sorted(
+            (
+                gnubg_er._away_bucket(match_length - white_score),
+                gnubg_er._away_bucket(match_length - black_score),
+            )
+        )
+    )
+
+
+def extended_contexts(
+    match_lengths: Sequence[int] = EXTENDED_MATCH_LENGTHS,
+) -> tuple[tuple[int, int, int], ...]:
+    """Away-skor uzayini **sistematik** kapsayan baglam listesi (F8-50.39).
+
+    Her mac uzunlugu icin ``(away_beyaz, away_siyah)`` kova ciftlerinin
+    tamami uretilir (``a <= b``, Crawford haric) ve **vektor uzayinda**
+    tekilleştirilir. Temsilci secimi:
+
+    1. ``MATCH_CONTEXTS`` icindeki cekirdek baglam varsa **o** (egitim ve
+       olcum ayni skora bakar),
+    2. yoksa en kucuk mac uzunlugu (5-point, 9-point'ten once),
+    3. yoksa en buyuk skor (kova sinirindaki deger; 9-point'te away 8,
+       away 9 degil).
+    """
+    seen: dict[tuple[int, ...], tuple[int, int, int]] = {}
+    for match_length in match_lengths:
+        for white_score in range(match_length):
+            for black_score in range(match_length):
+                if _is_crawford_score(match_length, white_score, black_score):
+                    continue
+                if _is_dead_cube_score(match_length, white_score, black_score):
+                    continue
+                key = _away_key(match_length, white_score, black_score)
+                candidate = (match_length, white_score, black_score)
+                current = seen.get(key)
+                if current is None:
+                    seen[key] = candidate
+                elif candidate in MATCH_CONTEXTS and current not in MATCH_CONTEXTS:
+                    seen[key] = candidate
+                elif candidate not in MATCH_CONTEXTS and current not in MATCH_CONTEXTS:
+                    if (match_length, -white_score, -black_score) < (
+                        current[0],
+                        -current[1],
+                        -current[2],
+                    ):
+                        seen[key] = candidate
+    ordered = sorted(seen.values(), key=lambda c: (c[0], -c[1], -c[2]))
+    return ((0, 0, 0),) + tuple(ordered)
+
+
+EXTENDED_CONTEXTS = extended_contexts()
+
+#: Baslangic tahtasi (acilis pozisyonu). ``reference_corpus_v2`` rastgele
+#: orneklemdir ve bu pozisyonu icermez (1000 pozisyonun 0'i); kup agi egitimi
+#: ve genisletilmis olcum paneli bunu ayrica ekler (F8-50.39).
+OPENING_BOARD = (
+    0, 2, 0, 0, 0, 0, -5, 0, -3, 0, 0, 0, 5, -5, 0, 0, 0, 3, 0, 5, 0, 0, 0, 0, -2, 0,
+)
+
 #: Crawford oyunu: kup teklif edilemez, danisman "ciftleme" dememelidir.
 CRAWFORD_CONTEXT = (5, 4, 1)
 
@@ -153,11 +263,21 @@ def normalize_action(text: str) -> dict:
     #   Too good to double, pass / Too good to redouble, pass
     #   Double, pass / Redouble, pass
     #   Double, take / Redouble, take
+    #   Optional double, take / Optional double, pass
+    #   Optional redouble, take / Optional redouble, pass
     #   ... , beaver (teklif eden ciftlemez, rakip kupu ikiye katlar)
     # F7-73: "Too good to (re)double, pass" ilk surumde taninmiyordu.
+    # F8-50.39: "Optional (re)double, take" genisletilmis baglamlarda cikti
+    # (gnubg ciftleme ile ciftlememe arasindaki fark esigin altindaysa
+    # "optional" yazar; 5-point 3-3'te sahip kupu elinde tutan taraf icin
+    # "Optional redouble, take" goruldu). Karar kurali
+    # `min(kup, doubleTake) > noDouble + eps` bu durumda zaten "no double"
+    # der; etiket de oyle olur.
     if lowered.startswith("no double") or lowered.startswith("no redouble"):
         return {"action": ACTION_NO_DOUBLE, "take": None, "beaver": beaver, "beaverPct": pct}
     if lowered.startswith("too good to"):
+        return {"action": ACTION_NO_DOUBLE, "take": None, "beaver": beaver, "beaverPct": pct}
+    if lowered.startswith("optional double") or lowered.startswith("optional redouble"):
         return {"action": ACTION_NO_DOUBLE, "take": None, "beaver": beaver, "beaverPct": pct}
     if beaver:
         return {"action": ACTION_NO_DOUBLE, "take": None, "beaver": True, "beaverPct": pct}
@@ -412,6 +532,47 @@ def build_cube_corpus(
     return cases
 
 
+def opening_position() -> dict:
+    """Acilis tahtasi pozisyonu (``build_cube_corpus`` girdisi bicimi)."""
+    return {
+        "name": "opening",
+        "board": list(OPENING_BOARD),
+        "turn": 1,
+        "whiteOff": 0,
+        "blackOff": 0,
+        "phase": "contact",
+    }
+
+
+def build_opening_corpus(
+    *,
+    contexts: Sequence[tuple[int, int, int]] = EXTENDED_CONTEXTS,
+    owners: Sequence[int] = CUBE_OWNERS,
+) -> list[CubeCase]:
+    """Acilis tahtasini genisletilmis baglamlarla caprazlar (F8-50.39)."""
+    return build_cube_corpus([opening_position()], contexts=contexts, owners=owners)
+
+
+def build_extended_cube_corpus(
+    positions: Sequence[dict],
+    *,
+    include_opening: bool = True,
+    contexts: Sequence[tuple[int, int, int]] = EXTENDED_CONTEXTS,
+    owners: Sequence[int] = CUBE_OWNERS,
+    limit: int | None = None,
+) -> list[CubeCase]:
+    """Genisletilmis panel: pozisyonlar x 29 away baglami x 2 sahiplik.
+
+    ``build_cube_corpus`` cekirdek 4 baglamla sinirliydi; bu yardimci
+    ``EXTENDED_CONTEXTS`` ile away-skor uzayinin tamamini kapsar ve acilis
+    tahtasini **her zaman** ekler (``reference_corpus_v2`` icinde yok).
+    """
+    pool = list(positions)
+    if include_opening:
+        pool = [opening_position()] + pool
+    return build_cube_corpus(pool, contexts=contexts, owners=owners, limit=limit)
+
+
 def save_cube_corpus(cases: Sequence[CubeCase], path: str | Path = CUBE_CORPUS_PATH) -> Path:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -591,48 +752,110 @@ def power_rows(summary: dict, deltas: Sequence[float] = POWER_DELTAS) -> list[di
     return rows
 
 
+def _measurement(
+    case: dict, decision: dict, analysis: dict, index: int
+) -> "CubeMeasurement":
+    """Bir gnubg kup analizini bizim kararimizla karsilastirir."""
+    ours = our_action(bool(decision["shouldDouble"]))
+    gnubg_action = analysis["action"]
+    our_take = bool(decision["shouldTake"])
+    gnubg_take = analysis["take"]
+    take_agree = None if gnubg_take is None else (our_take == gnubg_take)
+    return CubeMeasurement(
+        name=case.get("name", "case%d" % index),
+        match_length=int(case.get("matchLength", 0) or 0),
+        cube_owner=int(case.get("cubeOwner", 0) or 0),
+        turn=int(case.get("turn", 1) or 1),
+        is_crawford=bool(case.get("isCrawfordGame", False)),
+        gnubg_action=gnubg_action,
+        our_action=ours,
+        gnubg_take=gnubg_take,
+        our_take=our_take,
+        loss=cube_loss(analysis, ours),
+        cubeless_equity=analysis["cubelessEquity"],
+        no_double=float(analysis["noDouble"]),
+        double_pass=float(analysis["doublePass"]),
+        double_take=float(analysis["doubleTake"]),
+        agree=ours == gnubg_action,
+        take_agree=take_agree,
+        phase=case.get("phaseClass", "contact"),
+    )
+
+
+def _measure_one(payload: tuple[dict, dict, str, int, int]) -> "CubeMeasurement | None":
+    """Tek vakayi olcer (paralel isci icin; kendi gnubg oturumunu kurar).
+
+    Ayristirilamayan vaka (gnubg beklenmeyen metin yazdi) ``None`` doner;
+    cagiran onu atlar ve ``skipped`` listesine yazar (F8-50.39).
+    """
+    case, decision, exe, plies, index = payload
+    session = CubeSession(Path(exe), plies=int(plies), timeout=300)
+    try:
+        analysis, _text = session.analyse(case)
+    except CubeErError:
+        return None
+    return _measurement(case, decision, analysis, index)
+
+
 def measure_cube(
     cases: Sequence[dict],
     decisions: Sequence[dict],
     *,
-    session: CubeSession,
+    session: CubeSession | None = None,
     progress: bool = False,
+    workers: int = 1,
+    gnubg: str | Path | None = None,
+    plies: int = 2,
+    skipped: list[str] | None = None,
 ) -> list[CubeMeasurement]:
-    """Her pozisyon icin gnubg kup analizi ile bizim kararimizi karsilastirir."""
+    """Her pozisyon icin gnubg kup analizi ile bizim kararimizi karsilastirir.
+
+    ``workers > 1`` iken her isci kendi gnubg surecini kurar ve sonuclar
+    **girdi sirasina** gore birlestirilir (F8-50.39: genisletilmis panel
+    2958 vaka; tek surecte ~64 dakika suruyordu).
+
+    Ayristirilamayan vakalar atlanir ve adlari ``skipped`` listesine eklenir
+    (verilmediyse sessizce atlanir); boylece tek bir bozuk vaka 3000 vakalik
+    olcumu bosa harcamaz.
+    """
     if len(cases) != len(decisions):
         raise CubeErError(
             "vaka ve karar sayisi uyusmuyor: %d vs %d" % (len(cases), len(decisions))
         )
 
+    if workers > 1 and len(cases) > 1:
+        from concurrent.futures import ProcessPoolExecutor  # noqa: PLC0415
+
+        exe = str(gnubg) if gnubg else str(gnubg_er.find_gnubg())
+        payloads = [
+            (case, decision, exe, int(plies), index)
+            for index, (case, decision) in enumerate(zip(cases, decisions))
+        ]
+        rows: list[CubeMeasurement] = []
+        with ProcessPoolExecutor(max_workers=int(workers)) as pool:
+            for index, row in enumerate(pool.map(_measure_one, payloads), start=1):
+                if row is None:
+                    if skipped is not None:
+                        skipped.append(str(cases[index - 1].get("name", "case%d" % index)))
+                else:
+                    rows.append(row)
+                if progress and index % 25 == 0:
+                    print("  %d/%d" % (index, len(cases)), flush=True)
+        return rows
+
+    if session is None:
+        exe = Path(gnubg) if gnubg else gnubg_er.find_gnubg()
+        session = CubeSession(exe, plies=int(plies), timeout=300)
+
     results: list[CubeMeasurement] = []
     for index, (case, decision) in enumerate(zip(cases, decisions)):
-        analysis, _text = session.analyse(case)
-        ours = our_action(bool(decision["shouldDouble"]))
-        gnubg_action = analysis["action"]
-        our_take = bool(decision["shouldTake"])
-        gnubg_take = analysis["take"]
-        take_agree = None if gnubg_take is None else (our_take == gnubg_take)
-        results.append(
-            CubeMeasurement(
-                name=case.get("name", "case%d" % index),
-                match_length=int(case.get("matchLength", 0) or 0),
-                cube_owner=int(case.get("cubeOwner", 0) or 0),
-                turn=int(case.get("turn", 1) or 1),
-                is_crawford=bool(case.get("isCrawfordGame", False)),
-                gnubg_action=gnubg_action,
-                our_action=ours,
-                gnubg_take=gnubg_take,
-                our_take=our_take,
-                loss=cube_loss(analysis, ours),
-                cubeless_equity=analysis["cubelessEquity"],
-                no_double=float(analysis["noDouble"]),
-                double_pass=float(analysis["doublePass"]),
-                double_take=float(analysis["doubleTake"]),
-                agree=ours == gnubg_action,
-                take_agree=take_agree,
-                phase=case.get("phaseClass", "contact"),
-            )
-        )
+        try:
+            analysis, _text = session.analyse(case)
+        except CubeErError:
+            if skipped is not None:
+                skipped.append(str(case.get("name", "case%d" % index)))
+            continue
+        results.append(_measurement(case, decision, analysis, index))
         if progress and (index + 1) % 25 == 0:
             print("  %d/%d" % (index + 1, len(cases)), flush=True)
     return results
@@ -759,6 +982,16 @@ def build_parser() -> argparse.ArgumentParser:
     build.add_argument("--out", default=CUBE_CORPUS_PATH)
     build.add_argument("--limit", type=int, default=None)
     build.add_argument("--stride", type=int, default=1)
+    build.add_argument(
+        "--extended",
+        action="store_true",
+        help="cekirdek 4 baglam yerine 29 away baglami kullan (F8-50.39)",
+    )
+    build.add_argument(
+        "--include-opening",
+        action="store_true",
+        help="acilis tahtasini panele ekle (reference_corpus_v2 icinde yok)",
+    )
 
     measure = sub.add_parser("measure", help="kup ER'sini olc")
     measure.add_argument("--corpus", default=CUBE_CORPUS_PATH)
@@ -769,6 +1002,12 @@ def build_parser() -> argparse.ArgumentParser:
     measure.add_argument("--markdown", default=None)
     measure.add_argument("--limit", type=int, default=None)
     measure.add_argument("--progress", action="store_true")
+    measure.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="paralel gnubg iscisi (F8-50.39: genisletilmis panel icin)",
+    )
 
     return parser
 
@@ -783,7 +1022,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             # Korpus fazlara gore gruplanmis; duz bir --limit yalnizca contact
             # secip ER'yi tek faza indirger. Stride tum fazlardan ornek alir.
             positions = positions[:: args.stride]
-        cases = build_cube_corpus(positions, limit=args.limit)
+        if args.extended:
+            cases = build_extended_cube_corpus(
+                positions,
+                include_opening=args.include_opening,
+                limit=args.limit,
+            )
+        else:
+            if args.include_opening:
+                positions = [opening_position()] + list(positions)
+            cases = build_cube_corpus(positions, limit=args.limit)
         path = save_cube_corpus(cases, args.out)
         print("kup korpusu: %d vaka -> %s" % (len(cases), path))
         return 0
@@ -796,8 +1044,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.limit is not None:
             decisions = decisions[: args.limit]
         exe = Path(args.gnubg) if args.gnubg else gnubg_er.find_gnubg()
-        session = CubeSession(exe, plies=args.plies)
-        measurements = measure_cube(cases, decisions, session=session, progress=args.progress)
+        session = None if args.workers > 1 else CubeSession(exe, plies=args.plies)
+        skipped: list[str] = []
+        measurements = measure_cube(
+            cases,
+            decisions,
+            session=session,
+            progress=args.progress,
+            workers=args.workers,
+            gnubg=exe,
+            plies=args.plies,
+            skipped=skipped,
+        )
         summary = summarize_cube(measurements)
         report = {
             "version": CUBE_ER_VERSION,
@@ -805,6 +1063,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "gnubg": str(exe),
             "summary": summary,
             "power": power_rows(summary),
+            "skipped": skipped,
             "cases": [m.to_dict() for m in measurements],
         }
         out = Path(args.out)

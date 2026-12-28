@@ -113,11 +113,18 @@ def test_fixture_covers_every_context_twice():
 
 
 @pytest.mark.skipif(not FIXTURE.is_file(), reason="fixture yok")
-def test_fixture_double_take_never_exceeds_normalized_cube():
-    """``doubleTake`` normalize birimi asmamali (kup degeri 1'i gecmez)."""
+def test_fixture_equities_are_finite_and_in_cubeful_range():
+    """Kup equity'leri sonlu olmali; cubeful equity 1,0 ile sinirli degildir.
+
+    F8-50.39: gnubg cubeful equity ilerideki kup cevirmelerini de sayar,
+    bu yuzden ``doubleTake`` 1,0'i asabilir (etiketlerde -6,9..+6,2).
+    Eski antisimetrik ag cikisi tanh ile sinirliydi ve bu test yanlislikla
+    "1,0'i asmaz" varsayimini dogruluyordu.
+    """
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
     for case in data["cases"]:
-        assert case["doubleTake"] <= cube_net.NORMALIZED_CUBE + 1e-6, case["name"]
+        assert abs(case["noDouble"]) < 10.0, case["name"]
+        assert abs(case["doubleTake"]) < 10.0, case["name"]
 
 
 # ----------------------------------------------------------------------

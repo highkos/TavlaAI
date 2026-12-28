@@ -39,7 +39,7 @@
 | gnubg 0-ply statik ER | 0,002708 | F8-37 |
 | gnubg 1-ply ER | 0,001835 | F8-37 |
 | Ağ | `large` 221-512-512-512, 642 567 parametre | `train_report.json` |
-| Küp ER'si (n=400, hedef 0,02) | **0,002555** (denetimli ağ, uyum %96,5) | F8-08/F8-13 |
+| Küp ER'si (n=2958, hedef 0,02) | **0,0001** (denetimli ağ, uyum %99,7) | F8-50.39 |
 
 **Okuma.** Politikamız gnubg'nin kendi 0-ply ve 1-ply değerlendiricisiyle
 istatistiksel olarak aynı seviyede (F8-37). gnubg 2-ply'a karşı −0,10 ppg
@@ -108,7 +108,7 @@ harcar. 4-ply'ın iki farklı kullanımı var:
 | Reçete / adım bütçesi (500K) | **P17 koşuyor** | F8-50.36 |
 | 3T rollout değer hedefi | **KABUL** (8k, `large`) | F8-10, F8-12 |
 | Topluluk (ürün olarak) | ens6 0,002623, 6 model | F8-50.32/33 |
-| Küp ağı | Denetimli ağ 0,002555; panel kapsamı sınırlı | F8-08/F8-13 |
+| Küp ağı | Denetimli ağ 0,0001 (n=2958, 29 bağlam + açılış tahtası); `cubeValue=2,4` ve Crawford kapsam dışı | F8-50.39 |
 | Çıkarım araması 2-ply | Değer kafası arama bileşeni olarak eğitilmeli | F8-37 |
 | Veri + kapasite birlikte | 100k+ pozisyon, `xlarge` | EVREN.md §9 |
 | TD kendi kendine oyun | F8-24/25 nötr; çapa kalitesi sınır | F8-25 |
@@ -135,12 +135,17 @@ Sıra, beklenen kazanç / maliyet oranına göre:
    8k pozisyonda kabul etti; P-serisinde hiç denenmedi.
    - Ölçüt: self-play ER + refv3 ER, eşleştirilmiş bootstrap.
    - Maliyet: CPU saatleri; GPU saati yok.
-2. **Küp ağı.** `ml/cube_net.py label/train/measure`. Denetimli ağ zaten
-   **0,002555** küp ER'si veriyor (n=400, hedef 0,02; uyum %96,5) — hedefin
-   7,7 katı iyi. Kalan iş kapsam: panel yalnızca `cubeValue=1`,
-   `matchLength in {0,5,9}`, `cubeOwner in {centre, ours}`; `cubeValue=2,4`,
-   Crawford, reküp ve `IsTooGood` kalibrasyonu ayrı panel ister. Ağ gnubg
-   2-ply yargısını miras alır; ürün varsayılanı hâlâ kapalı-form danışman.
+2. **Küp ağı.** `ml/cube_net.py label/train/measure`. F8-50.39'da iki yapısal
+   hata düzeltildi: (a) ağ yalnızca 4 bağlam ve açılış tahtası olmadan
+   eğitilmişti, (b) `f(Tx) = -f(x)` antisimetri varsayımı gnubg cubeful
+   equity'leri için geçersizdi (T-simetrik girdilerde çıktı zorla 0). Yeni ağ
+   düz MLP (`cube-mlp-221-256-256-128`), 29 bağlam + açılış tahtası, 11 658
+   etiket. Genişletilmiş panelde (n=2958) küp ER'si **0,0001** (GA
+   [0,0000; 0,0002]), çiftleme uyumu %99,7 — hedefin 200 katı iyi. Kalan iş
+   kapsam: panel yalnızca `cubeValue=1`, `matchLength in {0,5,9}`,
+   `cubeOwner in {centre, ours}`; `cubeValue=2,4`, Crawford, reküp ve
+   `IsTooGood` kalibrasyonu ayrı panel ister. Ağ gnubg 2-ply yargısını miras
+   alır; ürün varsayılanı hâlâ kapalı-form danışman.
    - Ölçüt: genişletilmiş panelde küp ER'si (cubeful), gnubg 2-ply küp
      kararlarına karşı.
 3. **Çıkarım araması 2-ply.** F8-37'nin sonucu: 1-ply kapalı; arama kazancı
@@ -171,7 +176,7 @@ Sıra, beklenen kazanç / maliyet oranına göre:
 | Boyut | Bağımsız mı | Gerekçe |
 |---|---|---|
 | İş paketleri | **Evet** | H0–H3 yalnızca hamle ağı (politika/değer) veri üretimi ve eğitimi; küp ağı H0–H3'te yok |
-| Donanım | **Evet** | Küp ağı küçük (256,256,128; 8000 etiket; 8000 adım) — CPU/GTX 1650 yeter; H200 gerekmez |
+| Donanım | **Evet** | Küp ağı küçük (256,256,128; 11 658 etiket; 8000 adım) — CPU/GTX 1650 yeter; H200 gerekmez |
 | Etiket üretimi | **Evet** | Küp etiketleri gnubg cubeful analizi (CPU); EVREN GPU'su etiket üretimini hızlandırmaz |
 | Tavan | **Kısmen** | Küp ağı gnubg 2-ply yargısını miras alır; hamle ağı 3-ply+/rollout gücüne çıkarsa küp etiketleri de daha güçlü hakemle yenilenmeli (gnubg CPU işi) |
 | Ölçüm kapısı | **Bağlı** | Şampiyonluk kapısı cubeful ppg ister; ER ölçümlerimiz küpsüz |

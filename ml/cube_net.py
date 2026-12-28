@@ -12,12 +12,20 @@ Tasarim
   gerekmez (Faz 6 §10.2'deki `DiceAveraged` maliyetinin yerini alir).
 * **Cikti**: 3 cubeful equity — ``noDouble``, ``doublePass``, ``doubleTake``.
   Karar bunlarin `argmax`'idir; esik/kalibrasyon ogrenilmis olur.
-* **Antisimetri**: uc cikti da equity oldugu icin bakis cevrilince **isaret
-  doner**. Bu yuzden :class:`model.SymmetricBackbone` tek kolu kullanilir ve
-  cikti katmani bias'sizdir: ``f(Tx) = -f(x)`` **tanim geregi**.
+* **Antisimetri YOK (F8-50.39)**: F8-08'de ag :class:`model.SymmetricBackbone`
+  tek koluyla ``f(Tx) = -f(x)`` zorlanmisti. Bu kup equity'leri icin
+  **yanlistir**: gnubg'nin cubeful equity'leri **zar atacak oyuncunun**
+  bakisindandir; ``flip_perspective`` ise **kimin zar atacagini** degistirir,
+  yani ayni pozisyonun karsi bakisi degil **baska bir pozisyon** uretir.
+  Olculdu (F8-50.39): ``v2-2464`` turn=+1 -> ``noDouble=+0.4790``,
+  turn=-1 -> ``+0.0810``; ``-f(x)`` olsaydi ``-0.4790`` cikardi. Dahasi
+  T-simetrik girdilerde (acilis tahtasi 0-0, 5-point 3-3) antisimetrik ag
+  **zorunlu olarak 0** uretir; gnubg ise 5-point 3-3'te "Double, take"
+  (0,1400/0,1400) der. Bu yuzden ag duz bir MLP'dir (``cube-mlp-...``).
 * **Etiket**: gnubg kup analizi (`cube_er.CubeSession.analyse`). Ayni pozisyon
   farkli mac skorlari ve kup sahiplikleriyle caprazlanir; mac-farkindalik
-  boylece ogrenilir.
+  boylece ogrenilir. F8-50.39: baglam kapsami 4 -> 29 away baglami
+  (``cube_er.EXTENDED_CONTEXTS``) ve acilis tahtasi eklendi.
 
 Kullanim::
 
@@ -58,12 +66,11 @@ TARGET_COUNT = len(TARGET_ORDER)
 
 #: Agin **ogrendigi** ciktilar. `doublePass` bilerek disarida: degeri her zaman
 #: `cubeValue`'a esit bir **sabittir** (8000 etiketli vakanin tamaminda 1,0;
-#: std 0,0000) ve agin ciktisi tam antisimetrik oldugu icin (`f(Tx) = -f(x)`)
-#: sifir olmayan bir sabiti **temsil edemez** — sabit bir fonksiyon icin
-#: `c = -c` gerekir. Egitimde yalnizca paylasilan govdeye gradyan gurultusu
-#: ekliyordu: sabit bir hedefte MAE 0,0489, tahmin std 0,0730. `doublePass`
-#: karar aninda `cubeValue`'dan yeniden kurulur (etiketin `doublePass` sutunu
-#: zaten tam olarak `cubeValue`'dur).
+#: std 0,0000). F8-08'de bu sabiti antisimetrik ag temsil edemiyordu
+#: (`c = -c`); F8-50.39'de antisimetri kalkti ama `doublePass` yine de
+#: ogrenilmez: sabit bir hedefe gradyan harcamak yerine karar aninda
+#: `cubeValue`'dan yeniden kurulur (etiketin `doublePass` sutunu zaten tam
+#: olarak `cubeValue`'dur).
 NET_TARGET_ORDER = ("noDouble", "doubleTake")
 NET_TARGET_COUNT = len(NET_TARGET_ORDER)
 NET_TARGET_INDEX = tuple(TARGET_ORDER.index(name) for name in NET_TARGET_ORDER)
@@ -149,13 +156,22 @@ def _as_dict(case: Any) -> dict[str, Any]:
     return to_dict()
 
 
-def _label_one(payload: tuple[dict[str, Any], str, int]) -> tuple[list[float], list[float], str, str, bool]:
-    """Tek vakayi etiketler (paralel isci icin; kendi gnubg oturumunu kurar)."""
+def _label_one(
+    payload: tuple[dict[str, Any], str, int]
+) -> tuple[list[float], list[float], str, str, bool] | None:
+    """Tek vakayi etiketler (paralel isci icin; kendi gnubg oturumunu kurar).
+
+    Ayristirilamayan vaka (gnubg beklenmeyen bir metin yazdi) ``None`` doner;
+    cagiran onu atlar ve ``meta["skipped"]`` icine yazar (F8-50.39).
+    """
     import cube_er  # noqa: PLC0415
 
     case, exe, plies = payload
     session = cube_er.CubeSession(Path(exe), plies=int(plies), timeout=300)
-    analysis, _text = session.analyse(case)
+    try:
+        analysis, _text = session.analyse(case)
+    except cube_er.CubeErError:
+        return None
     cube_value = int(case.get("cubeValue", 1) or 1)
     return (
         _case_vector(case),
@@ -192,9 +208,13 @@ def label_cases(
 
         payloads = [(case, str(exe), int(plies)) for case in normalized]
         rows: list[Any] = []
+        skipped: list[str] = []
         with ProcessPoolExecutor(max_workers=int(workers)) as pool:
             for index, row in enumerate(pool.map(_label_one, payloads), start=1):
-                rows.append(row)
+                if row is None:
+                    skipped.append(str(normalized[index - 1].get("name", "case%d" % index)))
+                else:
+                    rows.append(row)
                 if progress and index % 25 == 0:
                     print("  etiket %d/%d" % (index, len(normalized)), file=sys.stderr, flush=True)
         return CubeDataset(
@@ -203,7 +223,12 @@ def label_cases(
             names=[row[2] for row in rows],
             actions=[row[3] for row in rows],
             takes=[row[4] for row in rows],
-            meta={"gnubgPlies": int(plies), "gnubg": str(exe), "workers": int(workers)},
+            meta={
+                "gnubgPlies": int(plies),
+                "gnubg": str(exe),
+                "workers": int(workers),
+                "skipped": skipped,
+            },
         )
 
     import cube_er  # noqa: PLC0415
@@ -214,8 +239,13 @@ def label_cases(
     names: list[str] = []
     actions: list[str] = []
     takes: list[bool | None] = []
+    skipped = []
     for index, case in enumerate(normalized, start=1):
-        analysis, _text = session.analyse(case)
+        try:
+            analysis, _text = session.analyse(case)
+        except cube_er.CubeErError:
+            skipped.append(str(case.get("name", "case%d" % index)))
+            continue
         vectors.append(_case_vector(case))
         targets.append([float(analysis[key]) for key in TARGET_ORDER])
         names.append(str(case.get("name", "case%d" % index)))
@@ -233,7 +263,7 @@ def label_cases(
         names=names,
         actions=actions,
         takes=takes,
-        meta={"gnubgPlies": int(plies), "gnubg": str(exe)},
+        meta={"gnubgPlies": int(plies), "gnubg": str(exe), "skipped": skipped},
     )
 
 
@@ -277,39 +307,88 @@ def load_dataset(path: Path) -> CubeDataset:
     )
 
 
+def merge_datasets(first: CubeDataset, second: CubeDataset) -> CubeDataset:
+    """Iki etiket kumesini birlestirir; **ayni adli** vakalar tekrarlanmaz.
+
+    ``second`` kazanir (yeni kosu eski kaydin uzerine yazar). Adlar korunur,
+    boylece ``--merge`` ile tekrar tekrar kosmak veri cogaltmaz (F8-50.39).
+    """
+    index = {name: i for i, name in enumerate(first.names)}
+    vectors = list(first.vectors)
+    targets = list(first.targets)
+    names = list(first.names)
+    actions = list(first.actions)
+    takes = list(first.takes)
+    for i, name in enumerate(second.names):
+        if name in index:
+            j = index[name]
+            vectors[j] = second.vectors[i]
+            targets[j] = second.targets[i]
+            actions[j] = second.actions[i]
+            takes[j] = second.takes[i]
+            continue
+        index[name] = len(names)
+        vectors.append(second.vectors[i])
+        targets.append(second.targets[i])
+        names.append(name)
+        actions.append(second.actions[i])
+        takes.append(second.takes[i])
+    meta = dict(first.meta)
+    meta.update(second.meta)
+    return CubeDataset(
+        vectors=vectors,
+        targets=targets,
+        names=names,
+        actions=actions,
+        takes=takes,
+        meta=meta,
+    )
+
+
 # ----------------------------------------------------------------------
 # Ag
 # ----------------------------------------------------------------------
 
 
 def build_cube_net(*, hidden: Sequence[int] = (256, 256, 128), seed: int | None = None):
-    """Kup agini kurar: simetrik govde + bias'siz 3 cikti."""
+    """Kup agini kurar: duz MLP + 2 cikti (F8-50.39).
+
+    F8-08'de kullanilan :class:`model.SymmetricBackbone` tek kolu
+    ``f(Tx) = -f(x)`` zorluyordu. Bu kup equity'leri icin **yanlis**
+    (bkz. modul docstring'i): gnubg cubeful equity'leri zar atacak oyuncunun
+    bakisindandir, ``flip_perspective`` ise zar atacak oyuncuyu degistirir.
+    Bu yuzden govde serbest bir MLP'dir; bias'lar serbesttir.
+    """
     import torch  # noqa: PLC0415
     import torch.nn as nn  # noqa: PLC0415
-
-    from model import SymmetricBackbone  # noqa: PLC0415
 
     if seed is not None:
         torch.manual_seed(seed)
 
+    widths = tuple(int(w) for w in hidden)
+
     class CubeNet(nn.Module):
-        """``f(Tx) = -f(x)``: uc cubeful equity, tek kol, bias yok."""
+        """Iki cubeful equity (``noDouble``, ``doubleTake``); antisimetri yok."""
 
         output_version = 2
 
         def __init__(self) -> None:
             super().__init__()
-            self.backbone = SymmetricBackbone(gnubg_er.VECTOR_SIZE, *hidden)
-            self.head = nn.Linear(self.backbone.out_dim, NET_TARGET_COUNT, bias=False)
+            layers: list[nn.Module] = []
+            prev = gnubg_er.VECTOR_SIZE
+            for width in widths:
+                layers.append(nn.Linear(prev, width))
+                layers.append(nn.GELU())
+                prev = width
+            self.body = nn.Sequential(*layers)
+            self.head = nn.Linear(prev, NET_TARGET_COUNT)
 
         @property
         def arch(self) -> str:
-            b = self.backbone
-            return "cube-sym-" + "-".join(str(w) for w in (b.in_dim, *b.hidden))
+            return "cube-mlp-" + "-".join(str(w) for w in (gnubg_er.VECTOR_SIZE, *widths))
 
         def forward(self, x):
-            h, _even = self.backbone(x)
-            return self.head(h)
+            return self.head(self.body(x))
 
     net = CubeNet()
     net.eval()
@@ -535,7 +614,7 @@ def export_cube_net(net, out_path: Path, *, hidden: Sequence[int] = (256, 256, 1
         "cube_net_version": str(CUBE_NET_VERSION),
         "target_order": ",".join(NET_TARGET_ORDER),
         "label_target_order": ",".join(TARGET_ORDER),
-        "symmetry": "exact",
+        "symmetry": "none",
     }.items():
         entry = m.metadata_props.add()
         entry.key = key
@@ -690,6 +769,23 @@ def build_parser() -> argparse.ArgumentParser:
     lab.add_argument("--workers", type=int, default=1)
     lab.add_argument("--gnubg", default=None)
     lab.add_argument("--quiet", action="store_true")
+    lab.add_argument(
+        "--contexts",
+        choices=["core", "extended"],
+        default="core",
+        help="core = 4 cekirdek baglam; extended = 29 away baglami (F8-50.39)",
+    )
+    lab.add_argument(
+        "--include-opening",
+        action="store_true",
+        help="acilis tahtasini ekle (reference_corpus_v2 icinde yok)",
+    )
+    lab.add_argument(
+        "--merge",
+        type=Path,
+        default=None,
+        help="mevcut etiket dosyasini bu kosunun etiketleriyle birlestir",
+    )
 
     trn = sub.add_parser("train", help="kup agini egit ve ONNX'e yaz")
     trn.add_argument("--labels", type=Path, default=DEFAULT_LABELS)
@@ -800,7 +896,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         import cube_er  # noqa: PLC0415
 
         positions = _load_positions(Path(args.corpus), args.limit, args.stride)
-        cases = cube_er.build_cube_corpus(positions)
+        if args.contexts == "extended":
+            cases = cube_er.build_extended_cube_corpus(
+                positions, include_opening=args.include_opening
+            )
+        else:
+            if args.include_opening:
+                positions = [cube_er.opening_position()] + list(positions)
+            cases = cube_er.build_cube_corpus(positions)
         if not args.quiet:
             print("kup vakasi: %d" % len(cases), file=sys.stderr)
         dataset = label_cases(
@@ -810,6 +913,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             progress=not args.quiet,
             workers=args.workers,
         )
+        if args.merge is not None:
+            dataset = merge_datasets(load_dataset(Path(args.merge)), dataset)
         path = save_dataset(dataset, Path(args.out))
         print("etiket: %s (%d vaka)" % (path, len(dataset)))
         return 0

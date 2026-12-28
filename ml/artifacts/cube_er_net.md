@@ -13,43 +13,43 @@ kup acik; `Cubeful equities` blogu ve `Proper cube action` satiri.
 
 | Olcum | Deger |
 |---|---|
-| Pozisyon | 400 |
-| **Kup ER'si (ortalama)** | **0,0026** |
-| sigma | 0,0189 |
-| Standart hata | 0,0009 |
-| %95 GA | [0,0009; 0,0046] |
-| Ciftleme uyumu | 386/400 (0,9650) |
-| Kabul/red uyumu | 71/76 (0,9342) |
+| Pozisyon | 2958 |
+| **Kup ER'si (ortalama)** | **0,0001** |
+| sigma | 0,0028 |
+| Standart hata | 0,0001 |
+| %95 GA | [0,0000; 0,0002] |
+| Ciftleme uyumu | 2948/2958 (0,9966) |
+| Kabul/red uyumu | 481/514 (0,9358) |
 | Hedef | < 0,0200 |
 
 ## Karisiklik matrisi (ciftleme)
 
 | gnubg \ biz | Ciftleme yok | Ciftle |
 |---|---|---|
-| **Ciftleme yok** | 318 | 6 |
-| **Ciftle** | 8 | 68 |
+| **Ciftleme yok** | 2440 | 4 |
+| **Ciftle** | 6 | 508 |
 
 ## Mac baglamina gore
 
 | Baglam | n | Kup ER'si | Uyum |
 |---|---|---|---|
-| `match5` | 200 | 0,0027 | 0,9700 |
-| `match9` | 100 | 0,0017 | 0,9800 |
-| `money` | 100 | 0,0031 | 0,9400 |
+| `match5` | 1020 | 0,0002 | 0,9951 |
+| `match9` | 1836 | 0,0001 | 0,9973 |
+| `money` | 102 | 0,0000 | 1,0000 |
 
 ## Kup sahipligine gore
 
 | Sahip | n | Kup ER'si | Uyum |
 |---|---|---|---|
-| `centre` | 200 | 0,0048 | 0,9400 |
-| `ours` | 200 | 0,0003 | 0,9900 |
+| `centre` | 1479 | 0,0000 | 0,9973 |
+| `ours` | 1479 | 0,0002 | 0,9959 |
 
 ## Gereken n (sigma ust sinirindan)
 
 | Fark | sigma (ust) | Gereken n | Mevcut n | Yeterli |
 |---|---|---|---|---|
-| 0,01 | 0,0236 | 16 | 400 | evet |
-| 0,02 | 0,0236 | 4 | 400 | evet |
+| 0,01 | 0,0035 | 1 | 2958 | evet |
+| 0,02 | 0,0035 | 1 | 2958 | evet |
 
 ## Kapsam notu
 

@@ -400,6 +400,63 @@ namespace Backgammon.Inference.Tests
         }
 
         // ------------------------------------------------------------------
+        // F8-50.39: acilis tahtasi regresyonu (kup bug raporu)
+        // ------------------------------------------------------------------
+
+        /// <summary>
+        /// Acilis tahtasi (PreRoll, siyah sirada) icin <see cref="BackgammonState"/> kurar.
+        /// <c>new BackgammonState()</c> zaten baslangic dizilimini yukler.
+        /// </summary>
+        private static BackgammonState OpeningState(int matchLength, int whiteScore, int blackScore)
+        {
+            var s = new BackgammonState();
+            s.matchLength = matchLength;
+            s.whiteScore = whiteScore;
+            s.blackScore = blackScore;
+            s.isCrawfordGame = false;
+            s.cubeValue = 1;
+            s.cubeOwner = 0;
+            s.turn = -1;
+            s.phase = GamePhase.PreRoll;
+            s.hash = BackgammonEngine.ComputeZobristHash(s);
+            return s;
+        }
+
+        /// <summary>
+        /// F8-50.39: acilis tahtasinda kup karari gnubg ile ayni olmali.
+        /// </summary>
+        /// <remarks>
+        /// F8-08 agi yalnizca 4 mac baglaminda egitildi ve acilis tahtasini hic gormedi;
+        /// ayrica <c>f(Tx) = -f(x)</c> antisimetri zorunlulugu T-simetrik girdilerde
+        /// (0-0, 3-3) ciktiyi sifira sabitliyordu. Bug raporu: 5-point 1-0'da bot
+        /// (siyah, sirada) haksiz yere teklif ediyordu; gnubg "No double, take" diyor.
+        /// </remarks>
+        [TestCase(5, 1, 0, false)]
+        [TestCase(5, 2, 0, false)]
+        [TestCase(5, 2, 1, false)]
+        [TestCase(5, 3, 3, true)]
+        [TestCase(9, 5, 2, false)]
+        [TestCase(5, 0, 0, false)]
+        public void Decide_OpeningBoard_MatchesGnubg(
+            int matchLength, int whiteScore, int blackScore, bool expectedDouble)
+        {
+            using (CubeNetHandle model = LoadCubeNet())
+            using (var evaluator = new OnnxCubeEvaluator(model))
+            {
+                BackgammonState s = OpeningState(matchLength, whiteScore, blackScore);
+
+                CubeDecision d = evaluator.Decide(s, s.turn);
+
+                Assert.That(
+                    d.ShouldDouble,
+                    Is.EqualTo(expectedDouble),
+                    string.Format(
+                        "m{0} {1}-{2}: noDouble={3:F4} doubleTake={4:F4}",
+                        matchLength, whiteScore, blackScore, d.EquityNoDouble, d.EquityDoubleTake));
+            }
+        }
+
+        // ------------------------------------------------------------------
         // Sozlesme / savunma
         // ------------------------------------------------------------------
 

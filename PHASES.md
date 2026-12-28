@@ -755,8 +755,8 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | C# motor | `Backgammon.Tests` (Release) | **349** | ~30 dk | ✅ 349/349 |
 | C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **94** | ~12 s | ✅ 94/94 |
-| Python | `ml/tests` | **2338** | ~32 dk | ✅ 2337/2338 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2901** | | **✅ 1 bilinen hata** |
+| Python | `ml/tests` | **2355** | ~32 dk | ✅ 2354/2355 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
+| **Toplam** | | **2918** | | **✅ 1 bilinen hata** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -16494,3 +16494,90 @@ notr), P17 (vlw 2,0, notr). Sira ROADMAP asamasi 1'in ilk maddesinde:
 - `ml/runs/f850/P17_gammon/` (gitignore)
 - `ml/runs/f850/er_paths_P17.json`, `er_compare_P17_P12.json`,
   `value_diag_P17_refv3.json` (gitignore)
+
+### 103.100 F8-50.39 -- Kup agi acilis tahtasi ve antisimetri hatasi
+
+**Hata (kullanici raporu).** 5-point 1-0 acilis tahtasinda (bot siyahta,
+insan onde) `cube.onnx` "ciftle" diyordu; gnubg 2-ply "No double, take"
+diyor. Ayni hata 2-0, 2-1, 9-point 5-2 ve 5-point 3-3'te de goruldu.
+
+**Iki yapisal kok neden.**
+
+1. **Kapsam.** Ag yalnizca 4 baglamda egitilmisti (money 0-0, 5-point 0-0,
+   5-point 2-1, 9-point 0-0) ve `reference_corpus_v2`'de acilis tahtasi
+   yoktu (1000 pozisyonun 0'i). Panel de ayni 4 baglamdi; olculen 0,0026
+   bu dar kapsamin sonucuydu.
+2. **Antisimetri varsayimi.** `SymmetricBackbone` `f(Tx) = -f(x)` dayatiyordu.
+   gnubg cubeful equity'leri perspektif degisiminde antisimetrik **degil**
+   (ornek v2-2464: turn=1 noDouble +0,4790 / doubleTake +0,4040; turn=-1
+   +0,0810 / -0,2000). Dahasi T-simetrik girdilerde (acilis tahtasi 0-0,
+   5-point 0-0, 5-point 3-3) antisimetrik ag cikti olarak **zorla 0**
+   verir; raporlanan 0,0000/0,0000 degerleri buradan geliyordu.
+
+**Duzeltme.**
+
+- `ml/cube_er.py`: `extended_contexts()` -- 5 ve 9 point'te tum away
+  kombinasyonlari, vektor uzayina gore tekillestirilmis (gnubg vektoru mac
+  uzunlugunu tasimaz; 5-point 4-4 ile 9-point 8-8 ayni vektordur), Crawford
+  ve olu kup (5-point 4-4 / 9-point 8-8) disarida -> **29 baglam**.
+  `OPENING_BOARD` + `build_opening_corpus()` + `build_extended_cube_corpus()`.
+  `normalize_action` "Optional (re)double, take" -> no-double.
+  `measure_cube` paralel (`--workers`), ayristirilamayan vaka atlanir ve
+  `skipped` listesine yazilir.
+- `ml/cube_net.py`: `build_cube_net` duz MLP (`cube-mlp-221-256-256-128`,
+  bias'li, 155 778 parametre), `export_cube_net` `symmetry=none`,
+  `merge_datasets`, `label --contexts {core,extended} --include-opening`.
+- Panel: `ml/artifacts/cube_corpus.json` 400 -> **2958 vaka** (12
+  (matchLength, cubeOwner, turn) baglami, 58 acilis vakasi).
+- Etiket: `ml/runs/cube/labels_ext.json` **11 658 vaka** (4 atlanan vaka
+  "Optional redouble, take" ayristirilamadigi icin atlandi; ayristirici
+  duzeltildikten sonra yeniden etiketlendi, atlanan 0).
+
+**Egitim.** 8000 adim, cuda, 41,1 s; bestStep 7250; valMse 0,006348;
+valActionAgreement 0,9834; train actionAgreement 0,9967.
+
+**Olcum (genisletilmis panel, n=2958, gnubg 2-ply cubeful).**
+
+| Olcum | F8-50.39 | F8-08 (eski panel) |
+|---|---|---|
+| Kup ER'si | **0,0001** | 0,0026 |
+| %95 GA | [0,0000; 0,0002] | [0,0009; 0,0046] |
+| sigma | 0,0028 | 0,0189 |
+| Ciftleme uyumu | 2948/2958 (0,9966) | 386/400 (0,9650) |
+| Kabul/red uyumu | 481/514 (0,9358) | 71/76 (0,9342) |
+
+Baglama gore: money 102/102 (1,0000), match5 1015/1020 (0,9951),
+match9 1831/1836 (0,9973). Karisiklik: 2440 dogru no-double, 4 yanlis
+ciftleme; 508 dogru ciftleme, 6 yanlis no-double.
+
+**Acilis tahtasi kararlari (yeni ag).**
+
+| Vaka | noDouble | doubleTake | Karar | gnubg |
+|---|---|---|---|---|
+| 5pt 0-0 turn=1 | +0,1969 | -0,1122 | no double | no double |
+| 5pt 1-0 turn=-1 | +0,1529 | -0,2618 | no double | no double |
+| 5pt 2-0 turn=-1 | +0,2923 | +0,1471 | no double | no double |
+| 5pt 2-1 turn=-1 | +0,3495 | +0,2009 | no double | no double |
+| 5pt 3-3 turn=+/-1 | +0,0314 | +0,1204 | double | double |
+| 9pt 5-2 turn=-1 | +0,2427 | +0,0342 | no double | no double |
+
+**Regresyon testleri.** `ml/tests/test_cube_net.py` (`test_377_opening_board_cube_decision_matches_gnubg`)
+(6 parametre), `test_352_cube_net_is_not_antisymmetric`,
+`test_352b_t_symmetric_input_can_be_non_zero`, `test_353_cube_net_is_a_free_mlp`;
+C# `Backgammon.Inference.Tests/CubeNetTests.cs::Decide_OpeningBoard_MatchesGnubg`
+(6 TestCase).
+
+**Kapsam notu.** Panel hala `cubeValue=1`, `matchLength in {0,5,9}`,
+`cubeOwner in {centre, ours}`. `cubeValue=2,4`, Crawford, rekup ve
+`IsTooGood` kalibrasyonu ayri panel ister.
+
+### 103.101 Dosyalar
+
+- `ml/cube_er.py` -- `extended_contexts`, `OPENING_BOARD`, `build_extended_cube_corpus`,
+  paralel `measure_cube`, `skipped`
+- `ml/cube_net.py` -- duz MLP, `merge_datasets`, `--contexts/--include-opening`
+- `ml/artifacts/cube/model.onnx` -- yeni ag (`cube-mlp-221-256-256-128`)
+- `ml/artifacts/cube_corpus.json` -- 2958 vaka
+- `ml/artifacts/cube/cube_parity.json` -- 24 vaka / 12 baglam
+- `ml/artifacts/cube_er_net.json`, `ml/artifacts/cube_er_net.md` -- yeni olcum
+- `ml/runs/cube/labels_ext.json`, `ml/runs/cube/cube_corpus_ext.json` (gitignore)

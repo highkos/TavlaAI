@@ -16,6 +16,9 @@ if str(ML) not in sys.path:
 import cube_net  # noqa: E402
 import gnubg_er  # noqa: E402
 
+REPO_ROOT = ML.parent
+CUBE_MODEL = REPO_ROOT / "ml" / "artifacts" / "cube" / "model.onnx"
+
 
 def _synthetic_dataset(count: int = 40, seed: int = 3) -> cube_net.CubeDataset:
     import numpy as np
@@ -43,14 +46,22 @@ def _synthetic_dataset(count: int = 40, seed: int = 3) -> cube_net.CubeDataset:
     )
 
 
-def test_352_cube_net_is_exactly_antisymmetric() -> None:
-    """352: ``f(Tx) = -f(x)`` — agin her ciktisi isaret doner."""
+def test_352_cube_net_is_not_antisymmetric() -> None:
+    """352: kup agi ``f(Tx) = -f(x)`` **zorlamaz** (F8-50.39).
+
+    F8-08'de antisimetri zorunluydu; bu kup equity'leri icin yanlisti:
+    gnubg cubeful equity'leri zar atacak oyuncunun bakisindandir,
+    ``flip_perspective`` ise zar atacak oyuncuyu degistirir. Dahasi T-simetrik
+    girdilerde (acilis tahtasi 0-0 / 5-point 3-3) antisimetrik ag **zorunlu
+    olarak 0** uretir; gnubg 5-point 3-3'te "Double, take" der.
+    """
     import torch
 
     from antisymmetry import flip_perspective
 
     net = cube_net.build_cube_net(hidden=(64, 64), seed=5)
     net.eval()
+    assert net.arch.startswith("cube-mlp-")
     rng = torch.Generator().manual_seed(9)
     x = torch.randn(16, gnubg_er.VECTOR_SIZE, generator=rng)
     flipped = torch.tensor(
@@ -60,7 +71,36 @@ def test_352_cube_net_is_exactly_antisymmetric() -> None:
         direct = net(x)
         mirrored = net(flipped)
     assert direct.shape == (16, cube_net.NET_TARGET_COUNT)
-    assert float(torch.max(torch.abs(direct + mirrored))) < 1e-5
+    # Antisimetri olsaydi `direct + mirrored` tam sifir olurdu.
+    assert float(torch.max(torch.abs(direct + mirrored))) > 1e-3
+
+
+def test_352b_t_symmetric_input_can_be_non_zero() -> None:
+    """352b: T-simetrik girdi (acilis tahtasi 5-point 3-3) sifir olmak zorunda degil."""
+    import torch
+
+    import cube_er
+    from antisymmetry import flip_perspective
+
+    vector = gnubg_er.vectorize(
+        list(cube_er.OPENING_BOARD),
+        0,
+        0,
+        cube_value=1,
+        cube_owner=0,
+        match_length=5,
+        white_score=3,
+        black_score=3,
+        is_crawford=False,
+        perspective=1,
+    )
+    assert flip_perspective(vector) == vector, "acilis 5-point 3-3 T-simetrik olmali"
+
+    net = cube_net.build_cube_net(hidden=(64, 64), seed=7)
+    net.eval()
+    with torch.no_grad():
+        out = net(torch.tensor([vector], dtype=torch.float32))
+    assert float(torch.max(torch.abs(out))) > 1e-4
 
 
 def test_375_net_does_not_predict_double_pass() -> None:
@@ -93,13 +133,14 @@ def test_376_decide_accepts_net_output_and_reconstructs_double_pass() -> None:
     assert two["shouldTake"] is True
 
 
-def test_353_cube_net_has_no_bias_in_odd_branch() -> None:
-    """353: tek kolda ve cikti katmaninda bias yok (antisimetrinin on kosulu)."""
+def test_353_cube_net_is_a_free_mlp() -> None:
+    """353: govde ve cikti katmani bias tasir (F8-50.39: antisimetri kalkti)."""
     net = cube_net.build_cube_net(hidden=(32, 32), seed=1)
-    assert net.head.bias is None
-    for module in net.backbone.net:
-        if hasattr(module, "bias"):
-            assert module.bias is None
+    assert net.head.bias is not None
+    linears = [m for m in net.body if hasattr(m, "bias")]
+    assert linears, "govde dogrusal katman icermeli"
+    assert all(m.bias is not None for m in linears)
+    assert net.arch == "cube-mlp-221-32-32"
 
 
 def test_354_decide_matches_equity_argmax() -> None:
@@ -165,7 +206,7 @@ def test_358_train_and_export_roundtrip(tmp_path: Path) -> None:
     )
     assert report["count"] == 48
     assert report["params"] > 0
-    assert report["arch"].startswith("cube-sym-")
+    assert report["arch"].startswith("cube-mlp-")
     assert 0.0 <= report["actionAgreement"] <= 1.0
     assert (tmp_path / "checkpoint.pt").exists()
 
@@ -259,3 +300,71 @@ def test_374_export_subcommand_writes_onnx_from_checkpoint(tmp_path: Path) -> No
     parity = json.loads(Path(str(out) + ".parity.json").read_text(encoding="utf-8"))
     assert parity["maxAbsDelta"] < 1e-5
     assert parity["params"] > 0
+
+
+# ----------------------------------------------------------------------
+# F8-50.39: acilis tahtasi regresyonu (kup bug raporu)
+# ----------------------------------------------------------------------
+
+
+def _opening_case(
+    match_length: int,
+    white_score: int,
+    black_score: int,
+    *,
+    turn: int = -1,
+    cube_owner: int = 0,
+) -> dict:
+    """Acilis tahtasi vakasi; ``turn=-1`` = siyah (bot) sirada."""
+    import cube_er
+
+    return {
+        "name": "opening|m%d|%d-%d|t%d" % (match_length, white_score, black_score, turn),
+        "board": list(cube_er.OPENING_BOARD),
+        "turn": turn,
+        "whiteOff": 0,
+        "blackOff": 0,
+        "matchLength": match_length,
+        "whiteScore": white_score,
+        "blackScore": black_score,
+        "isCrawfordGame": False,
+        "cubeValue": 1,
+        "cubeOwner": cube_owner,
+    }
+
+
+@pytest.mark.skipif(not CUBE_MODEL.is_file(), reason="kup modeli yok")
+@pytest.mark.parametrize(
+    "match_length,white_score,black_score,expected_double",
+    [
+        # Bug raporu: 5-point 1-0, bot (siyah) sirada, insan onde -> teklif ETMEZ.
+        (5, 1, 0, False),
+        (5, 2, 0, False),
+        (5, 2, 1, False),
+        # gnubg: 5-point 3-3 (2-away/2-away) "Double, take".
+        (5, 3, 3, True),
+        # gnubg: 9-point 5-2 "No double, take".
+        (9, 5, 2, False),
+        # gnubg: 5-point 0-0 "No double, take".
+        (5, 0, 0, False),
+    ],
+)
+def test_377_opening_board_cube_decision_matches_gnubg(
+    match_length: int, white_score: int, black_score: int, expected_double: bool
+) -> None:
+    """377: acilis tahtasinda kup karari gnubg ile ayni (F8-50.39).
+
+    F8-08 agi yalnizca 4 baglamda egitildi ve acilis tahtasini hic gormedi;
+    ayrica antisimetri zorunlulugu T-simetrik girdilerde (0-0, 3-3) ciktiyi
+    sifira sabitliyordu. Bu test her iki kusuru da yakalar.
+    """
+    ort = pytest.importorskip("onnxruntime")
+    case = _opening_case(match_length, white_score, black_score)
+    vector = cube_net._case_vector(case)
+    sess = ort.InferenceSession(str(CUBE_MODEL), providers=["CPUExecutionProvider"])
+    equities = sess.run(["cube_equity"], {"features": [vector]})[0][0].tolist()
+    decision = cube_net.decide(equities, cube_value=1)
+    assert decision["shouldDouble"] is expected_double, (
+        "m%d %d-%d: noDouble=%.4f doubleTake=%.4f"
+        % (match_length, white_score, black_score, equities[0], equities[1])
+    )

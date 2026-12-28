@@ -14122,3 +14122,28 @@ Sonuc F8-50.26'da.
   0,015339 (+%15,5). **Kabul edildi**: listwise agirligi yalnizca karar
   siralamasini degil, deger olcegini de kaydirir; deger kalibrasyonu
   ayrica raporlanir.
+
+### F8-50.39 (tamamlandi)
+
+- **Kup agi acilis tahtasini ve genis mac baglamlarini gormeli.** Eski ag 4
+  baglamda egitilmisti ve `reference_corpus_v2`'de acilis tahtasi yoktu; 5-point
+  1-0 acilis tahtasinda "ciftle" diyordu (gnubg: no double). **Kabul edildi**:
+  panel 29 baglama + acilis tahtasina genisletildi (2958 vaka), etiket 11 658
+  vaka; kup ER'si 0,0026 -> 0,0001 (n=2958, GA [0,0000; 0,0002]).
+- **gnubg cubeful equity'leri antisimetrik degil.** `f(Tx) = -f(x)` varsayimi
+  yanlis: v2-2464 turn=1 +0,4790/+0,4040 vs turn=-1 +0,0810/-0,2000. T-simetrik
+  girdilerde antisimetrik ag zorla 0 verir. **Kabul edildi**: kup agi duz MLP
+  (`cube-mlp-221-256-256-128`, `symmetry=none`); `test_352` artik antisimetri
+  **olmadigini** dogrular.
+- **gnubg vektoru mac uzunlugunu tasimaz.** 5-point 4-4 ile 9-point 8-8 ayni
+  221 boyutlu vektordur. **Kabul edildi**: baglamlar vektor uzayina gore
+  tekillestirilir -> 29 benzersiz baglam (41 degil).
+- **5-point 4-4 / 9-point 8-8 olu kuptur.** gnubg "Cube analysis" blogu yazmaz.
+  **Kabul edildi**: `_is_dead_cube_score()` bu skorlari kapsam disi birakir.
+- **gnubg "Optional (re)double, take" yazar.** Genisletilmis baglamlarda cikti
+  (5-point 3-3, kup sahibi taraf). **Kabul edildi**: `normalize_action` bunu
+  no-double'a esler; karar kurali `min(kup, doubleTake) > noDouble + eps` zaten
+  no-double der.
+- **Ayristirilamayan tek vaka 3000 vakalik olcumu bosa harcamamali.**
+  **Kabul edildi**: `label_cases` ve `measure_cube` ayristirilamayan vakayi
+  atlar ve adini `skipped` listesine yazar.
