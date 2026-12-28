@@ -16804,6 +16804,47 @@ Dogrulama: paket 335,6 MB / 172 py / 4 tekerlek; veri seti surum 2 `ready`;
 kernel surum 4 gonderildi. `pytest ml/tests/test_preflight.py
 ml/tests/test_docs_consistency.py` -> 27 passed.
 
+#### 103.104.5 K0 smoke (ilk gercek GPU kosusu)
+
+Bu bir **altyapi dogrulamasi**, model karsilastirmasi degil.
+
+| Kosu | Aygit | Adim | Sure | Sonuc |
+|---|---|---|---|---|
+| `tavlaai-cpu-smoke` | CPU (4 vCPU) | 200 | 69 dk | egitim tamam, ihracat `onnxscript` yok |
+| `tavlaai-train` v4 | T4 x2 | 100 000 | 52 dk | egitim tamam, ihracat `onnxscript` yok |
+
+GPU kosusu (K0): `bestValCe 0.11628`, `valTop1 0.79628`, `bestStep 99000`.
+Kuyruk 20:49'a kadar surdu (~1 sa 45 dk); egitim 17:49-18:41 (UTC).
+
+CPU kosusunun degeri: kuyruk beklemeden boru hattini dogruladi.
+`onnxruntime` tekerlegi 3 saniyede kuruldu, `preflight` **HAZIR (2,80 s)**
+verdi (16 PASS, 1 WARN). CPU'da 200 adim 69 dk -> **CPU egitim icin
+kullanilamaz** (adim basina ~20 sn; T4'te ayni 200 adim saniyeler).
+
+#### 103.104.6 Dorduncu ariza: `onnxscript`
+
+Iki kosuda da egitim bitti, **ONNX ihracati** dustu:
+
+```
+ModuleNotFoundError: No module named 'onnxscript'
+torch/onnx/_internal/exporter/_core.py:19: import onnxscript
+```
+
+torch 2.11'in dynamo tabanli `torch.onnx.export` yolu `onnxscript` ister;
+Kaggle imajinda yok. Cozum: `ensure_onnxruntime()` -> `ensure_wheels()`,
+ikinci grup olarak `onnxscript` + `onnx_ir` + `ml_dtypes` +
+`typing_extensions` tekerlekleri veri setine eklendi (veri seti surum 3,
+337,0 MB / 8 tekerlek). `numpy`, `onnx`, `sympy`, `mpmath` tekerlekleri
+**bilincli olarak disarida** (imajdaki surumler ezilmesin).
+
+K0'in `checkpoint.pt`'si ciktida kaldigi icin kayip yok: yerelde
+`onnxscript` kurulup `export_onnx.py` calistirildi -> `model.onnx`,
+parite `max|dval| 2,22e-06`, `max|dpol| 6,29e-05` (politika toleransi
+8,16e-04) -> **gecti**.
+
+K1 (500K, `large`, tohum 0) duzeltilmis kernel surum 5 ile gonderildi.
+Olcek: 100K = 52 dk -> 500K ~4,3 saat, 12 saatlik oturuma sigar.
+
 ### 103.104 Dosyalar
 
 - `KAGGLE.md` -- yeni kilavuz

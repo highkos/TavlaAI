@@ -10504,12 +10504,14 @@ paralel kosar. Basarili kosuda `checkpoint.pt` silinir; kesilen kosuda kalir
 ve sonraki oturumda `--resume` ile devam eder.
 
 Internet kapali (`enable_internet: false`); torch/numpy/onnx Kaggle imajindan
-gelir. `onnxruntime` imajda **yoktur**: tekerlegi (`cp313`, manylinux) ve uc
-kucuk bagimliligi (`flatbuffers`, `protobuf`, `packaging`) veri setinin
-`wheels/` klasorunde tasinir, kernel acilista `ensure_onnxruntime()` ile
-`pip install --no-index --find-links <klasor> --no-deps` calistirir. Kurulamazsa
-uyari verir ve devam eder; `preflight.py` onnxruntime kontrolleri WARN'dir
-(fatal degil), egitim torch ile surer, yalnizca ONNX parite kontrolu duser.
+gelir. Imajda **olmayan** iki paket veri setinin `wheels/` klasorunden gelir:
+`onnxruntime` (parite kontrolu) ve `onnxscript` (torch 2.11 dynamo ONNX
+ihracati). Kernel acilista `ensure_wheels()` ile `pip install --no-index
+--find-links <klasor> --no-deps` calistirir; `onnxruntime` yaninda
+`flatbuffers`+`protobuf`, `onnxscript` yaninda `onnx_ir`+`ml_dtypes`+
+`typing_extensions` kurulur. `numpy`/`onnx`/`sympy` tekerlegi **pakette
+yoktur** (imajdaki surumler ezilmesin). Kurulamazsa uyari verilir ve devam
+edilir; `preflight.py` onnxruntime kontrolleri WARN'dir (fatal degil).
 
 gnubg yoktur: etiketleme, ER ve ppg olcumu yerelde kalir.
 

@@ -14218,3 +14218,16 @@ Sonuc F8-50.26'da.
 - **Kuyruk suresi ongorulemez (50 dk - 1 sa 45 dk).** Paylasimli GPU havuzu ve
   yeni hesap nedeniyle degisken. **Kabul edildi**: beklerken ayni kernel icin
   yeni surum push edilmez (kuyruk sifirlanir); kota beklemeyi de kapsar.
+- **`onnxscript` de tekerlekle tasinir.** torch 2.11'in dynamo ONNX ihracati
+  `onnxscript` ister; imajda yok. **Kabul edildi**: `onnxscript` + `onnx_ir` +
+  `ml_dtypes` + `typing_extensions` tekerlekleri veri setine girer (toplam 8
+  tekerlek). `numpy`/`onnx`/`sympy`/`mpmath` tekerlegi **pakete girmez**
+  (imajdaki surumler ezilmemeli).
+- **CPU kernel yalnizca boru hatti dogrulamasi icindir.** 200 adim CPU'da 69
+  dk, T4'te saniyeler; CPU egitim icin kullanilamaz. **Kabul edildi**: CPU
+  kernel (`-Accelerator cpu`, ayri slug) yalnizca tekerlek/preflight
+  dogrulamasi icin gonderilir; GPU kuyrugu beklerken kullanilir, GPU
+  kotasindan harcamaz.
+- **TPU kullanilmaz.** Egitim PyTorch CUDA ile yazildi; TPU `torch_xla` ve
+  dongunun XLA'ya yeniden yazilmasini gerektirir, ayrica TPU kotasi 20
+  sa/hafta ve kuyrugu var. **Kabul edildi**: TPU kapsam disi.
