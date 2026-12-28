@@ -53,23 +53,49 @@ CONFIG = {
 
 INPUT = Path("/kaggle/input")
 WORK = Path("/kaggle/working")
+EXTRACT = WORK / "input"
 
 
 def log(message: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {message}", flush=True)
 
 
+def ensure_extracted() -> None:
+    """Veri seti zip olarak geldiyse (--dir-mode zip) calisma alanina ac."""
+    if any(INPUT.rglob("phase_experts.py")):
+        return
+    archives = sorted(INPUT.rglob("*.zip"))
+    if not archives:
+        return
+    import zipfile
+
+    EXTRACT.mkdir(parents=True, exist_ok=True)
+    for archive in archives:
+        log(f"arsiv aciliyor: {archive.name}")
+        with zipfile.ZipFile(archive) as handle:
+            handle.extractall(EXTRACT)
+
+
+def search_roots() -> list[Path]:
+    roots = [INPUT]
+    if EXTRACT.is_dir():
+        roots.append(EXTRACT)
+    return roots
+
+
 def find_repo() -> Path:
     """`ml/phase_experts.py` iceren dizinin depo koku."""
-    for candidate in INPUT.rglob("phase_experts.py"):
-        return candidate.parent.parent
+    for root in search_roots():
+        for candidate in root.rglob("phase_experts.py"):
+            return candidate.parent.parent
     raise SystemExit("HATA: veri setinde ml/phase_experts.py bulunamadi")
 
 
 def find_data(name: str) -> Path:
     """Veri seti icinde npz dosyasini bul (ad birebir eslesir)."""
-    for candidate in INPUT.rglob(name):
-        return candidate
+    for root in search_roots():
+        for candidate in root.rglob(name):
+            return candidate
     raise SystemExit(f"HATA: veri setinde {name} bulunamadi")
 
 
@@ -141,6 +167,7 @@ def export_command(repo: Path, out_dir: Path) -> list[str]:
 
 
 def main() -> int:
+    ensure_extracted()
     repo = find_repo()
     data = find_data(str(CONFIG["data"]))
     log(f"depo: {repo}")

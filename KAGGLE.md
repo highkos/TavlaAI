@@ -84,13 +84,17 @@ tohum paralel kosar (ayni GPU-saati, yarim duvar saati).
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File ml\artifacts\kaggle\build_dataset.ps1 `
     -User KAGGLECI_KULLANICI_ADI -Data ml\runs\f850\all_dagger7.npz
-kaggle datasets create -p ml\runs\kaggle\dataset
+kaggle datasets create -p ml\runs\kaggle\dataset --dir-mode zip
 ```
+
+`--dir-mode zip` **zorunlu**: varsayilan `skip` alt klasorleri atlar ve
+"Please upload at least one file" hatasi verir. Yukleme `data.zip` (~280 MB),
+`ml.zip`, `tools.zip` olarak gider; kernel bunlari acar (`ensure_extracted`).
 
 Paket: `ml/**/*.py` (runs/tests haric), `tools/reference_gen.py`,
 `data/<npz>`, `dataset-metadata.json`. Boyut ~309 MB (all_dagger7).
 
-Yeni korpus icin ayni komut + `kaggle datasets version -p ml\runs\kaggle\dataset -m "..."`.
+Yeni korpus icin ayni komut + `kaggle datasets version -p ml\runs\kaggle\dataset --dir-mode zip -m "..."`.
 
 Internet kapali oldugu icin `git clone` yapilamaz; kod da veri setinin
 icindedir. EVREN'deki "veriyi degil ureteci tasi" kurali burada gecerli
