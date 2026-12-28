@@ -267,6 +267,44 @@ namespace Backgammon.Inference
         }
 
         /// <summary>
+        /// F8-50.41: ham politika logit'leri (softmax uygulanmadan). Topluluk ortalamasi
+        /// <b>logit</b> uzayinda yapilir (F8-50.24); softmax monoton oldugu icin ortalama
+        /// logit'in argmax'i ortalama olasiligin argmax'i ile aynidir.
+        /// </summary>
+        public void ScoreLogitsBatch(AfterStateList list, int offset, int count, int perspective,
+                                     in VectorizerScalars scalars, Span<float> logits)
+        {
+            Validate(list, offset, count, logits.Length, "logits");
+            if (count == 0)
+            {
+                return;
+            }
+
+            Execute(list, count, perspective, scalars, default, false, logits, true, default, false, true);
+        }
+
+        /// <summary>
+        /// F8-50.41: deger + ham politika logit'leri tek calistirmada.
+        /// </summary>
+        public void EvaluateAndScoreLogitsBatch(AfterStateList list, int offset, int count, int perspective,
+                                                in VectorizerScalars scalars, Span<float> results, Span<float> logits)
+        {
+            Validate(list, offset, count, results.Length, "results");
+            if (logits.Length < count)
+            {
+                throw new ArgumentException(
+                    "logits en az " + count + " eleman olmali: " + logits.Length, nameof(logits));
+            }
+
+            if (count == 0)
+            {
+                return;
+            }
+
+            Execute(list, count, perspective, scalars, results, true, logits, true, default, false, true);
+        }
+
+        /// <summary>
         /// Faz 6 §5.5: 6 olasilikli sonuc dagilimi. Yalnizca <c>output_version &gt;= 2</c>
         /// modellerde desteklenir; v1 modelde <see cref="NotSupportedException"/> atar.
         /// </summary>
@@ -324,7 +362,8 @@ namespace Backgammon.Inference
         /// </summary>
         private void Execute(AfterStateList list, int count, int perspective, in VectorizerScalars scalars,
                              Span<float> results, bool wantValues, Span<float> priorities, bool wantPriorities,
-                             Span<OutcomeDistribution> distributions, bool wantDistributions)
+                             Span<OutcomeDistribution> distributions, bool wantDistributions,
+                             bool rawLogits = false)
         {
             bool singleChunk = count <= _maxBatch;
             if (wantPriorities && !singleChunk)
@@ -435,7 +474,17 @@ namespace Backgammon.Inference
                 {
                     if (singleChunk)
                     {
-                        Softmax(bucket.PolicyOut, chunk, priorities);
+                        if (rawLogits)
+                        {
+                            for (int i = 0; i < chunk; i++)
+                            {
+                                priorities[i] = bucket.PolicyOut[i];
+                            }
+                        }
+                        else
+                        {
+                            Softmax(bucket.PolicyOut, chunk, priorities);
+                        }
                     }
                     else
                     {
@@ -451,7 +500,17 @@ namespace Backgammon.Inference
 
             if (wantPriorities && !singleChunk)
             {
-                Softmax(_logits, count, priorities);
+                if (rawLogits)
+                {
+                    for (int i = 0; i < count; i++)
+                    {
+                        priorities[i] = _logits[i];
+                    }
+                }
+                else
+                {
+                    Softmax(_logits, count, priorities);
+                }
             }
         }
 

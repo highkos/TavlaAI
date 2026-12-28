@@ -14166,3 +14166,21 @@ Sonuc F8-50.26'da.
 - **3T etiketleme 2,2 s/pozisyon (12 dilim).** all_dagger6 -> ~124 saat,
   10 000 -> ~6,2 saat. F8-23 3T-cal'i uretim checkpoint'inde zaten kapatti.
   **Kabul edildi**: ROADMAP asama 1 madde 1 kapatilir.
+
+
+### F8-50.41 (tamamlandi) -- Topluluk (ens6) urun entegrasyonu
+
+- **Politika logit uzayinda ortalanir.** Softmax monoton oldugu icin siralama
+  ortalama olasilikla aynidir; olasilik degerleri birebir ayni degildir.
+  Python `er_paths.choose_ensemble` de logit ortalar. **Kabul edildi**:
+  C# topluluk degerlendiricisi logit ortalamasi + softmax kullanir.
+- **Deger = uye ortalamasi, dagilim = dislayici olasilik ortalamasi.**
+  **Kabul edildi**: `OutcomeDistribution.FromProbabilities` ile 6 olasilik
+  ortalanir; tum uyelerde `OutputVersion >= 2` gerekir.
+- **Topluluk `search1` hamle kalitesinde olculebilir kazanc gostermez.**
+  1000 vakada 100 farkli karar; gnubg 2-ply hakemi 40/40/20, eslestirilmis
+  bootstrap %95 GA [-0,00824; +0,01032] (sifiri icerir). **Kabul edildi**:
+  fark bu orneklemde ayirt edilemez.
+- **Topluluk 7,8x karar gecikmesi getirir.** p50 0,1667 -> 1,4110 s,
+  ortalama 0,2188 -> 1,7078 s (30 pozisyon, depth 1). **Kabul edildi**:
+  topluluk varsayilan olmaz, `--ensemble` ile istege bagli kalir.

@@ -3284,11 +3284,11 @@ aynı şey değildir.
 ```
 ml/tests                     2354/2355  (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır)
 Backgammon.Tests             349/349
-Backgammon.Inference.Tests   120/120
+Backgammon.Inference.Tests   135/135
 Backgammon.UI.Tests           94/94
 ```
 
-Toplam **2918**.
+Toplam **2933**.
 `test_capacity_bench.py` 48, `test_export_ckpt.py` 12) ve `StageBDataQualityTests` (9)
 ekledi. B3 kararı dört dosya daha ekledi: `test_distill.py` (34), `test_calibrate.py` (32),
 `test_critical.py` içindeki 20 marj testi ve `ProductionDepthTests` (10).
@@ -10447,3 +10447,32 @@ saat. F8-23 3T-cal'i uretim checkpoint'inde zaten kapatti (`receteye-girmez`).
 
 - `ROADMAP.md` -- 4-ply/panel karari, asama 1 madde 1 durumu
 - `PHASES.md`, `ARCHITECTURE.md`, `ASSUMPTIONS.md` -- F8-50.40
+
+### 108.94 F8-50.41 -- Topluluk (ens6) urun entegrasyonu
+
+`OnnxEnsembleEvaluator` N adet `OnnxPolicyValueEvaluator`'u tek degerlendirici
+gibi sunar. Deger = uye ortalamasi; politika = uye **logit** ortalamasi sonra
+softmax (Python `er_paths.choose_ensemble` ile ayni); sonuc dagilimi = uye
+dislayici olasiliklarinin ortalamasi. `Version` uye surumlerinden turetilir.
+`EvaluateDistributionBatch` tum uyelerde `OutputVersion >= 2` ister.
+
+`OnnxPolicyValueEvaluator.Execute` `rawLogits` parametresi alir;
+`ScoreLogitsBatch` / `EvaluateAndScoreLogitsBatch` eklendi.
+`Backgammon.MatchBench` `--ensemble a.onnx,b.onnx,...` bayragi (`search1`,
+`decision-latency`) ve `EvaluatorBundle` yardimcisi.
+
+Olcum (1000 vaka, depth 1): ens6 vs P12 `bestSequence` farki 100/1000
+(%10,0). Farkli 100 kararda gnubg 2-ply hakemi: P12 toplam kayip 1,287,
+ens6 1,168; 40/40/20; eslestirilmis bootstrap %95 GA [-0,00824; +0,01032]
+-- anlamli degil. Karar gecikmesi (30 pozisyon): p50 0,1667 -> 1,4110 s
+(8,5x), ortalama 0,2188 -> 1,7078 s (7,8x).
+
+**Karar:** topluluk urun secenegi olarak kalir, varsayilan olmaz.
+
+### 108.94 Dosyalar
+
+- `Backgammon.Inference/OnnxEnsembleEvaluator.cs` -- topluluk degerlendiricisi
+- `Backgammon.Inference/OnnxPolicyValueEvaluator.cs` -- `rawLogits`, `ScoreLogitsBatch`, `EvaluateAndScoreLogitsBatch`
+- `Backgammon.Inference.Tests/EnsembleEvaluatorTests.cs` -- 9 test
+- `Backgammon.MatchBench/Program.cs` -- `EvaluatorBundle`, `--ensemble`
+- `PHASES.md`, `ARCHITECTURE.md`, `ASSUMPTIONS.md`, `ROADMAP.md` -- F8-50.41

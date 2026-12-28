@@ -107,7 +107,7 @@ harcar. 4-ply'ın iki farklı kullanımı var:
 |---|---|---|
 | Reçete / adım bütçesi (500K) | **KAPANDI** — P17 anlamlı kazanç yok | F8-50.36, F8-50.38 |
 | 3T rollout değer hedefi | **KAPANDI** — 3T-cal üretim checkpoint'inde nötr (`receteye-girmez`) | F8-10, F8-12, F8-23 |
-| Topluluk (ürün olarak) | ens6 0,002623, 6 model | F8-50.32/33 |
+| Topluluk (ürün olarak) | **BİTTİ** — `OnnxEnsembleEvaluator` + `--ensemble`; varsayılan değil (7,8x gecikme, search1 farkı anlamlı değil) | F8-50.32/33, F8-50.41 |
 | Küp ağı | Denetimli ağ 0,0001 (n=2958, 29 bağlam + açılış tahtası); 4-ply **yapılmaz** (4,4–9,8x maliyet, 0/20 karar farkı); Crawford kapılı, `matchLength` vektörde yok | F8-50.39, F8-50.40 |
 | Çıkarım araması 2-ply | Değer kafası arama bileşeni olarak eğitilmeli | F8-37 |
 | Veri + kapasite birlikte | 100k+ pozisyon, `xlarge` | EVREN.md §9 |
@@ -159,6 +159,12 @@ Sıra, beklenen kazanç / maliyet oranına göre:
    derinliğindeki değer). Bu, 3T hedefiyle aynı hattı paylaşır.
 4. **Reçete süpürmesi (500K).** vlw, dist_weight, lr, batch; en az 3 tohum,
    tohum-ortalaması + eşleştirilmiş bootstrap.
+5. **Topluluk (ens6) ürün entegrasyonu — BİTTİ (F8-50.41).**
+   `OnnxEnsembleEvaluator` (değer ortalaması, politika logit ortalaması +
+   softmax, dağılım olasılık ortalaması), `--ensemble` bayrağı
+   (`search1`, `decision-latency`), 9 test. Ölçüm: 1000 vakada 100 farklı
+   karar; gnubg 2-ply hakemi 40/40/20, bootstrap GA sıfırı içerir; gecikme
+   7,8x. **Karar:** isteğe bağlı seçenek, varsayılan tek model kalır.
 
 ### Aşama 2 — EVREN açılırsa
 

@@ -753,10 +753,10 @@ kısıtsız pratik değildir (> 600 s/oyun); kısıtlı depth 2 bile oyun başı
 | Paket | Proje | Test | Süre | Durum |
 |---|---|---|---|---|
 | C# motor | `Backgammon.Tests` (Release) | **349** | ~30 dk | ✅ 349/349 |
-| C# çıkarım | `Backgammon.Inference.Tests` (Release) | **120** | ~28 s | ✅ 120/120 (Test 61 CUDA yoksa `Inconclusive`) |
+| C# çıkarım | `Backgammon.Inference.Tests` (Release) | **135** | ~28 s | ✅ 135/135 (Test 61 CUDA yoksa `Inconclusive`) |
 | C# UI | `Backgammon.UI.Tests` (Release) | **94** | ~12 s | ✅ 94/94 |
 | Python | `ml/tests` | **2355** | ~32 dk | ✅ 2354/2355 (1 bilinen önceden var olan hata; 3 yavaş/koşullu test atlanır) |
-| **Toplam** | | **2918** | | **✅ 1 bilinen hata** |
+| **Toplam** | | **2933** | | **✅ 1 bilinen hata** |
 
 **Unity testleri (ayrı, Unity gerektirir):**
 
@@ -16645,3 +16645,85 @@ dusuk.
 
 - `ROADMAP.md` -- 4-ply/panel karari, asama 1 madde 1 durumu
 - `PHASES.md`, `ARCHITECTURE.md`, `ASSUMPTIONS.md` -- F8-50.40
+
+## 103.103 F8-50.41 -- Topluluk (ens6) urun entegrasyonu
+
+Kullanici karari: F8-50.40 sonrasi kalan kaldirac listesinden **topluluk
+(ens6) urun entegrasyonu** secildi.
+
+### Ne yapildi
+
+- `Backgammon.Inference/OnnxEnsembleEvaluator.cs` -- N adet
+  `OnnxPolicyValueEvaluator`'u tek degerlendirici gibi sunar
+  (`IPolicyValueEvaluator`, `ICombinedBatchEvaluator`,
+  `IOutcomeDistributionEvaluator`, `IDisposable`).
+- `OnnxPolicyValueEvaluator` -- `Execute`'a `rawLogits` parametresi;
+  `ScoreLogitsBatch` ve `EvaluateAndScoreLogitsBatch` eklendi.
+- `Backgammon.MatchBench` -- `--ensemble a.onnx,b.onnx,...` bayragi
+  (`search1` ve `decision-latency`), `EvaluatorBundle` yardimcisi.
+- `Backgammon.Inference.Tests/EnsembleEvaluatorTests.cs` -- 9 test.
+
+### Topluluk semantigi
+
+| Cikti | Kural |
+|---|---|
+| Deger | uye degerlerinin aritmetik ortalamasi |
+| Politika | uye **logit**'lerinin ortalamasi, sonra softmax |
+| Sonuc dagilimi | uye dislayici olasiliklarinin ortalamasi |
+
+Politika logit uzayinda ortalanir (Python `er_paths.choose_ensemble` ile
+ayni). Softmax monoton oldugu icin siralama ortalama olasilikla aynidir;
+olasilik degerleri birebir ayni degildir. `Version` uye surumlerinden
+turetilir (`17*31+v1 ...`), tek modelden farklidir. `EvaluateDistributionBatch`
+tum uyelerde `OutputVersion >= 2` ister, aksi halde `NotSupportedException`.
+
+### Olcum 1 -- search1 karar farki (1000 vaka)
+
+`ml/artifacts/search1_corpus.json` (1000 vaka), depth 1, ayni makine:
+
+| Kol | Model | Sure |
+|---|---|---|
+| A | `P12_gammon` | 0,74 s/vaka (10 vaka prob) |
+| B | ens6 (6 uye) | 3,08 s/vaka (1000 vaka) |
+
+`bestSequence` farki: **100/1000 (%10,0)**.
+
+### Olcum 2 -- gnubg 2-ply hakem (farkli 100 vaka)
+
+Iki modelin sectigi afterstate'ler gnubg 2-ply cubeless equity ile
+degerlendirildi (`ml/runs/f850/_judge_search1.py`):
+
+| Olcum | P12 (A) | ens6 (B) |
+|---|---|---|
+| Toplam equity kaybi | 1,287 | 1,168 |
+| Vaka basi kayip | 0,01287 | 0,01168 |
+| Daha iyi secim | 40 | 40 |
+
+Esit 20 vaka. Fark (A - B) = 0,119 toplam, vaka basi 0,00119; eslestirilmis
+bootstrap %95 GA **[-0,00824; +0,01032]** -- sifiri icerir, **anlamli degil**.
+Buyuk kayip (>= 0,05) 15 vakada: 8'i P12'de, 7'si ens6'da.
+
+### Olcum 3 -- karar gecikmesi (30 pozisyon, depth 1)
+
+| Olcum | P12 | ens6 | Oran |
+|---|---|---|---|
+| p50 | 0,1667 s | 1,4110 s | 8,5x |
+| p95 | 0,6542 s | 4,8846 s | 7,5x |
+| ortalama | 0,2188 s | 1,7078 s | 7,8x |
+
+### Karar
+
+Topluluk **urun secenegi olarak kalir, varsayilan olmaz**. Gerekce: ens6
+self-play ER'si 0,002623 (P16f 0,002936) -- F8-50.32/33'te olculdu -- ama
+`search1` hamle kalitesinde 100 farkli kararda gnubg 2-ply hakemi farki
+ayirt edemiyor (GA sifiri icerir) ve maliyet 7,8x gecikme. Varsayilan tek
+model kalir; `--ensemble` acikca istenirse kullanilir.
+
+### 103.103 Dosyalar
+
+- `Backgammon.Inference/OnnxEnsembleEvaluator.cs` -- yeni topluluk degerlendiricisi
+- `Backgammon.Inference/OnnxPolicyValueEvaluator.cs` -- `rawLogits`, `ScoreLogitsBatch`, `EvaluateAndScoreLogitsBatch`
+- `Backgammon.Inference.Tests/EnsembleEvaluatorTests.cs` -- 9 test
+- `Backgammon.MatchBench/Program.cs` -- `EvaluatorBundle`, `--ensemble`
+- `ml/runs/f850/_judge_search1.py`, `_cmp_search1.py`, `_boot_judge.py` (gitignore)
+- `PHASES.md`, `ARCHITECTURE.md`, `ASSUMPTIONS.md`, `ROADMAP.md` -- F8-50.41

@@ -89,10 +89,10 @@ namespace Backgammon.MatchBench
             Console.WriteLine("  Backgammon.MatchBench crawford --out <json>");
             Console.WriteLine("  Backgammon.MatchBench gen-positions --count 200 --out <json> [--seed 1]");
             Console.WriteLine("  Backgammon.MatchBench cube-dice --positions <in.json> --out <out.json> [--model <onnx>]");
-            Console.WriteLine("  Backgammon.MatchBench search1 --positions <in.json> --out <out.json> [--model <onnx>] [--depth 1] [--limit N] [--stride N]");
+            Console.WriteLine("  Backgammon.MatchBench search1 --positions <in.json> --out <out.json> [--model <onnx>] [--ensemble a.onnx,b.onnx,...] [--depth 1] [--limit N] [--stride N]");
             Console.WriteLine("  Backgammon.MatchBench moveset --positions <in.json> --out <out.json> [--limit N] [--stride N]");
             Console.WriteLine("  Backgammon.MatchBench bench --model <onnx> --out <json> [--cuda 0|1] [--buckets 1,8,32,128,512,2048]");
-            Console.WriteLine("  Backgammon.MatchBench decision-latency --model <onnx> --out <json> [--depth 2] [--positions 30] [--max-root 4] [--max-inner 4] [--tt-capacity 1048576]");
+            Console.WriteLine("  Backgammon.MatchBench decision-latency --model <onnx> --out <json> [--ensemble a.onnx,b.onnx,...] [--depth 2] [--positions 30] [--max-root 4] [--max-inner 4] [--tt-capacity 1048576]");
         }
 
         // ------------------------------------------------------------------
@@ -237,6 +237,7 @@ namespace Backgammon.MatchBench
         private static int RunDecisionLatency(string[] args)
         {
             string modelPath = DefaultModelPath();
+            string ensembleCsv = null;
             string outPath = null;
             bool useCuda = false;
             // F7-09: uretim derinligi 1'dir. Depth 2 yalnizca olcum amaciyla acikca istenir.
@@ -252,6 +253,10 @@ namespace Backgammon.MatchBench
                 if (args[i] == "--model" && i + 1 < args.Length)
                 {
                     modelPath = args[++i];
+                }
+                else if (args[i] == "--ensemble" && i + 1 < args.Length)
+                {
+                    ensembleCsv = args[++i];
                 }
                 else if (args[i] == "--out" && i + 1 < args.Length)
                 {
@@ -315,8 +320,8 @@ namespace Backgammon.MatchBench
             var states = BuildDecisionStates(rng, positions);
             var ws = new SearchWorkspace(cacheBits);
 
-            using OnnxModelHandle handle = OnnxModelHandle.Load(modelPath, options);
-            using var evaluator = new OnnxPolicyValueEvaluator(handle, options);
+            using EvaluatorBundle bundle = EvaluatorBundle.Create(modelPath, ensembleCsv, options);
+            IPolicyValueEvaluator evaluator = bundle.Evaluator;
 
             int warmup = Math.Min(4, states.Count);
             for (int i = 0; i < warmup; i++)
@@ -355,8 +360,8 @@ namespace Backgammon.MatchBench
             mean /= samples.Length;
 
             var sb = new StringBuilder();
-            sb.Append("{\n  \"model\": ").Append(JsonString(handle.ModelPath));
-            sb.Append(",\n  \"outputVersion\": ").Append(handle.OutputVersion);
+            sb.Append("{\n  \"model\": ").Append(JsonString(bundle.Description));
+            sb.Append(",\n  \"outputVersion\": ").Append(bundle.OutputVersion);
             sb.Append(",\n  \"provider\": ").Append(JsonString(useCuda ? "cuda" : "cpu"));
             sb.Append(",\n  \"depth\": ").Append(depth);
             sb.Append(",\n  \"positions\": ").Append(states.Count);
@@ -1441,11 +1446,101 @@ namespace Backgammon.MatchBench
         /// terminal kayitlari kendi terminal degerinden alir.
         /// </para>
         /// </remarks>
+        /// <summary>
+        /// F8-50.41: tek model (<c>--model</c>) veya topluluk (<c>--ensemble a.onnx,b.onnx,...</c>)
+        /// yolundan degerlendirici kurar. <c>--ensemble</c> verilirse <c>--model</c> yok sayilir.
+        /// </summary>
+        private sealed class EvaluatorBundle : IDisposable
+        {
+            private readonly List<OnnxModelHandle> _handles = new List<OnnxModelHandle>();
+            private readonly List<IDisposable> _disposables = new List<IDisposable>();
+
+            public IPolicyValueEvaluator Evaluator { get; private set; }
+
+            public string Description { get; private set; }
+
+            public uint OutputVersion { get; private set; }
+
+            public static EvaluatorBundle Create(string modelPath, string ensembleCsv, OnnxEvaluatorOptions options)
+            {
+                var bundle = new EvaluatorBundle();
+                try
+                {
+                    if (!string.IsNullOrEmpty(ensembleCsv))
+                    {
+                        string[] parts = ensembleCsv.Split(
+                            ',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                        if (parts.Length == 0)
+                        {
+                            throw new ArgumentException("--ensemble en az bir model yolu icermelidir.");
+                        }
+
+                        var handles = new List<OnnxModelHandle>(parts.Length);
+                        foreach (string p in parts)
+                        {
+                            OnnxModelHandle h = OnnxModelHandle.Load(p, options);
+                            bundle._handles.Add(h);
+                            handles.Add(h);
+                        }
+
+                        var ensemble = new OnnxEnsembleEvaluator(handles, options);
+                        bundle._disposables.Add(ensemble);
+                        bundle.Evaluator = ensemble;
+                        bundle.Description = "ensemble(" + parts.Length + "): " + string.Join(",", parts);
+                        uint minVersion = uint.MaxValue;
+                        foreach (OnnxModelHandle h in handles)
+                        {
+                            if (h.OutputVersion < minVersion)
+                            {
+                                minVersion = h.OutputVersion;
+                            }
+                        }
+
+                        bundle.OutputVersion = minVersion;
+                    }
+                    else
+                    {
+                        OnnxModelHandle h = OnnxModelHandle.Load(modelPath, options);
+                        bundle._handles.Add(h);
+                        var single = new OnnxPolicyValueEvaluator(h, options);
+                        bundle._disposables.Add(single);
+                        bundle.Evaluator = single;
+                        bundle.Description = h.ModelPath;
+                        bundle.OutputVersion = h.OutputVersion;
+                    }
+
+                    return bundle;
+                }
+                catch
+                {
+                    bundle.Dispose();
+                    throw;
+                }
+            }
+
+            public void Dispose()
+            {
+                for (int i = _disposables.Count - 1; i >= 0; i--)
+                {
+                    _disposables[i]?.Dispose();
+                }
+
+                for (int i = _handles.Count - 1; i >= 0; i--)
+                {
+                    _handles[i]?.Dispose();
+                }
+
+                _disposables.Clear();
+                _handles.Clear();
+            }
+        }
+
         private static int RunSearch1(string[] args)
         {
             string positionsPath = null;
             string outPath = null;
             string modelPath = null;
+            string ensembleCsv = null;
             int depth = 1;
             int limit = 0;
             int stride = 1;
@@ -1463,6 +1558,10 @@ namespace Backgammon.MatchBench
                 else if (args[i] == "--model" && i + 1 < args.Length)
                 {
                     modelPath = args[++i];
+                }
+                else if (args[i] == "--ensemble" && i + 1 < args.Length)
+                {
+                    ensembleCsv = args[++i];
                 }
                 else if (args[i] == "--depth" && i + 1 < args.Length)
                 {
@@ -1494,8 +1593,8 @@ namespace Backgammon.MatchBench
             options.IntraOpThreads = 1;
             options.InterOpThreads = 1;
 
-            using OnnxModelHandle handle = OnnxModelHandle.Load(modelPath ?? DefaultModelPath(), options);
-            using var inner = new OnnxPolicyValueEvaluator(handle, options);
+            using EvaluatorBundle bundle = EvaluatorBundle.Create(modelPath ?? DefaultModelPath(), ensembleCsv, options);
+            IPolicyValueEvaluator inner = bundle.Evaluator;
 
             using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(positionsPath));
             JsonElement cases = doc.RootElement.GetProperty("cases");
@@ -1506,7 +1605,7 @@ namespace Backgammon.MatchBench
             var scratch = new BackgammonState();
 
             var sb = new StringBuilder();
-            sb.Append("{\n  \"model\": ").Append(JsonString(handle.ModelPath));
+            sb.Append("{\n  \"model\": ").Append(JsonString(bundle.Description));
             sb.Append(",\n  \"depth\": ").Append(depth);
             sb.Append(",\n  \"cases\": [");
 
