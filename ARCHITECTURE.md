@@ -10476,3 +10476,43 @@ ens6 1,168; 40/40/20; eslestirilmis bootstrap %95 GA [-0,00824; +0,01032]
 - `Backgammon.Inference.Tests/EnsembleEvaluatorTests.cs` -- 9 test
 - `Backgammon.MatchBench/Program.cs` -- `EvaluatorBundle`, `--ensemble`
 - `PHASES.md`, `ARCHITECTURE.md`, `ASSUMPTIONS.md`, `ROADMAP.md` -- F8-50.41
+
+### 108.95 F8-50.42 -- Kaggle egitim hatti
+
+EVREN platformu kullanilmiyor; egitim Kaggle GPU'sunda kosar. Yeni bir
+bilesen eklenmedi: mevcut `ml/phase_experts.py train` ve `ml/export_onnx.py`
+Kaggle kernelinden cagrilir.
+
+Akis:
+
+1. `ml/artifacts/kaggle/build_dataset.ps1` yerelde veri seti paketi uretir
+   (`ml/**/*.py`, `tools/reference_gen.py`, `data/<npz>`,
+   `dataset-metadata.json`).
+2. `kaggle datasets create -p ml/runs/kaggle/dataset` paketi yukler.
+3. `ml/artifacts/kaggle/push_kernel.ps1` CONFIG blogunu doldurup
+   `train_kernel.py` + `kernel-metadata.json` uretir ve `kaggle kernels push`
+   yapar.
+4. Kernel: `/kaggle/input` altinda `ml/phase_experts.py` ve npz'i bulur,
+   `preflight.py --gpu` calistirir (FAIL ise egitim baslamaz), tohum basina
+   `phase_experts.py train --device cuda --checkpoint-every 5000 --resume`
+   kosar, `export_onnx.py --output-version 2` ile ONNX yazar.
+5. Ciktilar `/kaggle/working/<out>/seed<k>/` altinda `model.onnx` +
+   `train_report.json`; ozet `kaggle_summary.json`.
+
+T4 x2 geldiginde `seeds` listesindeki iki tohum `CUDA_VISIBLE_DEVICES` ile
+paralel kosar. Basarili kosuda `checkpoint.pt` silinir; kesilen kosuda kalir
+ve sonraki oturumda `--resume` ile devam eder.
+
+Internet kapali (`enable_internet: false`); torch/numpy/onnx/onnxruntime
+Kaggle imajindan gelir. gnubg yoktur: etiketleme, ER ve ppg olcumu yerelde
+kalir.
+
+### 108.95 Dosyalar
+
+- `KAGGLE.md` -- Kaggle kilavuzu (komutlar, kota butcesi, ariza giderme)
+- `ml/artifacts/kaggle/build_dataset.ps1` -- veri seti paketi
+- `ml/artifacts/kaggle/push_kernel.ps1` -- kernel gonder/izle/indir
+- `ml/artifacts/kaggle/train_kernel.py` -- kernel icindeki egitim betigi
+- `EVREN.md`, `ml/artifacts/evren_basvuru.md` -- "KULLANILMIYOR" bandi
+- `ROADMAP.md` -- Asama 2, 5.1, 6, 7, 8
+- `PHASES.md`, `ARCHITECTURE.md`, `ASSUMPTIONS.md` -- F8-50.42

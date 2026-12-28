@@ -16727,3 +16727,58 @@ model kalir; `--ensemble` acikca istenirse kullanilir.
 - `Backgammon.MatchBench/Program.cs` -- `EvaluatorBundle`, `--ensemble`
 - `ml/runs/f850/_judge_search1.py`, `_cmp_search1.py`, `_boot_judge.py` (gitignore)
 - `PHASES.md`, `ARCHITECTURE.md`, `ASSUMPTIONS.md`, `ROADMAP.md` -- F8-50.41
+
+### 103.104 F8-50.42 -- EVREN yerine Kaggle
+
+EVREN basvurusu yapildi; platform uygun bulunmadi (kullanici karari). Egitim
+Kaggle GPU'suna tasindi. Bu bir **olcum degil, altyapi karari**: hicbir model
+karsilastirmasi yapilmadi.
+
+#### 103.104.1 Neden Kaggle, ne kazandirir
+
+| Boyut | GTX 1650 (yerel) | Kaggle T4 x2 |
+|---|---|---|
+| VRAM | 4 GB | 2 x 16 GB |
+| 500K adim | ~10,5 saat | ~4-5 saat |
+| Haftalik kapasite | 7/24 -> ~16 kosu | 30 GPU-saat -> ~7 kosu |
+| Paralel tohum | 1 | 2 (ayni GPU-saati, yarim duvar saati) |
+| Oturum | sinirsiz | 12 saat |
+| gnubg | var | yok |
+
+Kaggle **olcek sicramasi degil**: haftalik 30 GPU-saat, yerel GTX 1650'nin
+7/24 calismasiyla ayni mertebede. Kazanc **VRAM** (16 GB'da `xlarge` ve buyuk
+batch rahat) ve **paralellik** (T4 x2 ile iki tohum ayni anda).
+
+#### 103.104.2 Is bolumu
+
+- gnubg etiketleme, DAgger self-play, ER ve ppg olcumu **yerel CPU'da** kalir.
+- Egitim ve ONNX ihracati **Kaggle'da**.
+- Internet kapali oldugu icin kod + korpus **veri seti** olarak tasinir
+  (~309 MB, all_dagger7). EVREN'deki "veriyi degil ureteci tasi" kurali burada
+  gecerli degil.
+
+#### 103.104.3 Betikler
+
+- `ml/artifacts/kaggle/build_dataset.ps1` -- `ml/**/*.py` +
+  `tools/reference_gen.py` + npz + `dataset-metadata.json` paketi.
+- `ml/artifacts/kaggle/push_kernel.ps1` -- CONFIG blogunu doldurup
+  `train_kernel.py` + `kernel-metadata.json` uretir, `kaggle kernels push`,
+  `-Wait` ile durum yoklamasi, `-Download` ile cikti indirme.
+- `ml/artifacts/kaggle/train_kernel.py` -- kernel icinde: depo/veri bulma ->
+  GPU raporu -> `preflight.py --gpu` -> tohum basina `phase_experts.py train`
+  -> `export_onnx.py` -> `kaggle_summary.json`. T4 x2'de iki tohum paralel
+  (`CUDA_VISIBLE_DEVICES`).
+
+Dogrulama: paket 308,6 MB / 172 py dosyasi; paketlenmis agactan
+`phase_experts.py train --help` calisiyor; uretilen `train_kernel.py`
+derleniyor. Kaggle'a gercek gonderim **yapilmadi** (kaggle CLI ve
+`kaggle.json` bu makinede yok).
+
+### 103.104 Dosyalar
+
+- `KAGGLE.md` -- yeni kilavuz
+- `EVREN.md`, `ml/artifacts/evren_basvuru.md` -- "KULLANILMIYOR" bandi
+- `ml/artifacts/kaggle/build_dataset.ps1`, `ml/artifacts/kaggle/push_kernel.ps1`,
+  `ml/artifacts/kaggle/train_kernel.py`
+- `ROADMAP.md` -- Asama 2, 5.1, 6, 7, 8
+- `PHASES.md`, `ARCHITECTURE.md`, `ASSUMPTIONS.md` -- F8-50.42

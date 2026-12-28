@@ -1,5 +1,11 @@
 # EVREN (GPU) calisma kilavuzu
 
+> **DURUM (F8-50.42): KULLANILMIYOR.** EVREN platformu uygun bulunmadi;
+> egitim **Kaggle** uzerinden yurur. Guncel kilavuz: `KAGGLE.md`.
+> Bu belge tarihsel kayit olarak kalir; on-kontrol, antisimetri kapisi,
+> denetim noktasi ve ppg bolumleri hala gecerlidir ve `KAGGLE.md`
+> bunlara atif yapar.
+
 Bu belge, egitimi **ucretli** EVREN GPU platformunda calistirmak icin gereken
 adimlari, dogrulama kapilarini ve kesintiye dayaniklilik kurallarini tanimlar.
 Amac: GPU saatini **hatasiz** harcamak. Her komut kopyala-yapistir calisir.

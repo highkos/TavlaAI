@@ -1,8 +1,8 @@
 # YOL HARİTASI — TavlaAI / Faz 8 → Dünya Şampiyonu
 
-> Durum: 2026-12-27. Bu belge Faz 8'in kalan yolunu, 4-ply kararını ve EVREN
+> Durum: 2026-12-28. Bu belge Faz 8'in kalan yolunu, 4-ply kararını ve Kaggle
 > planını tek yerde toplar. Kanıt bağlantıları `PHASES.md`, `ARCHITECTURE.md`,
-> `ASSUMPTIONS.md`, `EVREN.md` ve `ml/artifacts/` altındadır.
+> `ASSUMPTIONS.md`, `KAGGLE.md` ve `ml/artifacts/` altındadır.
 
 ---
 
@@ -88,7 +88,7 @@ F8-49 bunu tamamlıyor: modelin hatası **etiketten bağımsız** (P4: 0,005237 
 eval 2-ply, 0,005616 vs hint 3-ply) ve model 2-ply etiket tavanının
 (0,000026) **200 katı** uzağında. Yani darboğaz etiket derinliği değil.
 
-**Sonuç:** 4-ply'ı EVREN'de etiket/öğretmen olarak üretmek GPU saatini boşa
+**Sonuç:** 4-ply'ı GPU'da etiket/öğretmen olarak üretmek GPU saatini boşa
 harcar. 4-ply'ın iki farklı kullanımı var:
 
 | Kullanım | Karar | Not |
@@ -110,7 +110,7 @@ harcar. 4-ply'ın iki farklı kullanımı var:
 | Topluluk (ürün olarak) | **BİTTİ** — `OnnxEnsembleEvaluator` + `--ensemble`; varsayılan değil (7,8x gecikme, search1 farkı anlamlı değil) | F8-50.32/33, F8-50.41 |
 | Küp ağı | Denetimli ağ 0,0001 (n=2958, 29 bağlam + açılış tahtası); 4-ply **yapılmaz** (4,4–9,8x maliyet, 0/20 karar farkı); Crawford kapılı, `matchLength` vektörde yok | F8-50.39, F8-50.40 |
 | Çıkarım araması 2-ply | Değer kafası arama bileşeni olarak eğitilmeli | F8-37 |
-| Veri + kapasite birlikte | 100k+ pozisyon, `xlarge` | EVREN.md §9 |
+| Veri + kapasite birlikte | 100k+ pozisyon, `xlarge` | `KAGGLE.md` §7 |
 | TD kendi kendine oyun | F8-24/25 nötr; çapa kalitesi sınır | F8-25 |
 
 ---
@@ -123,9 +123,10 @@ harcar. 4-ply'ın iki farklı kullanımı var:
    refv3 ER, `refv3_cmp2.py`. Karar: vlw 2,0 tutulacak mı.
 2. Sonucu F8-50.37 olarak belgele (PHASES §103.98, ARCHITECTURE §108.89,
    ASSUMPTIONS F8-50.37), test, commit, push.
-3. **EVREN başvurusunu gönder** (`ml/artifacts/evren_basvuru.md`).
+3. **EVREN başvurusu — KAPANDI (F8-50.42).** Başvuru yapıldı, platform uygun
+   bulunmadı. Eğitim **Kaggle** üzerinden yürür: `KAGGLE.md`.
 
-### Aşama 1 — yerel, EVREN'siz (1–3 hafta)
+### Aşama 1 — yerel (1–3 hafta)
 
 Sıra, beklenen kazanç / maliyet oranına göre:
 
@@ -166,35 +167,41 @@ Sıra, beklenen kazanç / maliyet oranına göre:
    karar; gnubg 2-ply hakemi 40/40/20, bootstrap GA sıfırı içerir; gecikme
    7,8x. **Karar:** isteğe bağlı seçenek, varsayılan tek model kalır.
 
-### Aşama 2 — EVREN açılırsa
+### Aşama 2 — Kaggle (haftada 30 GPU-saat)
 
 | İş | İçerik | GPU saati |
 |---|---|---|
-| H0 | Preflight + Apptainer imajı + smoke test | < 0,05 |
-| H1 | 100k pozisyon, `xlarge` tekrar (EVREN.md §9) | 2–5 |
-| H2 | 10⁶ pozisyon, 200 iterasyon, `large`/`xlarge` → ER < 0,02 | 8–16 |
-| H3 | 10⁶, 200, `xlarge` + depth-3 distill → ER < 0,01 | 32–64 |
+| K0 | Veri seti + preflight + 100K adımlık smoke | ~0,5 |
+| K1 | 500K adım, `large`, 1 tohum | ~4–5 |
+| K2 | 500K adım, `large`, 2 tohum paralel (T4 x2) | ~8–10 |
+| K3 | 500K adım, `xlarge`, 1 tohum | ~6–8 |
 
-- Veriyi değil **üreteci** taşı: C# self-play `linux-x64` self-contained.
-- Veri üretimi ve ppg **CPU'da**; GPU yalnızca eğitim.
-- B1 EVREN kapısı geçersiz (PHASES 2461): `large` kazancı zaten −%3,7 ölçüldü;
-  EVREN erişimi "large'a geçişi" gerekçelendirmiyor.
-- EVREN açıldığında ilk iş **Track H transferi** (`stage_f_train.md`).
+- **Kod + korpus veri seti olarak taşınır** (internet kapalı, `git clone` yok).
+  Paket ~309 MB; `ml/artifacts/kaggle/build_dataset.ps1`.
+- Veri üretimi (gnubg etiketleme, DAgger self-play) ve ER/ppg ölçümü **yerel
+  CPU'da**; GPU yalnızca eğitim.
+- Kaggle'ın kazancı hız değil **VRAM + paralellik**: T4 16 GB'da `xlarge` ve
+  büyük batch rahat; T4 x2 ile iki tohum paralel (aynı GPU-saati, yarım duvar
+  saati).
+- Oturum 12 saat; 500K adım T4'te ~4–5 saat, iki tohum ~8–10 saat — sığar.
+- Kota Cumartesi 00:00 UTC'de sıfırlanır. Haftalık plan: K1 x2 + K2 x1 ≈ 18
+  GPU-saat, kalan ~12 GPU-saat yeni kol denemelerine.
+- Ayrıntı, komutlar ve arıza giderme: `KAGGLE.md`.
 
-#### 5.1 EVREN ile küp ağı bağımsız mı?
+#### 5.1 Kaggle ile küp ağı bağımsız mı?
 
 **Yürütmede evet, tavanda kısmen bağlı.**
 
 | Boyut | Bağımsız mı | Gerekçe |
 |---|---|---|
-| İş paketleri | **Evet** | H0–H3 yalnızca hamle ağı (politika/değer) veri üretimi ve eğitimi; küp ağı H0–H3'te yok |
-| Donanım | **Evet** | Küp ağı küçük (256,256,128; 11 658 etiket; 8000 adım) — CPU/GTX 1650 yeter; H200 gerekmez |
-| Etiket üretimi | **Evet** | Küp etiketleri gnubg cubeful analizi (CPU); EVREN GPU'su etiket üretimini hızlandırmaz |
+| İş paketleri | **Evet** | K0–K3 yalnızca hamle ağı (politika/değer) eğitimi; küp ağı K0–K3'te yok |
+| Donanım | **Evet** | Küp ağı küçük (256,256,128; 11 658 etiket; 8000 adım) — CPU/GTX 1650 yeter; Kaggle GPU'su gerekmez |
+| Etiket üretimi | **Evet** | Küp etiketleri gnubg cubeful analizi (CPU); Kaggle GPU'su etiket üretimini hızlandırmaz |
 | Tavan | **Kısmen** | Küp ağı gnubg 2-ply yargısını miras alır; hamle ağı 3-ply+/rollout gücüne çıkarsa küp etiketleri de daha güçlü hakemle yenilenmeli (gnubg CPU işi) |
 | Ölçüm kapısı | **Bağlı** | Şampiyonluk kapısı cubeful ppg ister; ER ölçümlerimiz küpsüz |
 | Ürün | **Bağımsız** | Küp ağı üründe isteğe bağlı; varsayılan hâlâ kapalı-form danışman (F8-13) |
 
-Sonuç: EVREN faslı küp ağını beklemez, küp ağı da EVREN'i beklemez. İkisi
+Sonuç: Kaggle faslı küp ağını beklemez, küp ağı da Kaggle'ı beklemez. İkisi
 paralel yürür; kesişim noktaları (a) güçlü hakemle küp etiketi yenileme ve
 (b) cubeful ppg kapanış kapısıdır. F8-11 küp ağının TD döngüsüne sokulması
 negatif çıktı (0,0026 → 0,3167); bu yol kapalı.
@@ -207,22 +214,25 @@ negatif çıktı (0,0026 → 0,3167); bu yol kapalı.
 
 ---
 
-## 6. EVREN başvurusu
+## 6. Kaggle erişimi
 
-- **Durum:** erişim yok (Faz 6 sonu: "SSB SSO erişimi yok; yalnızca Track L").
-- **Yol:** SSB SSO (`kimlik.ssb.gov.tr`), "EVREN Kaşifi" (`/kasif`),
-  `ssyz@ssb.gov.tr`, +90-312-411-9000.
-- **Ön koşul değil:** Track H hızlandırıcıdır; Track L tek başına yeterli olmalı.
-- **Başvuru metni:** `ml/artifacts/evren_basvuru.md`.
+- **Durum:** kullanılabilir (F8-50.42). EVREN başvurusu yapıldı, platform
+  uygun bulunmadı; `EVREN.md` ve `ml/artifacts/evren_basvuru.md` tarihsel
+  kayıt olarak kalır.
+- **Kurulum:** kaggle.com hesabı + telefon doğrulaması + `kaggle.json`
+  (`%USERPROFILE%\.kaggle\kaggle.json`) + `python -m pip install kaggle`.
+- **Kılavuz:** `KAGGLE.md` (komutlar, kota bütçesi, arıza giderme).
+- **Betikler:** `ml/artifacts/kaggle/build_dataset.ps1`,
+  `ml/artifacts/kaggle/push_kernel.ps1`, `ml/artifacts/kaggle/train_kernel.py`.
 - **Ne zaman kullanılır:** Aşama 1 tükendiğinde veya 10⁶ pozisyon / büyük ağ
-  ihtiyacı doğduğunda.
+  ihtiyacı doğduğunda. Ön koşul değil: Track L tek başına yeterli olmalı.
 
 ---
 
 ## 7. Ölçüm disiplini
 
 - **ER sıralama aracı, ppg karar aracı** (F8-43/F8-48). ER seviye aracı değil.
-- **En az 5 tohum**, tohum-ortalaması + eşleştirilmiş bootstrap (EVREN kuralı).
+- **En az 5 tohum**, tohum-ortalaması + eşleştirilmiş bootstrap (R-E kuralı).
 - ppg test gücü ~0,089 ppg; 0,019 ppg'yi ayırmak 37 000 çift oyun ister.
 - ER → ppg çevrimi: ER × 28,1 karar/oyuncu/oyun (F8-50.28, oran 0,958);
   0,02 ER altında çevrim kırılıyor (F8-42/43).
@@ -232,11 +242,16 @@ negatif çıktı (0,0026 → 0,3167); bu yol kapalı.
 ## 8. Riskler ve dürüstlük notu
 
 - **Takvim tahmini yok.** Yerel GTX 1650'de 500K adım ≈ 10,5 saat; 3-ply
-  korpusu ≈ 198 saat ve kayıplı. EVREN olmadan Faz 6 hedefi (0,01–0,02 ER)
-  aylar sürer ve belirsizdir.
+  korpusu ≈ 198 saat ve kayıplı. Kaggle haftada ~30 GPU-saat verir; bu
+  GTX 1650'nin 7/24 çalışmasıyla (~16 koşu/hafta) aynı mertebede, yani
+  **ölçek sıçraması değil**. Faz 6 hedefi (0,01–0,02 ER) aylar sürer ve
+  belirsizdir.
+- **Kaggle'ın gerçek kazancı VRAM + paralellik.** T4 16 GB'da `xlarge` ve
+  büyük batch rahat; T4 x2 ile iki tohum paralel. Haftalık kota 7 x 500K adım
+  koşusuna karşılık gelir.
 - **Faz 6 açığı tahmini** (ölçüm değil): eğitim ölçeği ≈ %55, arama derinliği
   ≈ %25, 6-çıktılı değer kafası + kalibrasyon ≈ %15, kapasite ≈ %5.
-- **H200'ün değeri** "daha hızlı eğitim" değil: paralel self-play veri üretimi
-  ve çok daha büyük ağ. Mevcut ağ 642 567 parametre; H200'ün 989 TFLOPS bf16'sı
+- **Büyük GPU'nun değeri** "daha hızlı eğitim" değil: paralel self-play veri
+  üretimi ve çok daha büyük ağ. Mevcut ağ 642 567 parametre; 989 TFLOPS bf16
   bu ağ için anlamsız.
 - **Damıtma öğretmeni geçemez.** Şampiyonluk için hedef kaynağı değişmeli.

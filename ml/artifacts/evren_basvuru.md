@@ -1,5 +1,9 @@
 # EVREN GPU Kaynağı Başvurusu — TavlaAI
 
+> **DURUM (F8-50.42): KULLANILMIYOR.** Başvuru yapıldı, platform uygun
+> bulunmadı. Eğitim Kaggle üzerinden yürür; güncel kılavuz KAGGLE.md.
+> Bu dosya tarihsel kayıt olarak kalır.
+
 > Bu dosya, EVREN Kaşifi (`/kasif`) formuna veya `ssyz@ssb.gov.tr` adresine
 > gönderilecek başvuru metnidir. Köşeli parantezli alanlar doldurulmalıdır.
 > Teknik dayanak: `ROADMAP.md`, `EVREN.md`, `Faz 6.md` §4.

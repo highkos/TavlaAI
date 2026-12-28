@@ -14184,3 +14184,26 @@ Sonuc F8-50.26'da.
 - **Topluluk 7,8x karar gecikmesi getirir.** p50 0,1667 -> 1,4110 s,
   ortalama 0,2188 -> 1,7078 s (30 pozisyon, depth 1). **Kabul edildi**:
   topluluk varsayilan olmaz, `--ensemble` ile istege bagli kalir.
+
+### F8-50.42 (tamamlandi) -- EVREN yerine Kaggle
+
+- **EVREN platformu kullanilmiyor.** Basvuru yapildi, platform uygun
+  bulunmadi. **Kabul edildi**: egitim Kaggle GPU'suna tasinir; `EVREN.md` ve
+  `ml/artifacts/evren_basvuru.md` tarihsel kayit olarak kalir.
+- **Kaggle olcek sicramasi degil, VRAM + paralellik kazanci.** Haftalik ~30
+  GPU-saat, yerel GTX 1650'nin 7/24 calismasiyla (~16 kosu/hafta) ayni
+  mertebede; T4 16 GB'da `xlarge` ve buyuk batch rahat, T4 x2 ile iki tohum
+  paralel. **Kabul edildi**: Kaggle "daha hizli egitim" gerekcesiyle degil,
+  VRAM ve paralellik gerekcesiyle kullanilir.
+- **Kod + korpus veri seti olarak tasinir.** Internet kapali oldugu icin
+  `git clone` yapilamaz; paket ~309 MB (all_dagger7). **Kabul edildi**:
+  EVREN'deki "veriyi degil ureteci tasi" kurali Kaggle'da gecerli degil.
+- **Veri uretimi ve olcum yerelde kalir.** gnubg Kaggle imajinda yok;
+  etiketleme, DAgger self-play, ER ve ppg olcumu yerel CPU isi. **Kabul
+  edildi**: GPU yalnizca egitim ve ONNX ihracati icin harcanir.
+- **Her kosu tek oturuma sigar.** Oturum siniri 12 saat; 500K adim T4'te
+  ~4-5 saat, iki tohum ~8-10 saat. **Kabul edildi**: adim sayisi bolunur,
+  oturum zorlanmaz; `--checkpoint-every 5000 --resume` yine de acik kalir.
+- **On-kontrol kernelin ilk adimidir.** `preflight.py --gpu` FAIL ise egitim
+  baslamaz ve kernel hata ile doner. **Kabul edildi**: 12 saatlik oturumu
+  bozuk bir boru hattina harcamak onlenir.
