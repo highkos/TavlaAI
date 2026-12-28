@@ -180,6 +180,9 @@ Her model indikten sonra **yerelde** olculur:
 | `401 Unauthorized` | `kaggle.json` yok/yanlis | `%USERPROFILE%\.kaggle\kaggle.json` |
 | kernel `error`, log bos | preflight FAIL | Kaggle arayuzunde log sekmesine bak |
 | `CUDAExecutionProvider yok` | onnxruntime CPU tekerlegi | `preflight` WARN verir; egitim torch ile surer |
+| `QUEUED` uzun suruyor | paylasimli GPU havuzu; yeni hesapta 30-60 dk normal | bekleyin; ayni kernel icin yeni surum push etmeyin (kuyruk sifirlanir) |
+| `CANCEL_ACKNOWLEDGED` | kosu iptal edilmis (arayuz veya yeni push) | `push_kernel.ps1` ile tekrar gonderin |
+| `kaggle.json` "API tokens are supported by CLI >= 1.8.0" | yeni tip tek parca token | eski tip `username`+`key` kullanin; PyPI'da 1.8.0 yok |
 
 ---
 
