@@ -14207,3 +14207,14 @@ Sonuc F8-50.26'da.
 - **On-kontrol kernelin ilk adimidir.** `preflight.py --gpu` FAIL ise egitim
   baslamaz ve kernel hata ile doner. **Kabul edildi**: 12 saatlik oturumu
   bozuk bir boru hattina harcamak onlenir.
+- **onnxruntime tekerlegi veri setiyle tasinir.** Kaggle imajinda
+  `onnxruntime` yok ve internet kapali; ONNX ihracati ve parite kontrolu
+  bunsuz kirilir. **Kabul edildi**: `wheels/` klasoru (4 tekerlek, ~28 MB)
+  veri setine girer, kernel acilista `--no-index` ile kurar. `numpy`
+  tekerlegi indirilmez (imajdaki 2.1.3 ezilmemeli).
+- **onnxruntime kontrolleri WARN'dir.** Eksiklik egitimi durdurmaz; torch ile
+  egitim surer, yalnizca ONNX parite kontrolu ve GPU EP raporu duser. **Kabul
+  edildi**: altyapi eksigi yuzunden 12 saatlik oturum bosa gitmez.
+- **Kuyruk suresi ongorulemez (50 dk - 1 sa 45 dk).** Paylasimli GPU havuzu ve
+  yeni hesap nedeniyle degisken. **Kabul edildi**: beklerken ayni kernel icin
+  yeni surum push edilmez (kuyruk sifirlanir); kota beklemeyi de kapsar.

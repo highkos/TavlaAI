@@ -16774,6 +16774,36 @@ Dogrulama: paket 308,6 MB / 172 py dosyasi; paketlenmis agactan
 derleniyor. Kaggle'a gercek gonderim **yapilmadi** (kaggle CLI ve
 `kaggle.json` bu makinede yok).
 
+#### 103.104.4 Canliya alma (bring-up)
+
+Kaggle'a ilk gercek gonderim uc denemede tamamlandi. Uc ayri ariza cikti;
+hepsi altyapi kaynakli, hicbiri model/olcum degil.
+
+| # | Ariza | Kok neden | Cozum |
+|---|---|---|---|
+| 1 | `Please upload at least one file` | `datasets create` varsayilan `--dir-mode skip` alt klasorleri atlar | `--dir-mode zip` |
+| 2 | `NameError: name 'true' is not defined` | `ConvertTo-Json` JSON `true` yazar, Python `True` bekler | `push_kernel.ps1` CONFIG blogunda `true/false/null` -> `True/False/None` |
+| 3 | preflight FAIL: `No module named 'onnxruntime'` | Kaggle imajinda onnxruntime yok, internet kapali | `wheels/` tekerlegi veri setinde; kernel `ensure_onnxruntime` ile `--no-index` kurar |
+
+Ek gozlemler:
+
+- Kuyruk suresi 50 dk - 1 sa 45 dk arasi degisti (paylasimli GPU havuzu,
+  yeni hesap). Ayni kernel icin yeni surum push etmek kuyrugu **sifirlar**;
+  beklerken push etmeyin.
+- `kaggle kernels list` ciktisindaki `gpu=False` guvenilmez; arayuz
+  `GPU T4 x2` gosteriyordu ve log iki Tesla T4 (14,6 GB, sm_75) dogruladi.
+- Imaj: Python 3.13.16, numpy 2.1.3, torch 2.11.0+cu130, onnx 1.23.2,
+  onnxruntime **yok**. Bu yuzden `numpy` tekerlegi indirilmedi (imajdaki
+  2.1.3'u ezmemek icin).
+- `onnxruntime` 1.32.0 cp313 tekerlegi `--no-deps` ile kurulur; yaninda
+  `flatbuffers`, `protobuf`, `packaging` tekerlekleri pakette durur.
+- `preflight.py` onnxruntime kontrolleri artik WARN (fatal degil): egitim
+  torch ile surer, yalnizca ONNX parite kontrolu ve GPU EP raporu duser.
+
+Dogrulama: paket 335,6 MB / 172 py / 4 tekerlek; veri seti surum 2 `ready`;
+kernel surum 4 gonderildi. `pytest ml/tests/test_preflight.py
+ml/tests/test_docs_consistency.py` -> 27 passed.
+
 ### 103.104 Dosyalar
 
 - `KAGGLE.md` -- yeni kilavuz

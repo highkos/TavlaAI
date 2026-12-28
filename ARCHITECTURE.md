@@ -10503,9 +10503,15 @@ T4 x2 geldiginde `seeds` listesindeki iki tohum `CUDA_VISIBLE_DEVICES` ile
 paralel kosar. Basarili kosuda `checkpoint.pt` silinir; kesilen kosuda kalir
 ve sonraki oturumda `--resume` ile devam eder.
 
-Internet kapali (`enable_internet: false`); torch/numpy/onnx/onnxruntime
-Kaggle imajindan gelir. gnubg yoktur: etiketleme, ER ve ppg olcumu yerelde
-kalir.
+Internet kapali (`enable_internet: false`); torch/numpy/onnx Kaggle imajindan
+gelir. `onnxruntime` imajda **yoktur**: tekerlegi (`cp313`, manylinux) ve uc
+kucuk bagimliligi (`flatbuffers`, `protobuf`, `packaging`) veri setinin
+`wheels/` klasorunde tasinir, kernel acilista `ensure_onnxruntime()` ile
+`pip install --no-index --find-links <klasor> --no-deps` calistirir. Kurulamazsa
+uyari verir ve devam eder; `preflight.py` onnxruntime kontrolleri WARN'dir
+(fatal degil), egitim torch ile surer, yalnizca ONNX parite kontrolu duser.
+
+gnubg yoktur: etiketleme, ER ve ppg olcumu yerelde kalir.
 
 ### 108.95 Dosyalar
 
