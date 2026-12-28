@@ -47,6 +47,7 @@ CONFIG = {
     "eval_every": 1000,
     "checkpoint_every": 5000,
     "symmetry_mode": "higgins-value",
+    "device": "auto",
     "preflight": True,
 }
 # ------------------------------------------------------------------------
@@ -165,7 +166,9 @@ def run(cmd: list[str], env: dict[str, str] | None = None) -> int:
     return subprocess.call(cmd, env=env)
 
 
-def train_command(repo: Path, data: Path, out_dir: Path, seed: int) -> list[str]:
+def train_command(
+    repo: Path, data: Path, out_dir: Path, seed: int, device: str
+) -> list[str]:
     return [
         sys.executable,
         str(repo / "ml" / "phase_experts.py"),
@@ -191,7 +194,7 @@ def train_command(repo: Path, data: Path, out_dir: Path, seed: int) -> list[str]
         "--lr-schedule", "cosine",
         "--lr-final-ratio", str(CONFIG["lr_final_ratio"]),
         "--seed", str(seed),
-        "--device", "cuda",
+        "--device", device,
         "--quiet",
         "--checkpoint-every", str(CONFIG["checkpoint_every"]),
         "--resume",
@@ -224,13 +227,17 @@ def main() -> int:
     env["PYTHONIOENCODING"] = "utf-8"
 
     devices = gpu_report()
+    device = str(CONFIG.get("device", "auto")).lower()
+    if device == "auto":
+        device = "cuda" if devices >= 1 else "cpu"
+    log(f"aygit: {device}")
 
     if CONFIG["preflight"]:
         code = run(
             [
                 sys.executable,
                 str(repo / "ml" / "preflight.py"),
-                "--gpu",
+                *(["--gpu"] if device == "cuda" else []),
                 "--data", str(data),
                 "--out-dir", str(WORK),
             ],
@@ -259,7 +266,7 @@ def main() -> int:
             child_env = dict(env)
             if devices >= 1:
                 child_env["CUDA_VISIBLE_DEVICES"] = str(len(pending) % devices)
-            cmd = train_command(repo, data, out_dir, seed)
+            cmd = train_command(repo, data, out_dir, seed, device)
             log("$ " + " ".join(cmd))
             pending.append((seed, subprocess.Popen(cmd, env=child_env)))
         if not pending:

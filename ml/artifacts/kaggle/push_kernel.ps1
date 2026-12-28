@@ -16,6 +16,7 @@ param(
 	[int]$Steps = 500000,
 	[string]$Seeds = "0",
 	[string]$SymmetryMode = "higgins-value",
+	[ValidateSet("gpu", "cpu")][string]$Accelerator = "gpu",
 	[string]$Kaggle = "kaggle",
 	[switch]$Wait,
 	[switch]$Download
@@ -54,6 +55,7 @@ $cfg = [ordered]@{
 	eval_every                  = 1000
 	checkpoint_every            = 5000
 	symmetry_mode               = $SymmetryMode
+	device                      = $(if ($Accelerator -eq "cpu") { "cpu" } else { "cuda" })
 	preflight                   = $true
 }
 $configJson = $cfg | ConvertTo-Json -Depth 5
@@ -70,12 +72,13 @@ $source = $source -replace $pattern, $block
 # 2) kernel ust verisi
 $meta = [ordered]@{
 	id                 = "$User/$Slug"
-	title              = "TavlaAI train"
+	title              = "TavlaAI " + ($Slug -replace "^tavlaai-", "" -replace "-", " ")
 	code_file          = "train_kernel.py"
 	language           = "python"
 	kernel_type        = "script"
 	is_private         = $true
-	enable_gpu         = $true
+	enable_gpu         = ($Accelerator -eq "gpu")
+	enable_tpu         = $false
 	enable_internet    = $false
 	dataset_sources    = @("$User/$Dataset")
 	competition_sources = @()
@@ -84,7 +87,7 @@ $meta = [ordered]@{
 $metaJson = $meta | ConvertTo-Json -Depth 5
 [IO.File]::WriteAllText((Join-Path $root "$kernelDir/kernel-metadata.json"), $metaJson, (New-Object System.Text.UTF8Encoding($false)))
 
-Write-Output "kernel paketi: $kernelDir ($Out, $Profile, $Steps adim, tohumlar $($seedList -join ','))"
+Write-Output "kernel paketi: $kernelDir ($Out, $Profile, $Steps adim, tohumlar $($seedList -join ','), $Accelerator)"
 
 # 3) gonder
 & $Kaggle kernels push -p $kernelDir
