@@ -105,10 +105,10 @@ harcar. 4-ply'ın iki farklı kullanımı var:
 
 | Kaldıraç | Durum | Kanıt |
 |---|---|---|
-| Reçete / adım bütçesi (500K) | **P17 koşuyor** | F8-50.36 |
-| 3T rollout değer hedefi | **KABUL** (8k, `large`) | F8-10, F8-12 |
+| Reçete / adım bütçesi (500K) | **KAPANDI** — P17 anlamlı kazanç yok | F8-50.36, F8-50.38 |
+| 3T rollout değer hedefi | **KAPANDI** — 3T-cal üretim checkpoint'inde nötr (`receteye-girmez`) | F8-10, F8-12, F8-23 |
 | Topluluk (ürün olarak) | ens6 0,002623, 6 model | F8-50.32/33 |
-| Küp ağı | Denetimli ağ 0,0001 (n=2958, 29 bağlam + açılış tahtası); `cubeValue=2,4` ve Crawford kapsam dışı | F8-50.39 |
+| Küp ağı | Denetimli ağ 0,0001 (n=2958, 29 bağlam + açılış tahtası); 4-ply **yapılmaz** (4,4–9,8x maliyet, 0/20 karar farkı); Crawford kapılı, `matchLength` vektörde yok | F8-50.39, F8-50.40 |
 | Çıkarım araması 2-ply | Değer kafası arama bileşeni olarak eğitilmeli | F8-37 |
 | Veri + kapasite birlikte | 100k+ pozisyon, `xlarge` | EVREN.md §9 |
 | TD kendi kendine oyun | F8-24/25 nötr; çapa kalitesi sınır | F8-25 |
@@ -129,10 +129,11 @@ harcar. 4-ply'ın iki farklı kullanımı var:
 
 Sıra, beklenen kazanç / maliyet oranına göre:
 
-1. **3T değer hedefi (CPU).** `ml/rollout_refine.py` ile mevcut korpus
-   üzerinde 3T hedefi üret (`--trials 1296 --truncate-plies 3`), P-serisi
-   şampiyonu `--value-target 3t-cal` ile yeniden eğit. F8-10/F8-12 bu kaldıracı
-   8k pozisyonda kabul etti; P-serisinde hiç denenmedi.
+1. **3T değer hedefi (CPU) — KAPANDI (F8-50.40).** F8-23 (Kol A + a2)
+   3T-cal'i üretim checkpoint'inde zaten ölçtü: `receteye-girmez`, kontrol kolu
+   3T-cal'in nötr olduğunu gösterdi (yarış oranı 0,9985). Temiz P-serisi
+   tekrarının maliyeti ölçüldü: 2,2 s/pozisyon (12 dilim) → all_dagger6
+   (578 118) ~124 saat, 10 000 pozisyon ~6,2 saat. Beklenen kazanç düşük.
    - Ölçüt: self-play ER + refv3 ER, eşleştirilmiş bootstrap.
    - Maliyet: CPU saatleri; GPU saati yok.
 2. **Küp ağı.** `ml/cube_net.py label/train/measure`. F8-50.39'da iki yapısal
@@ -148,6 +149,11 @@ Sıra, beklenen kazanç / maliyet oranına göre:
    alır; ürün varsayılanı hâlâ kapalı-form danışman.
    - Ölçüt: genişletilmiş panelde küp ER'si (cubeful), gnubg 2-ply küp
      kararlarına karşı.
+   - **4-ply yapılmaz (F8-50.40).** 4,4–9,8x maliyet, rastgele 20 vakada
+     0/20 karar farkı, en dar marjlı 12 vakada 2/12 fark; ER zaten 0,0001.
+     Panel genişletme: Crawford C# `Decide` içinde kapılı, `matchLength`
+     vektörde yok; yalnızca `cubeValue=2,4` ve `cubeOwner=opponent` temsil
+     edilebilir, ER 0,0001 olduğu için ertelendi.
 3. **Çıkarım araması 2-ply.** F8-37'nin sonucu: 1-ply kapalı; arama kazancı
    için değer kafası **arama bileşeni** olarak eğitilmeli (etiket = arama
    derinliğindeki değer). Bu, 3T hedefiyle aynı hattı paylaşır.

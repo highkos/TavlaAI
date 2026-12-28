@@ -14147,3 +14147,22 @@ Sonuc F8-50.26'da.
 - **Ayristirilamayan tek vaka 3000 vakalik olcumu bosa harcamamali.**
   **Kabul edildi**: `label_cases` ve `measure_cube` ayristirilamayan vakayi
   atlar ve adini `skipped` listesine yazar.
+
+
+### F8-50.40 (tamamlandi) -- Kup 4-ply ve panel genisletme karari
+
+- **4-ply kup analizi kazanc uretmez.** 2-ply 0,57-0,78 s/vaka, 4-ply
+  5,55-8,07 s/vaka (4,4-9,8x). Rastgele 20 vakada 0/20 karar farki; en dar
+  marjli 12 vakada 2/12 fark. **Kabul edildi**: 4-ply yapilmaz, gnubg 2-ply
+  referans sozlesmesi korunur.
+- **Crawford baglami etiketlemek bosa gider.** C# `OnnxCubeEvaluator.Decide`
+  Crawford oyununda agi hic calistirmaz. **Kabul edildi**: Crawford panel
+  kapsamina alinmaz.
+- **`matchLength` 221 boyutlu vektorde yok.** 5pt 4-4 = 9pt 8-8. **Kabul
+  edildi**: yeni mac uzunlugu baglam uretmez.
+- **`cubeValue=2,4` temsil edilebilir** (`_cube_value_neuron` log2/6) ve
+  etiketlemesi ucuz (0,6-0,8 s/vaka) ama ER 0,0001. **Kabul edildi**:
+  simdilik ertelenir.
+- **3T etiketleme 2,2 s/pozisyon (12 dilim).** all_dagger6 -> ~124 saat,
+  10 000 -> ~6,2 saat. F8-23 3T-cal'i uretim checkpoint'inde zaten kapatti.
+  **Kabul edildi**: ROADMAP asama 1 madde 1 kapatilir.

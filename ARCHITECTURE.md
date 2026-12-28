@@ -10428,3 +10428,22 @@ C# `Backgammon.Inference.Tests/CubeNetTests.cs::Decide_OpeningBoard_MatchesGnubg
 - `ml/artifacts/cube/cube_parity.json` -- 24 vaka / 12 baglam
 - `ml/artifacts/cube_er_net.json`, `ml/artifacts/cube_er_net.md` -- yeni olcum
 - `ml/runs/cube/labels_ext.json`, `ml/runs/cube/cube_corpus_ext.json` (gitignore)
+
+
+### 108.93 F8-50.40 -- Kup 4-ply/panel karari ve 3T etiketleme maliyeti
+
+Kup agi 4-ply analiz **yapilmaz**: 4,4-9,8x maliyet, rastgele 20 vakada 0/20
+karar farki, en dar marjli 12 vakada 2/12 fark; ER zaten 0,0001 (hedefin 200
+kati iyi). Panel genisletme: Crawford C# `OnnxCubeEvaluator.Decide` icinde
+kapili (ag hic calistirilmaz), `matchLength` 221 boyutlu vektorde yok
+(5pt 4-4 = 9pt 8-8). Yalnizca `cubeValue=2,4` ve `cubeOwner=opponent`
+temsil edilebilir; ER 0,0001 oldugu icin simdilik ertelendi.
+
+3T etiketleme maliyeti olculdu: tek surec batched 4,7 s/pozisyon, 12 dilim
+paralel 2,2 s/pozisyon. all_dagger6 (578 118) -> ~124 saat; 10 000 -> ~6,2
+saat. F8-23 3T-cal'i uretim checkpoint'inde zaten kapatti (`receteye-girmez`).
+
+### 108.93 Dosyalar
+
+- `ROADMAP.md` -- 4-ply/panel karari, asama 1 madde 1 durumu
+- `PHASES.md`, `ARCHITECTURE.md`, `ASSUMPTIONS.md` -- F8-50.40

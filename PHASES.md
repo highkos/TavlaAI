@@ -16581,3 +16581,67 @@ C# `Backgammon.Inference.Tests/CubeNetTests.cs::Decide_OpeningBoard_MatchesGnubg
 - `ml/artifacts/cube/cube_parity.json` -- 24 vaka / 12 baglam
 - `ml/artifacts/cube_er_net.json`, `ml/artifacts/cube_er_net.md` -- yeni olcum
 - `ml/runs/cube/labels_ext.json`, `ml/runs/cube/cube_corpus_ext.json` (gitignore)
+
+
+## 103.102 F8-50.40 -- Kup 4-ply ve panel genisletme karari; 3T etiketleme maliyeti
+
+Kullanici sorusu: "Kupte dar paneli genisletmek ve 4-ply yapmak mantikli mi?"
+
+### 4-ply -- hayir
+
+gnubg kup analizi 2/3/4-ply olculdu (ayni makine, ayni vakalar):
+
+| Derinlik | s/vaka | 2-ply'a gore |
+|---|---|---|
+| 2-ply | 0,57-0,78 | 1,0x |
+| 3-ply | 0,69 | ~1,0x |
+| 4-ply | 5,55-8,07 | 4,4-9,8x |
+
+Karar karsilastirmasi:
+
+- Rastgele 20 vaka: 2-ply vs 4-ply **0/20** karar farki.
+- En dar marjli 12 vaka (`|min(1,doubleTake) - noDouble|` en kucuk):
+  **2/12** fark (`v2-0811|m9|6-1|o1`, `v2-0110|m9|2-1|o1`: 2-ply double/take,
+  4-ply no-double).
+
+Kup ER'si zaten **0,0001** (n=2958), hedefin (0,02) 200 kati iyi. 4-ply
+9,8x maliyetle yalnizca en dar marjli vakalarin %17'sini degistiriyor.
+**Karar: 4-ply yapilmaz.** gnubg 2-ply referans sozlesmesi korunur.
+
+### Panel genisletme -- kismen
+
+| Alan | Vektorde temsil | Deger | Karar |
+|---|---|---|---|
+| `cubeValue=2,4` | evet (`_cube_value_neuron` log2/6) | orta | sonra |
+| Crawford | evet | **sifir** | yapilmaz |
+| `cubeOwner=opponent` | evet | dusuk | sonra |
+| `matchLength` > 5/9 | **hayir** (vektor tasimaz) | sifir | yapilmaz |
+
+Crawford C# `OnnxCubeEvaluator.Decide` icinde zaten kapili: Crawford, `!CanOffer`,
+olu kup ve PreRoll disi durumlarda ag hic calistirilmaz. Etiketlemek bosa
+gider. `matchLength` vektor uzayinda yok (5pt 4-4 = 9pt 8-8), yeni baglam
+uretmez. `cubeValue=2,4` temsil edilebilir ve etiketlemesi ucuz (gnubg kup
+analizi 0,6-0,8 s/vaka) ama ER zaten 0,0001 -- **simdilik yapilmaz**.
+
+### ROADMAP asama 1, madde 1 -- 3T etiketleme maliyeti (olculdu)
+
+`gnubg_distill.py label-policy --rollout-3t-model P12 --rollout-trials 1296
+--rollout-plies 3 --rollout-3t-best-only`:
+
+| Kurulum | Vaka | Sure | s/vaka |
+|---|---|---|---|
+| tek surec, batched | 20 | 94 s | 4,7 |
+| 12 dilim paralel | 120 | 268 s | 2,2 |
+
+P-serisi korpusu (all_dagger6, 578 118 pozisyon) -> **~124 saat**.
+10 000 pozisyon -> **~6,2 saat**. F8-23 (Kol A + a2) 3T-cal'i uretim
+checkpoint'inde zaten olctu ve `receteye-girmez` karari verdi; a2'nin
+kontrol kolu 3T-cal'in notr oldugunu gosterdi (yaris orani 0,9985).
+**Karar: asama 1 madde 1 kapatilir** -- F8-23 tarafindan zaten kapatildi;
+temiz P-serisi tekrari 6+ saat etiketleme + egitim ister ve beklenen kazanci
+dusuk.
+
+### 103.102 Dosyalar
+
+- `ROADMAP.md` -- 4-ply/panel karari, asama 1 madde 1 durumu
+- `PHASES.md`, `ARCHITECTURE.md`, `ASSUMPTIONS.md` -- F8-50.40
