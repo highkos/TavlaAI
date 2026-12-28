@@ -14109,3 +14109,16 @@ Sonuc F8-50.26'da.
   oturum kapanmasiyla kayboldu; checkpoint yalnizca egitim sonunda
   yaziliyordu. **Kabul edildi**: uzun kosular `--checkpoint-every` ve
   `--resume` ile, detached baslatilir.
+
+### F8-50.38 (tamamlandi)
+
+- **`--value-listwise-weight` 2,0 tam butcede anlamli kazanc vermez.**
+  P17 (500K, all_dagger6, P12 ile ayni recete/tohum) self-play ER 0,002859
+  vs P12 0,002974; fark -0,000115 [-0,000304; +0,000082], anlamli degil.
+  refv3 ER 0,005830 vs 0,005945, fark -0,000115 [-0,000777; +0,000996],
+  anlamli degil. **Kabul edildi**: recete/adim butcesi ekseni kapandi;
+  P13v pilotunun hizlanma iddiasi 500K'da dogrulanmadi.
+- **vlw 2,0 deger kalibrasyonunu bozar.** valValueMse 0,017725 vs P12
+  0,015339 (+%15,5). **Kabul edildi**: listwise agirligi yalnizca karar
+  siralamasini degil, deger olcegini de kaydirir; deger kalibrasyonu
+  ayrica raporlanir.

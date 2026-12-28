@@ -16459,3 +16459,38 @@ yoksa `--resume` ile devam eder. Testler: 68 passed.
 - `ml/runs/f850/P16f_gammon/` (gitignore)
 - `ml/runs/f850/er_paths_P16f.json`, `er_compare_P16f_P12.json`,
   `value_diag_P16f_refv3.json` (gitignore)
+
+### 103.98 F8-50.38 -- P17: value-listwise-weight 2,0, tam 500K butce
+
+P17: P12 ile ayni korpus (all_dagger6, 578118 pozisyon), ayni tohum ve
+recete; tek degisken `--value-listwise-weight` 0,5 -> 2,0. 500000 adim,
+bestStep 487000.
+
+| Olcum | P17 | P12 | Fark | Anlamli |
+|---|---|---|---|---|
+| self-play ER (6811) | 0,002859 | 0,002974 | -0,000115 [-0,000304; +0,000082] | hayir |
+| refv3 ER (1000) | 0,005830 | 0,005945 | -0,000115 [-0,000777; +0,000996] | hayir |
+
+self-play esli bootstrap: A daha iyi 366, B daha iyi 326, esit 6119.
+Egitim raporu: valCe 0,10483, valTop1 0,8035, trainCe 0,09998,
+valValueMse 0,017725 (P12 0,015339). refv3 tam isabet 0,7300 (P12 0,7330).
+
+#### 103.98.1 Sonuc
+
+vlw 2,0 tam butcede anlamli kazanc vermedi; iki eksende de nokta tahmini
+P17 lehine ama guven araligi sifiri kapsiyor. Deger kalibrasyonu
+belirgin sekilde bozuldu (valValueMse +0,0024, +%15,5). P13v pilotunun
+100K'daki 0,002963 degeri 500K'da 0,002859'a indi; yani pilot "vlw 2,0
+yakinsamayi 5 kat hizlandiriyor" iddiasi **dogrulanmadi** -- P12 de 500K
+sonunda ayni yere geliyor.
+
+Recete/adim butcesi ekseni kapandi: P16c (100K, yetersiz), P16f (DAgger 7,
+notr), P17 (vlw 2,0, notr). Sira ROADMAP asamasi 1'in ilk maddesinde:
+3T rollout deger hedefi (CPU, `ml/rollout_refine.py`).
+
+### 103.99 Dosyalar
+
+- `ml/artifacts/f850/run_p17.ps1` -- P17 surucusu
+- `ml/runs/f850/P17_gammon/` (gitignore)
+- `ml/runs/f850/er_paths_P17.json`, `er_compare_P17_P12.json`,
+  `value_diag_P17_refv3.json` (gitignore)

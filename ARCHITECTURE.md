@@ -10361,3 +10361,21 @@ toleransli; `run_p16.ps1` ve `run_p17.ps1` train_report.json yoksa
 - `ml/runs/f850/P16f_gammon/` (gitignore)
 - `ml/runs/f850/er_paths_P16f.json`, `er_compare_P16f_P12.json`,
   `value_diag_P16f_refv3.json` (gitignore)
+
+### 108.89 F8-50.38 -- P17: value-listwise-weight 2,0
+
+P17 (500K adim, all_dagger6, P12 ile ayni recete/tohum, tek degisken
+`--value-listwise-weight` 0,5 -> 2,0): self-play ER 0,002859 vs P12
+0,002974, fark -0,000115 [-0,000304; +0,000082], anlamli degil; refv3 ER
+0,005830 vs 0,005945, fark -0,000115 [-0,000777; +0,000996], anlamli
+degil. valValueMse 0,017725 (P12 0,015339): deger kalibrasyonu bozuldu.
+
+P13v pilotunun "vlw 2,0 yakinsamayi 5 kat hizlandirir" iddiasi 500K'da
+dogrulanmadi. Recete/adim butcesi ekseni kapandi (P16c, P16f, P17).
+
+### 108.90 Dosyalar
+
+- `ml/artifacts/f850/run_p17.ps1` -- P17 surucusu
+- `ml/runs/f850/P17_gammon/` (gitignore)
+- `ml/runs/f850/er_paths_P17.json`, `er_compare_P17_P12.json`,
+  `value_diag_P17_refv3.json` (gitignore)
