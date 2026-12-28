@@ -57,6 +57,8 @@ $cfg = [ordered]@{
 	preflight                   = $true
 }
 $configJson = $cfg | ConvertTo-Json -Depth 5
+# ConvertTo-Json `true`/`false`/`null` uretir; Python `True`/`False`/`None` ister.
+$configJson = $configJson -replace ":\s*true\b", ": True" -replace ":\s*false\b", ": False" -replace ":\s*null\b", ": None"
 $block = "# --- push_kernel.ps1 bu blogu kendi degerleriyle degistirir -------------`nCONFIG = $configJson`n# ------------------------------------------------------------------------"
 
 $source = [IO.File]::ReadAllText($template)
