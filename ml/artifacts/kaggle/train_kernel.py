@@ -100,47 +100,68 @@ def find_data(name: str) -> Path:
     raise SystemExit(f"HATA: veri setinde {name} bulunamadi")
 
 
-def ensure_onnxruntime() -> None:
-    """Kaggle imajinda onnxruntime yok; veri setindeki tekerlekten kur."""
-    try:
-        import onnxruntime  # noqa: F401
+def _pip_install(folder: Path, packages: list[str]) -> bool:
+    for extra in ([], ["--user"]):
+        code = subprocess.call(
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "install",
+                "--quiet",
+                "--no-index",
+                "--find-links",
+                str(folder),
+                "--no-deps",
+                *extra,
+                *packages,
+            ]
+        )
+        if code == 0:
+            return True
+    return False
 
-        return
-    except Exception:  # noqa: BLE001
-        pass
-    wheels = sorted(INPUT.rglob("onnxruntime-*.whl"))
-    if not wheels:
-        log("UYARI: onnxruntime yok, tekerlek de yok -- parite kontrolu atlanir")
-        return
-    folder = wheels[0].parent
-    log(f"onnxruntime kuruluyor: {wheels[0].name}")
-    for packages in (["onnxruntime"], ["flatbuffers", "protobuf"]):
-        for extra in ([], ["--user"]):
-            code = subprocess.call(
-                [
-                    sys.executable,
-                    "-m",
-                    "pip",
-                    "install",
-                    "--quiet",
-                    "--no-index",
-                    "--find-links",
-                    str(folder),
-                    "--no-deps",
-                    *extra,
-                    *packages,
-                ]
-            )
-            if code == 0:
-                break
+
+def ensure_wheels() -> None:
+    """Kaggle imajinda onnxruntime ve onnxscript yok; veri setindeki tekerlekten kur.
+
+    torch 2.11'in dynamo ONNX ihracati `onnxscript` ister; `onnxruntime` de
+    parite kontrolu icin gerekir. Ikisi de imajda yok ve internet kapali.
+    """
+    groups = [
+        ("onnxruntime", ["onnxruntime"], ["flatbuffers", "protobuf"]),
+        (
+            "onnxscript",
+            ["onnxscript", "onnx_ir", "ml_dtypes", "typing_extensions"],
+            [],
+        ),
+    ]
+    for module, packages, fallback in groups:
         try:
-            import onnxruntime
-
-            log(f"onnxruntime {onnxruntime.__version__} hazir")
-            return
+            __import__(module)
+            continue
+        except Exception:  # noqa: BLE001
+            pass
+        wheels = sorted(INPUT.rglob(f"{packages[0]}-*.whl"))
+        if not wheels:
+            log(f"UYARI: {module} yok, tekerlek de yok -- atlanir")
+            continue
+        folder = wheels[0].parent
+        log(f"{module} kuruluyor: {wheels[0].name}")
+        for attempt in (packages, fallback):
+            if not attempt:
+                continue
+            _pip_install(folder, attempt)
+            try:
+                __import__(module)
+                break
+            except Exception as exc:  # noqa: BLE001
+                log(f"UYARI: {module} yuklenemedi ({exc})")
+        try:
+            module_obj = __import__(module)
+            log(f"{module} {getattr(module_obj, '__version__', '?')} hazir")
         except Exception as exc:  # noqa: BLE001
-            log(f"UYARI: onnxruntime yuklenemedi ({exc}) -- bagimliliklar deneniyor")
-    log("UYARI: onnxruntime kurulamadi -- parite kontrolu atlanir")
+            log(f"UYARI: {module} kurulamadi ({exc}) -- ilgili adim atlanir")
 
 
 def gpu_report() -> int:
@@ -214,7 +235,7 @@ def export_command(repo: Path, out_dir: Path) -> list[str]:
 
 def main() -> int:
     ensure_extracted()
-    ensure_onnxruntime()
+    ensure_wheels()
     repo = find_repo()
     data = find_data(str(CONFIG["data"]))
     log(f"depo: {repo}")
