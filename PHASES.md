@@ -16896,6 +16896,36 @@ Tohum 2 yerel olcum: self-play ER 0,002732 (P17 0,002859; fark +0,000127
 
 Tohum 1, duzeltilmis kernel surum 7 ile tek tohum olarak yeniden gonderildi.
 
+#### 103.104.9 K2 tohum 1 ve 3 tohumlu topluluk (ilk anlamli kazanc)
+
+Kernel surum 7 (tek tohum, duzeltilmis kernel): 07:58-12:00 (~4 sa),
+`bestStep 475000`, `bestValCe 0,11229`, `valTop1 0,80312`, parite
+`max|dval| 1,43e-06`, `max|dpol| 3,43e-05` -> gecti.
+
+Uc Kaggle tohumu (0, 1, 2) bir arada:
+
+| Model | self-play ER | tam isabet | refv3 ER |
+|---|---|---|---|
+| P17 (yerel, tek model) | 0,002859 | 0,7918 | 0,005830 |
+| K1 (tohum 0) | 0,002955 | 0,7918 | 0,006652 |
+| K2 tohum 1 | 0,002835 | 0,7952 | 0,005818 |
+| K2 tohum 2 | 0,002732 | 0,7942 | 0,005361 |
+| **K ens3 (0+1+2)** | **0,002530** | **0,8044** | -- |
+| ens6 (yerel 6'li) | 0,002623 | -- | -- |
+
+Eslestirilmis bootstrap (6811 vaka):
+
+- ens3 vs P17: fark **+0,000329 [+0,000128, +0,000537] -> ANLAMLI**
+  (A daha iyi 285, B daha iyi 383, esit 6143).
+- ens3 vs ens6: fark +0,000093 [-0,000064, +0,000257] -> anlamsiz
+  (3 uyeli Kaggle toplulugu 6 uyeli yerel toplulukla basinabas).
+
+**Yorum:** Tekil tohumlar P17 ile basinabas (hepsi anlamsiz); kazanc
+**toplulukta**. 3 tohumlu Kaggle toplulugu P17'yi ilk kez anlamli sekilde
+geciyor ve 6 uyeli yerel topluluga yetisiyor -- yarisi kadar uyeyle.
+`value_diag.py` topluluk modeli listesini kabul etmiyor (tek `--model`);
+refv3 topluluk olcumu icin `er_score_path.py --paths ensemble` kullanildi.
+
 ### 103.104 Dosyalar
 
 - `KAGGLE.md` -- yeni kilavuz
