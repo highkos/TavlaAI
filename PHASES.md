@@ -17035,3 +17035,24 @@ Calisan kosu: 12 shard, `trials=128`, `plies=3`, model
   `er_paths_K_ens4.json`, `er_compare_Kens3_Kens4.json`,
   `er_compare_P17_Kens4.json` (gitignore)
 - `ml/runs/kaggle/output/P18_xlarge/` (gitignore)
+
+### 103.107 F8-50.44 1M adim `large` kosusu (K4)
+
+K3 (`xlarge`, 500K) kapanisinin ardindan adim butcesi tekrar denendi:
+`large` (K1 mimarisi, 642 567 parametre), 1 000 000 adim, tohum 0,
+`all_dagger7.npz`. Gerekce: P16c (100K) -> P12 (500K) karsilastirmasi
+adim butcesinin hala bir kol oldugunu gosterdi (ER +0,000294
+[+0,000076, +0,000517] anlamli; val CE 0,11150 -> 0,10602). K1 val CE
+egrisi 200K->300K -0,0077, 300K->400K -0,0065, 400K->500K -0,0029;
+guc yasasi uyumu `ce = -0,17680 + 0,55754 * step^-0,05` (rmse 0,001629)
+-> 1M icin ~0,10263 (500K'da 0,11155). Beklenen ER kazanci
+-0,0001..-0,0002, yani ~0,0002 kestirim gurultu tabaninin sinirinda.
+
+`xlarge` 1M ~16 sa 42 dk (12 sa oturum sinirina sigmaz); `large` 1M
+~8 sa 18 dk (sigar). Haftalik GPU kotasinin ~17 GPU-saati kalmisti
+(Cumartesi 00:00 UTC'de sifirlanir).
+
+Gonderim: `push_kernel.ps1 -User mrilker -Out P18_large_1m -Profile large
+-Steps 1000000 -Seeds 0 -Wait -Download` -> kernel version 9,
+23:31'de QUEUED. Yeni `-Out` adi sayesinde eski checkpoint resume
+edilmez (temiz kosu). Cikti: `ml/runs/kaggle/output/P18_large_1m/`.
