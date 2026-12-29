@@ -176,6 +176,13 @@ Sıra, beklenen kazanç / maliyet oranına göre:
 | K2 | 500K adım, `large`, 2 tohum paralel (T4 x2) | ~8–10 |
 | K3 | 500K adım, `xlarge`, 1 tohum | ~6–8 |
 
+**Durum (F8-50.42):** K0-K3 tamamlandi. K1/K2/K3 tekil tohumlari P17 ile
+basabas (hepsi anlamsiz); kazanc **toplulukta**: 3 tohumlu Kaggle
+toplulugu P17'yi ilk kez anlamli sekilde geciyor (self-play ER 0,002530
+vs 0,002859). K3 `xlarge` profili `large` ile basinabas (val CE 0,11133
+vs 0,11107) -> **xlarge kapatildi**; Kaggle'da kalite icin profil degil
+**tohum cesitliligi** calisiyor. Dorduncu uye (K3) ens3'u gecmiyor.
+
 - **Kod + korpus veri seti olarak taşınır** (internet kapalı, `git clone` yok).
   Paket ~309 MB; `ml/artifacts/kaggle/build_dataset.ps1`.
 - Veri üretimi (gnubg etiketleme, DAgger self-play) ve ER/ppg ölçümü **yerel

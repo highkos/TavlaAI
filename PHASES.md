@@ -16934,3 +16934,104 @@ refv3 topluluk olcumu icin `er_score_path.py --paths ensemble` kullanildi.
   `ml/artifacts/kaggle/train_kernel.py`
 - `ROADMAP.md` -- Asama 2, 5.1, 6, 7, 8
 - `PHASES.md`, `ARCHITECTURE.md`, `ASSUMPTIONS.md` -- F8-50.42
+
+#### 103.104.10 K3: xlarge profil (500K, tohum 0)
+
+Kernel surum 8, `xlarge` profili (`hidden [1024, 1024, 512]`, 1 805 319
+parametre; `large` 642 567). Kuyruk 12:05-13:18 (~1 sa 13 dk), egitim
+13:18-21:39 (**8 sa 21 dk**). Ihracat basarili, parite
+`max|dval| 2,92e-06`, `max|dpol| 4,96e-05` (tolerans 7,21e-04) -> gecti.
+
+| Kosu | Profil | Parametre | Adim | bestStep | bestValCe | valTop1 |
+|---|---|---|---|---|---|---|
+| K1 (tohum 0) | large | 642 567 | 500 000 | 497 000 | 0,11107 | 0,80630 |
+| K2 tohum 1 | large | 642 567 | 500 000 | 475 000 | 0,11229 | 0,80312 |
+| K2 tohum 2 | large | 642 567 | 500 000 | 499 000 | 0,11148 | 0,80452 |
+| **K3 (tohum 0)** | **xlarge** | **1 805 319** | 500 000 | 497 000 | **0,11133** | **0,80630** |
+
+Yerel olcum (K3 `model.onnx`):
+
+| Olcum | P17 | K1 | K2s1 | K2s2 | **K3** |
+|---|---|---|---|---|---|
+| self-play ER (6811) | 0,002859 | 0,002955 | 0,002835 | 0,002732 | **0,002889** |
+| tam isabet | 0,7918 | 0,7918 | 0,7952 | 0,7942 | **0,7922** |
+| refv3 ER (1000) | 0,005830 | 0,006652 | 0,005818 | 0,005361 | **0,005571** |
+
+Eslestirilmis bootstrap (6811 vaka):
+
+- K3 vs P17: fark -0,000030 [-0,000242, +0,000192] -> anlamsiz.
+- K3 vs K1: fark +0,000066 [-0,000114, +0,000247] -> anlamsiz.
+
+Dort Kaggle tohumu (K1+K2s1+K2s2+K3) toplulugu:
+
+| Model | self-play ER | tam isabet |
+|---|---|---|
+| K ens3 (0+1+2) | 0,002530 | 0,8044 |
+| **K ens4 (0+1+2+xlarge)** | **0,002586** | **0,8056** |
+| P17 | 0,002859 | 0,7918 |
+
+- ens4 vs ens3: fark -0,000057 [-0,000123, +0,000005] -> anlamsiz
+  (A daha iyi 67, B daha iyi 66, esit 6678).
+- ens4 vs P17: fark **+0,000273 [+0,000073, +0,000483] -> ANLAMLI**.
+
+**Yorum:** `xlarge` profili `large` ile basinabas; 2,8 kat parametre
+val CE'de kazanc getirmiyor (0,11133 vs 0,11107). Tekil tohum olarak
+refv3'te en iyi Kaggle tohumu (0,005571) ama self-play ER'de P17'nin
+gerisinde ve fark anlamsiz. Topluluga dorduncu uye eklemek ens3'u
+gecmiyor (anlamsiz, hafif negatif). Karar: **xlarge profili kapatilir**;
+Kaggle'da kalite icin profil degil **tohum cesitliligi** calisiyor.
+Kalan GPU butcesi 3T etiketleme ve F8-25 tekrari icin yerelde tutulur.
+
+### 103.105 F8-50.43 -- 3T etiketleme (capa korpusu, tam kapsam)
+
+F8-25'in bir sonraki adimi (daha guclu ogretmen) icin capa korpusunun
+(`ml/runs/f820/split/all.npz`, 118 371 pozisyon, 2 727 272 aday, 961 161
+sonlu aday) tum sonlu adaylari 3T kesik rollout ile yeniden etiketlenir.
+
+Maliyet olcumu (`ml/runs/f850/measure_3t_cost.py`, `trials=128`,
+`plies=3`, 6-10 aday/pozisyon):
+
+| Kurulum | s/pozisyon | s/aday | ortalama std_error |
+|---|---|---|---|
+| tek surec, trials=1296 | 56,96 | 6,835 | 0,0076 |
+| tek surec, trials=128 | 5,58 | 0,670 | 0,0232 |
+| 12 surec, trials=128 | -- | 0,043 (23,27 aday/s) | -- |
+
+Profil (`profile_3t.py`, 3 aday x 128 trial x 3 ply = 3,016 s): sicak
+noktalar onnxruntime `run` 0,969 s (12 cagri), `legal_after_states`
+0,888 s (1152 cagri), `gnubg_er.vectorize` 0,776 s (26 715 cagri).
+
+Pilot (5 pozisyon, 64 aday, 48 sonlu 3T): 33,8 s; corr(2-ply, 3T) =
+0,9509; ortalama fark -0,1724 (std 0,0464, aralik -0,295..-0,084);
+en iyi aday 5/5 pozisyonda ayni. `relabel.py:unvectorize` gidis-donus
+5 pozisyonda 0 uyusmazlik.
+
+Boru hatti:
+
+- `ml/runs/f850/relabel_3t.py` -- shard'li 3T etiketleme; cikti girdi
+  semasi + `cand_3t` (M,) f32, hesaplanmayan adaylar `nan`. `--x-npy`
+  ile `x` dizisi mmap edilir (12 surec 2,4 GB'i paylasir; aksi halde
+  12 x 2,4 GB = 29 GB).
+- `ml/runs/f850/merge_3t.py` -- shard'lari birlestirir; `--merged`
+  (ham + `cand_3t`) ve `--anchor` (`anchors.py` semasi; `cand_equity`
+  = 3T varsa 3T, yoksa 2-ply; `y` = max capa equity).
+- Pilot dogrulama: `pilot5_anchor.npz` `anchors.load_anchor_npz` +
+  `build_anchor_samples` ile sorunsuz yuklendi (5 deger, 5 politika
+  ornegi, ortalama 9,6 aday).
+
+Calisan kosu: 12 shard, `trials=128`, `plies=3`, model
+`ml/runs/f850/P17_gammon/model.onnx`, 13:57 basladi. Olculen hiz
+12,95 aday/s CPU -> toplam ~21 sa, kalan ~13 sa. Cikti
+`ml/runs/f850/anchor_3t/shard_{0..11}.npz`.
+
+### 103.106 Dosyalar
+
+- `ml/runs/f850/relabel_3t.py`, `ml/runs/f850/merge_3t.py`,
+  `ml/runs/f850/measure_3t_cost.py`, `ml/runs/f850/profile_3t.py`,
+  `ml/runs/f850/check_unvec.py` (gitignore)
+- `ml/runs/f850/anchor_3t/` (gitignore)
+- `ml/runs/f850/er_paths_K3.json`, `er_compare_P17_K3.json`,
+  `er_compare_K1_K3.json`, `value_diag_K3_refv3.json`,
+  `er_paths_K_ens4.json`, `er_compare_Kens3_Kens4.json`,
+  `er_compare_P17_Kens4.json` (gitignore)
+- `ml/runs/kaggle/output/P18_xlarge/` (gitignore)
