@@ -16845,6 +16845,29 @@ parite `max|dval| 2,22e-06`, `max|dpol| 6,29e-05` (politika toleransi
 K1 (500K, `large`, tohum 0) duzeltilmis kernel surum 5 ile gonderildi.
 Olcek: 100K = 52 dk -> 500K ~4,3 saat, 12 saatlik oturuma sigar.
 
+#### 103.104.7 K1 sonucu (500K, `large`, tohum 0)
+
+Kuyruk 21:54-22:59 (~1 sa 5 dk), egitim 22:59-03:08 (**4 sa 9 dk**).
+Ihracat bu kez **basarili**: `model.onnx` + `model.onnx.data`,
+parite `max|dval| 1,07e-06`, `max|dpol| 9,92e-05` (tolerans 9,86e-04).
+
+| Kosu | Adim | bestStep | bestValCe | valTop1 |
+|---|---|---|---|---|
+| K0 (smoke) | 100 000 | 99 000 | 0,11628 | 0,79628 |
+| **K1** | 500 000 | 497 000 | **0,11107** | **0,80630** |
+
+Yerel olcum (K1 `model.onnx`):
+
+| Olcum | P17 (en iyi yerel) | K1 | Fark | Anlamli |
+|---|---|---|---|---|
+| self-play ER (6811 vaka) | 0,002859 | 0,002955 | -0,000096 [-0,000325, +0,000137] | hayir |
+| refv3 ER (1000 vaka) | 0,005830 | 0,006652 | +0,000822 [-0,000287, +0,001962] | hayir |
+
+K1 tam isabet 0,7918; antisimetri `max|V+V'| 1e-06`, argmax uyumu 1,000.
+**Yorum:** Kaggle boru hatti yerel reçeteyi birebir uretiyor; K1 P17 ile
+istatistiksel olarak esdeger. Kazanc hiz/VRAM/paralellik, kalite degil.
+Karar kurali (>=3 tohum) icin K2 (tohum 1+2, T4 x2 paralel) gonderilir.
+
 ### 103.104 Dosyalar
 
 - `KAGGLE.md` -- yeni kilavuz
