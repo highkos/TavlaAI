@@ -14228,6 +14228,12 @@ Sonuc F8-50.26'da.
   kernel (`-Accelerator cpu`, ayri slug) yalnizca tekerlek/preflight
   dogrulamasi icin gonderilir; GPU kuyrugu beklerken kullanilir, GPU
   kotasindan harcamaz.
+- **T4 x2 paralel tohum RAM'e sigmaz.** Veri seti RAM'de 14,7 GB acilir; iki
+  tohum paralel ~29 GB ister ve cekirdek OOM (SIGKILL, -9) ile oldurur
+  (K2 kosusunda tohum 1 boyle oldu). **Kabul edildi**: `parallel_limit()`
+  RAM butcesine gore paralel tohum sayisini kisar; iki tohum sirayla kosar
+  (2 x ~4 sa = 8 sa, 12 sa oturuma sigar). GPU-saati degismez, duvar saati
+  yarilanmaz.
 - **TPU kullanilmaz.** Egitim PyTorch CUDA ile yazildi; TPU `torch_xla` ve
   dongunun XLA'ya yeniden yazilmasini gerektirir, ayrica TPU kotasi 20
   sa/hafta ve kuyrugu var. **Kabul edildi**: TPU kapsam disi.

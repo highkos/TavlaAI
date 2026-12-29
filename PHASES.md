@@ -16868,6 +16868,34 @@ K1 tam isabet 0,7918; antisimetri `max|V+V'| 1e-06`, argmax uyumu 1,000.
 istatistiksel olarak esdeger. Kazanc hiz/VRAM/paralellik, kalite degil.
 Karar kurali (>=3 tohum) icin K2 (tohum 1+2, T4 x2 paralel) gonderilir.
 
+#### 103.104.8 K2: paralel iki tohum RAM'e sigmadi (SIGKILL)
+
+Kernel surum 6, tohumlar 1+2, T4 x2 paralel. Log:
+
+```
+[00:14:27] tohumlar [1, 2], paralel 2
+[00:15:12] tohum 1: egitim -9 ile dondu
+[04:20:57] tohum 2: tamam  (bestValCe 0,11148, valTop1 0,80452)
+```
+
+Tohum 1 basladiktan **45 saniye** sonra `-9` (SIGKILL) ile oldu: cekirdek
+OOM. Neden: `all_dagger7.npz` RAM'de **14,7 GB** acilir (`x` 17,3M x 221
+float32 = 14,6 GB); iki tohum paralel iki kopya ister (~29 GB) ve Kaggle
+oturum bellegi yetmez. Tohum 2 tek basina 4 sa 6 dk'da bitti, ihracat
+basarili (`max|dval| 1,67e-06`, `max|dpol| 3,43e-05`).
+
+Duzeltme (`train_kernel.py`): `dataset_memory_bytes()` (npz sikistirilmamis
+boyut) + `ram_bytes()` (`/proc/meminfo`) -> `parallel_limit()`; RAM'e
+sigmiyorsa tohumlar **sirayla** kosar. Ayrica `-9` alan tohum bir kez tek
+basina yeniden denenir. Boylece 2 tohum = 2 x 4 sa = 8 sa (12 sa oturuma
+sigar); duvar saati yarilanmaz ama kosu bosa gitmez.
+
+Tohum 2 yerel olcum: self-play ER 0,002732 (P17 0,002859; fark +0,000127
+[-0,000097, +0,000353], anlamsiz), refv3 ER 0,005361 (P17 0,005830; fark
+-0,000469 [-0,001479, +0,000510], anlamsiz). Tam isabet 0,7942.
+
+Tohum 1, duzeltilmis kernel surum 7 ile tek tohum olarak yeniden gonderildi.
+
 ### 103.104 Dosyalar
 
 - `KAGGLE.md` -- yeni kilavuz

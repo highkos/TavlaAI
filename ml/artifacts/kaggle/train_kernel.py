@@ -15,6 +15,8 @@ Tasarim kararlari:
     kalir ve sonraki oturumda `--resume` ile devam edilir.
   * T4 x2 geldiginde `seeds` listesindeki iki tohum paralel kosar
     (`CUDA_VISIBLE_DEVICES`). GPU-saati ayni kalir, duvar saati yarilanir.
+    Ancak veri seti RAM'de ~14,7 GB acilir; iki kopya RAM'e sigmiyorsa
+    (K2 kosusunda seed1 -9/SIGKILL ile oldu) tohumlar sirayla kosar.
 """
 
 from __future__ import annotations
@@ -164,6 +166,47 @@ def ensure_wheels() -> None:
             log(f"UYARI: {module} kurulamadi ({exc}) -- ilgili adim atlanir")
 
 
+def dataset_memory_bytes(path: Path) -> int:
+    """npz'nin RAM'de acildiginda kaplayacagi bayt (sikistirilmamis boyut)."""
+    import zipfile
+
+    try:
+        with zipfile.ZipFile(path) as handle:
+            return sum(info.file_size for info in handle.infolist())
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def ram_bytes() -> int:
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemTotal:"):
+                return int(line.split()[1]) * 1024
+    except OSError:
+        pass
+    return 0
+
+
+def parallel_limit(seeds: int, devices: int, data: Path) -> int:
+    """Ayni anda kac tohum kosabilir: GPU sayisi ve RAM butcesi.
+
+    Veri seti RAM'de ~14,7 GB acilir (x: 17,3M x 221 float32). Iki tohum
+    paralel kosunca iki kopya ~29 GB ister ve cekirdek OOM ile oldurulur
+    (SIGKILL, donus kodu -9). Bu yuzden RAM'e sigmiyorsa tek tohum kosar.
+    """
+    limit = min(seeds, max(devices, 1))
+    need = dataset_memory_bytes(data)
+    total = ram_bytes()
+    if need and total:
+        by_ram = max(1, int(total * 0.8 // need))
+        limit = min(limit, by_ram)
+        log(
+            f"bellek: veri {need / 1024 ** 3:.1f} GB, RAM {total / 1024 ** 3:.1f} GB "
+            f"-> en fazla {by_ram} tohum paralel"
+        )
+    return max(limit, 1)
+
+
 def gpu_report() -> int:
     import torch
 
@@ -269,15 +312,18 @@ def main() -> int:
             return 1
 
     seeds = [int(s) for s in CONFIG["seeds"]]
-    parallel = min(len(seeds), max(devices, 1))
+    parallel = parallel_limit(len(seeds), devices, data)
     log(f"tohumlar {seeds}, paralel {parallel}")
 
     pending: list[tuple[int, subprocess.Popen]] = []
     queue = list(seeds)
     failures: list[int] = []
+    retried: set[int] = set()
+    solo = False
 
     while queue or pending:
-        while queue and len(pending) < parallel:
+        limit = 1 if solo else parallel
+        while queue and len(pending) < limit:
             seed = queue.pop(0)
             out_dir = WORK / str(CONFIG["out"]) / f"seed{seed}"
             out_dir.mkdir(parents=True, exist_ok=True)
@@ -299,6 +345,15 @@ def main() -> int:
                 continue
             pending.remove(item)
             if proc.returncode != 0:
+                if proc.returncode == -9 and seed not in retried:
+                    retried.add(seed)
+                    solo = True
+                    queue.append(seed)
+                    log(
+                        f"tohum {seed}: -9 (bellek) ile olduruldu -- "
+                        "tek basina yeniden denenecek"
+                    )
+                    continue
                 log(f"tohum {seed}: egitim {proc.returncode} ile dondu")
                 failures.append(seed)
                 continue

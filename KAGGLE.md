@@ -199,6 +199,7 @@ Her model indikten sonra **yerelde** olculur:
 | `No module named 'onnxruntime'` | imajda yok, internet kapali | `wheels/` tekerlegi veri setinde olmali; kernel `ensure_wheels` ile kurar |
 | `No module named 'onnxscript'` | torch 2.11 dynamo ihracati ister, imajda yok | `wheels/` icinde `onnxscript`+`onnx_ir`+`ml_dtypes`+`typing_extensions` olmali |
 | CPU kernel 200 adimda 69 dk | 4 vCPU, adim basina ~20 sn | CPU yalnizca boru hatti dogrulamasi; egitim GPU'da |
+| `tohum N: egitim -9 ile dondu` | iki tohum paralel, veri 14,7 GB RAM x2 -> OOM (SIGKILL) | kernel `parallel_limit()` RAM'e gore siraya alir; `-9` alan tohum tek basina yeniden denenir |
 | `QUEUED` uzun suruyor | paylasimli GPU havuzu; yeni hesapta 30-60 dk normal | bekleyin; ayni kernel icin yeni surum push etmeyin (kuyruk sifirlanir) |
 | `CANCEL_ACKNOWLEDGED` | kosu iptal edilmis (arayuz veya yeni push) | `push_kernel.ps1` ile tekrar gonderin |
 | `kaggle.json` "API tokens are supported by CLI >= 1.8.0" | yeni tip tek parca token | eski tip `username`+`key` kullanin; PyPI'da 1.8.0 yok |
