@@ -17117,3 +17117,27 @@ tekrari olmali.
   `value_diag_K4_refv3.json`, `er_paths_K_ens5.json`,
   `er_compare_Kens4_Kens5.json`, `er_compare_P17_Kens5.json`
   (gitignore)
+### 103.110 F8-50.43 3T etiketleme -- sure tahmini duzeltmesi
+
+Onceki ~21 sa tahmini, tek surecte olculen 0,704 s/aday hizindan
+turetilmisti (12 surec x 1/0,704 = 17,9 aday/s teorik, 12,95 aday/s
+varsayim). Gercek olcum (30.12 11:50, 12 shard calisirken, ayni
+pozisyonlar 0-4 uzerinde iki noktali prob):
+
+- `--limit 1`: 10 aday, 22,0 CPU-s
+- `--limit 5`: 48 aday, 86,3 CPU-s
+- fark: 38 aday, 64,3 CPU-s -> **1,69 CPU-s/aday** (baslangic yuku ~5 CPU-s)
+
+Yani 12 surecin bellek bant genisligi/cache cekismesi tek surecli
+maliyeti 2,4 katina cikariyor (0,704 -> 1,69 CPU-s/aday). Toplam is
+961 161 x 1,69 = 1 624 000 CPU-s (~451 CPU-saat).
+
+Durum (30.12 11:50): 12 shard x ~56 500 CPU-s = 677 561 CPU-s
+= **%41,7**. Kalan 263 CPU-saat; olculen 10,2 cekirdek verimiyle
+**~26 saat** -> tahmini bitis 31.12 ~14:00.
+
+Shard basina sonlu aday sayisi dengeli: 75 124 - 82 208
+(shard 9-11 en az, shard 4 en cok).
+
+Ders: coklu surecli CPU yogun islerde tek surec olcumunu dogrudan
+olcekleme; cekismeyi ayni kosulda olc (iki noktali prob).
