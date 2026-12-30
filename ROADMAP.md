@@ -175,13 +175,18 @@ Sıra, beklenen kazanç / maliyet oranına göre:
 | K1 | 500K adım, `large`, 1 tohum | ~4–5 |
 | K2 | 500K adım, `large`, 2 tohum paralel (T4 x2) | ~8–10 |
 | K3 | 500K adım, `xlarge`, 1 tohum | ~6–8 |
+| K4 | 1M adım, `large`, 1 tohum | ~8–9 |
 
-**Durum (F8-50.42):** K0-K3 tamamlandi. K1/K2/K3 tekil tohumlari P17 ile
+**Durum (F8-50.45):** K0-K4 tamamlandi. K1/K2/K3/K4 tekil tohumlari P17 ile
 basabas (hepsi anlamsiz); kazanc **toplulukta**: 3 tohumlu Kaggle
 toplulugu P17'yi ilk kez anlamli sekilde geciyor (self-play ER 0,002530
 vs 0,002859). K3 `xlarge` profili `large` ile basinabas (val CE 0,11133
-vs 0,11107) -> **xlarge kapatildi**; Kaggle'da kalite icin profil degil
-**tohum cesitliligi** calisiyor. Dorduncu uye (K3) ens3'u gecmiyor.
+vs 0,11107) -> **xlarge kapatildi**. K4 (1M adim) da anlamli kazanc
+getirmedi (val CE 0,11020 vs 0,11107; ER +0,000017 anlamsiz) -> **adim
+butcesi de kapatildi**. Kaggle'da kalite icin profil de adim da degil
+**tohum cesitliligi** calisiyor: 5 tohumlu topluluk ER 0,002521, P17'ye
+karsi +0,000338 [+0,000134, +0,000549] anlamli. Dorduncu uye (K3) ens3'u
+gecmiyor; besinci uye (K4) ens4'u anlamli gecmiyor ama kucuk katki veriyor.
 
 - **Kod + korpus veri seti olarak taşınır** (internet kapalı, `git clone` yok).
   Paket ~309 MB; `ml/artifacts/kaggle/build_dataset.ps1`.

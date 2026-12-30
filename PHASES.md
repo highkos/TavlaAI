@@ -17056,3 +17056,64 @@ Gonderim: `push_kernel.ps1 -User mrilker -Out P18_large_1m -Profile large
 -Steps 1000000 -Seeds 0 -Wait -Download` -> kernel version 9,
 23:31'de QUEUED. Yeni `-Out` adi sayesinde eski checkpoint resume
 edilmez (temiz kosu). Cikti: `ml/runs/kaggle/output/P18_large_1m/`.
+
+### 103.108 F8-50.45 K4 (1M adim `large`) sonucu -- adim butcesi kapandi
+
+Kosu: kernel version 9, 23:31 QUEUED -> 07:45 RUNNING -> 08:20 COMPLETE
+(~8 sa 35 dk egitim, ~8 sa 14 dk kuyruk). Cikti
+`ml/runs/kaggle/output/P18_large_1m/`.
+
+| kosu | mimari | adim | bestValCe | bestStep | valTop1 |
+|---|---|---|---|---|---|
+| K1 | large | 500K | 0,11107 | 497K | 0,80630 |
+| K3 | xlarge | 500K | 0,11133 | 497K | 0,80630 |
+| K4 | large | 1M | **0,11020** | 983K | 0,80500 |
+
+Ayni val bolunmesi (valCount 77 379, trainCount 696 412), ayni hiperparametreler;
+tek fark toplam adim (cosine zamanlamasi 1M'e yayildi).
+
+Val CE egrisi (K4): 100K 0,13767 / 200K 0,13427 / 300K 0,12826 /
+400K 0,12730 / 500K 0,12349 / 600K 0,11946 / 700K 0,11587 /
+800K 0,11270 / 900K 0,11225 / 983K 0,11020 / 1M 0,11035.
+
+Not: K4'un 500K'daki CE'si (0,12349) K1'in 500K'daki CE'sinden (0,11155)
+kotu; cunku kosinus zamanlamasi 1M'e yayildigi icin 500K'da ogrenme orani
+hala yuksek. Karsilastirma ancak son noktada adil: 0,11020 vs 0,11107
+= -0,00087. Guc yasasi tahmini 0,10263 idi; gerceklesen iyilesme
+tahminin ~1/9'u. Egri 800K'dan sonra duzlesti (800K->983K -0,0025,
+983K->1M +0,00015).
+
+Degerlendirme (self-play 6811 vaka, `er_score_path.py`):
+
+| model | ER | tam isabet |
+|---|---|---|
+| K1 (large 500K) | 0,002955 | 0,7918 |
+| K4 (large 1M) | 0,002937 | 0,7955 |
+| K3 (xlarge 500K) | 0,002889 | 0,7922 |
+| P17 | 0,002859 | 0,7918 |
+
+- K1 vs K4: +0,000017 [-0,000180, +0,000209] **anlamli degil**
+  (A iyi 291, B iyi 321, esit 6199).
+- refv3 (`value_diag.py`, 1000 vaka, 2-ply): K4 ER 0,006521
+  [0,005264, 0,007952] -- K1 0,006652'den iyi, K3 0,005571'den kotu.
+  Antisimetri max 1e-6, argmax uyumu 1,000.
+- 5'li Kaggle ensemble (K1+K2s1+K2s2+K3+K4): ER 0,002521, tam 0,8058.
+  ens4 (0,002586) vs ens5: +0,000065 [-0,000007, +0,000142] anlamli degil
+  (A iyi 58, B iyi 64, esit 6689) -- ama guven araliginin ust siniri
+  sifira cok yakin, yani K4 ensemble'a "bedava" kucuk bir katki veriyor.
+  ens5 vs P17: +0,000338 [+0,000134, +0,000549] **anlamli**.
+
+**Karar:** Adim butcesi de bir kol degil. 500K -> 1M iki kat adim
+anlamli ER kazanci getirmiyor (val CE -0,00087, ER +0,000017).
+`xlarge` (K3) gibi adim butcesi de kapatildi. Kalan tek kanitlanmis
+kol **tohum cesitliligi** (ensemble): 5 tohumlu ensemble P17'yi anlamli
+geciyor. Sonraki egitim yatirimi yeni tohumlar + 3T hedefli F8-25
+tekrari olmali.
+
+### 103.109 Dosyalar (K4)
+
+- `ml/runs/kaggle/output/P18_large_1m/` (gitignore)
+- `ml/runs/f850/er_paths_K4.json`, `er_compare_K1_K4.json`,
+  `value_diag_K4_refv3.json`, `er_paths_K_ens5.json`,
+  `er_compare_Kens4_Kens5.json`, `er_compare_P17_Kens5.json`
+  (gitignore)
