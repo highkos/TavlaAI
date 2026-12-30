@@ -17172,3 +17172,29 @@ CPU-s, toplam ~132 CPU-saat). Kalan is:
 
 6 surecle (~39 saat) veya 8 surecle (~29 saat) daha hizli olur; 4 surec
 makineyi serbest birakmak icin secildi.
+### 103.112 F8-50.43 3T etiketleme -- shard 0-3 tamamlandi
+
+30.12 22:55-22:59: shard 0-3 bitti (12 surecle baslayan, 4 surecle devam
+eden kosu). Her biri 9 865 pozisyon, 0 atlanan:
+
+| shard | aday (3T) | sure (s) | s/aday |
+|---|---|---|---|
+| 0 | 81 583 | 118 907 | 1,457 |
+| 1 | 81 877 | 118 928 | 1,453 |
+| 2 | 81 072 | 118 757 | 1,465 |
+| 3 | 81 777 | 118 722 | 1,452 |
+
+Toplam 326 309 aday 3T etiketi (hedefin %34'u). Kalan 8 shard
+(4-11) ~634 850 aday.
+
+**Zamanlayici hatasi ve duzeltmesi:** `run_queue.ps1` ilk surumu
+"eksik" shard'i yalnizca `shard_i.npz` dosyasi var mi diye
+denetliyordu; shard 2/3 bitip yuva acildiginda shard 0/1'in dosyalari
+henuz yazilmamisti (22:58:53 / 22:59:14), bu yuzden 22:56:40'ta shard 0
+ve 1 **ikinci kez** baslatildi (bosa 2 surec). Duzeltme: zamanlayici artik
+calisan sureclerin komut satirindan `--shard-index` degerini okuyup
+o shard'i atliyor (`Get-RunningShards`). 23:06'da kuyruk yeniden
+baslatildi; calisan: 4,5,6,7 (tekrar yok).
+
+Kalan sure: 8 shard x ~80 700 CPU-s = ~645 000 CPU-s; 4 cekirdekte
+~45 saat -> tahmini bitis 01.01 ~20:00.
