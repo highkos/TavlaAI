@@ -17141,3 +17141,34 @@ Shard basina sonlu aday sayisi dengeli: 75 124 - 82 208
 
 Ders: coklu surecli CPU yogun islerde tek surec olcumunu dogrudan
 olcekleme; cekismeyi ayni kosulda olc (iki noktali prob).
+### 103.111 F8-50.43 3T etiketleme -- paralelligi 12 -> 4 surece dusurme
+
+Kullanici makinede CPU kasmasindan sikayet etti (12 surec ~10,2 cekirdek).
+30.12 12:47'de 8 shard sureci durduruldu (shard 4-11), 4 surec birakildi
+(shard 0-3). Yeni zamanlayici `ml/runs/f850/anchor_3t/run_queue.ps1`:
+en fazla 4 es zamanli shard calistirir, biten shard'in `shard_i.npz`
+dosyasina bakar, hepsi bitince `merge_3t.py` calistirir.
+
+Olculen CPU kullanimi: 12 surecte 10,2 cekirdek -> 4 surecte **3,99
+cekirdek** (8 is parcacigi serbest).
+
+Cekisme olcumu (ayni pozisyonlar 0-4, iki noktali prob):
+
+| es zamanli surec | CPU-s/aday |
+|---|---|
+| 12 | 1,69 |
+| 4 | **0,99** |
+
+Yani paralelligi 3'e bolmek birim maliyeti 1,7 katina dusuruyor
+(bellek bant genisligi/cache cekismesi azaliyor).
+
+Maliyet: durdurulan 8 shard'in ilerlemesi kayboldu (shard basina ~59 400
+CPU-s, toplam ~132 CPU-saat). Kalan is:
+
+- shard 0-3: 4 x ~46 400 aday = 185 600
+- shard 4-11: 8 x ~81 500 aday = 652 000
+- toplam ~837 600 aday x 0,99 CPU-s = ~827 000 CPU-s (~230 CPU-saat)
+- 4 cekirdekte **~57 saat** duvar saati (tahmini bitis 01.01 ~22:00)
+
+6 surecle (~39 saat) veya 8 surecle (~29 saat) daha hizli olur; 4 surec
+makineyi serbest birakmak icin secildi.
