@@ -17318,3 +17318,58 @@ negatifse once bu karistirici elenmelidir.
 
 Cikti `ml/runs/f825/td_3t`. Onceki F8-25 kosusu 3 969,5 s (~66 dk)
 surmustu; bu kosu da ~1 saat bekleniyor.
+### 103.116 F8-25 tekrari -- 3T etiketli capa sonucu (KAPALI: fayda yok)
+
+**Egitim.** `ml/runs/f825/td_3t`, 10 iterasyon, **4 811,0 s** (~80 dk).
+Probe: CE 1,093374 -> 1,078088, equity MAE 0,168289 -> 0,159723, kalibrasyon
+egimi 1,0062 -> 1,0016, policy loss 1,260779 -> 1,282791. Probe metrikleri
+2-ply F8-25 tekrarindan **belirgin daha iyi** (it10 CE 1,07809 vs 1,10932;
+MAE 0,1597 vs 0,2054; egim 1,0016 vs 0,9393; policy 1,28279 vs 1,3997).
+
+**Olcum araci duzeltmesi.** F8-25 / F8-21 taban cizgileri `er_paths.py measure`
+semasinda degil: `{byPhase, caseLosses, corpus, model, overall{count,er,se},
+plies, positions, skipped, split}` -- bu **`ml/race_recipe.py measure`**
+ciktisi (`gnubg_er.measure(persistent=True)` varsayilani). `er_paths.py measure`
+`{paths, caseCount, referee, ...}` semasi uretir ve `persistent=False` oldugu
+icin cagri basina gnubg sureci acar; bu makinede olculen 6-20 s/pozisyon
+(taban cizgisi zamaninda ~0,7 s). Dogru yol:
+
+    python ml/race_recipe.py measure --model <out>/onnx/model_v$v.onnx \
+        --corpus ml/artifacts/reference_corpus_v3.json --split test --plies 2 \
+        --out <out>/er_v$v.json --quiet
+
+Karsilastirma `ml/runs/f825/er_compare.py` (vaka duzeyi eslesmis bootstrap,
+oyun kumeli, 20 000 yeniden ornek, tohum 20261207).
+
+**Sonuclar (test bolunmesi, 350 pozisyon, gnubg 2-ply hakem).**
+
+| Model | ER | se |
+|---|---|---|
+| F8-21 tohum 0 (kontrol) | 0,005934 | 0,001113 |
+| F8-25 2-ply v4 | 0,008829 | 0,001512 |
+| F8-25 2-ply v6 | 0,007686 | 0,001234 |
+| F8-25 2-ply v10 | 0,006586 | 0,001205 |
+| F8-25 3T v4 | 0,007903 | 0,001202 |
+| F8-25 3T v6 | 0,007271 | 0,001126 |
+| F8-25 3T v8 | 0,007506 | 0,001133 |
+| F8-25 3T v10 | 0,007929 | 0,001203 |
+
+**Karsilastirmalar (tedavi - kontrol).**
+
+- 3T v10 vs 2-ply v10: +0,001343, %95 GA [-0,000743; +0,003385] ->
+  **anlamli degil**. Ayni 286, kotulesen 36, iyilesen 28.
+- 3T v10 vs F8-21 tohum 0: +0,001994, %95 GA [+0,000756; +0,003337] ->
+  **anlamli sekilde daha kotu**. Ayni 273, kotulesen 52, iyilesen 25.
+  Faz kirilimi: contact +0,003163 (anlamli), bar +0,000172, race +0,000407.
+
+**Karar: KAPALI.** 3T etiketli capa, probe (CE/MAE/egim) metriklerini
+iyilestirmesine ragmen **ER'yi iyilestirmiyor**; kontrolun altinda kaliyor.
+Probe-ER ayrismasi, 3T capanin policy hedefini keskinlestirmesinin
+(entropi 1,0699 -> 1,0218, kritik deger payi 23,46% -> 20,33%) ve kritiklik
+maskesinin 3T equity ile yeniden hesaplanmasinin (8 264 cikti, 4 575 girdi)
+oyun gucune cevrilmedigini gosteriyor. §85 (F8-25.3) 4-ply etiket hipotezini
+zaten kapatmisti; bu kosu ayni sonucu 3T rollout etiketleriyle dogruluyor.
+
+Karistirici etken (kritiklik maskesi) ayri olculmedi: 3T capanin policy
+hedefi etkisi ile maske etkisi bu kosuda ayrilamiyor. Ancak toplam etki
+negatif oldugu icin ayrisma kosusuna gerek gorulmedi.
