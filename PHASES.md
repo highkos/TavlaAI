@@ -17198,3 +17198,123 @@ baslatildi; calisan: 4,5,6,7 (tekrar yok).
 
 Kalan sure: 8 shard x ~80 700 CPU-s = ~645 000 CPU-s; 4 cekirdekte
 ~45 saat -> tahmini bitis 01.01 ~20:00.
+### 103.113 F8-50.43 3T etiketleme tamamlandi (12/12 shard + merge)
+
+Tum capa korpusu 3T kesik rollout ile yeniden etiketlendi
+(`trials=128`, `plies=3`, model P17). 12 shard, 0 atlanan pozisyon:
+
+| shard | pozisyon | aday (3T) | CPU-s | s/aday |
+|---|---|---|---|---|
+| 0 | 9 865 | 81 583 | 118 907 | 1,457 |
+| 1 | 9 865 | 81 877 | 118 928 | 1,453 |
+| 2 | 9 865 | 81 072 | 118 757 | 1,465 |
+| 3 | 9 865 | 81 777 | 118 722 | 1,452 |
+| 4 | 9 865 | 82 102 | 69 113 | 0,842 |
+| 5 | 9 865 | 81 007 | 67 715 | 0,836 |
+| 6 | 9 865 | 81 575 | 69 695 | 0,854 |
+| 7 | 9 865 | 82 208 | 69 289 | 0,843 |
+| 8 | 9 865 | 81 572 | 66 953 | 0,821 |
+| 9 | 9 865 | 75 968 | 72 930 | 0,960 |
+| 10 | 9 865 | 75 296 | 74 509 | 0,990 |
+| 11 | 9 856 | 75 124 | 73 539 | 0,979 |
+| **toplam** | **118 371** | **961 161** | **1 039 056** | -- |
+
+1 039 056 CPU-s = **288,6 CPU-saat**. Shard 0-3 (12 surecle) 1,45 s/aday,
+shard 4-11 (4 surecle) 0,82-0,99 s/aday -- §103.111'de olculen cekisme
+carpani (1,7x) tam olarak dogrulandi.
+
+Cikti: `ml/runs/f850/anchor_3t/merged_3t.npz` (54,1 MB, ham + `cand_3t`)
+ve `anchor_3t.npz` (51,5 MB, `anchors.py` semasi). 961 161 / 2 727 272
+aday sonlu 3T etiketi aldi (%35,24); kalan adaylar 2-ply'de de etiketsiz.
+
+`anchors.load_anchor_npz` + `build_anchor_samples` ile dogrulandi:
+114 652 deger ornegi, 109 357 politika ornegi (2-ply tabanla **ayni**
+sayilar -- 3T geri-dususu sayesinde hicbir ornek kaybolmadi).
+
+### 103.114 3T etiket teshisi -- fark sinyal mi gurultu mu?
+
+3T kesik rollout Monte Carlo'dur (128 deneme); 2-ply etiketler ise
+deterministiktir. 3T'nin 2-ply'den farki **gercek sinyal** mi, **MC
+gurultusu** mu? Uc olcum:
+
+**1. Olcek kaymasi.** Aday duzeyinde (961 161 ortak aday):
+
+| olcum | deger |
+|---|---|
+| ortalama 2-ply | +0,0314 |
+| ortalama 3T | -0,1335 |
+| ortalama fark | **-0,1650** |
+| korelasyon | 0,99153 |
+| dogru (affine) | 3T ~ 0,9619 x 2T - 0,1638 |
+| artık std (affine sonrasi) | 0,0782 (ham fark std 0,0817) |
+
+Kayma **neredeyse sabit bir ofset** (-0,164) + hafif olcek (0,96).
+Affine duzeltme artıgı ancak %4 azaltiyor, yani kayma dogrusal olarak
+aciklanabilir bir "derinlik ofseti"dir: 3T rollout'ta rakip P17 ile
+oynar, 2-ply'de gnubg 2-ply ile; P17 daha zayif oldugu icin pozisyon
+degerleri sistematik olarak dusuk cikar.
+
+**2. Argmax uyumu.** 118 371 pozisyonun **23 130'unda (%19,54)** 3T'nin
+en iyi adayi 2-ply'ninkinden farkli. Bu farklar tam olarak kritik
+bolgede toplanmis:
+
+| olcum | deger |
+|---|---|
+| farkli secim sayisi | 23 130 |
+| 2-ply marji (b2 vs b3) ortalama | 0,0271 |
+| medyan | 0,0180 |
+| marj < 0,05 orani | %83,9 |
+| marj < 0,10 orani | %97,1 |
+
+Yani 3T yalnizca **neredeyse esit** kararlari degistiriyor -- tam olarak
+hedeflenen yer.
+
+**3. Guvenilirlik (asil test).** `ml/runs/f850/check_3t_reliability.py`:
+60 rastgele pozisyon (464 aday) icin **bagimsiz** bir 3T ornegi (farkli
+zar tohumu, `seed=777001`) hesaplandi. Iki bagimsiz tahmin arasindaki
+farkin varyansi gurultu varyansinin iki katidir:
+
+| olcum | deger |
+|---|---|
+| corr(3T_A, 3T_B) | **0,99758** |
+| corr(3T_A, 2T) | 0,98686 |
+| gurultu sd | 0,0241 |
+| toplam fark sd | 0,0854 |
+| **sinyal orani** | **%92,1** |
+| argmax uyumu (A vs B) | %93,3 (56/60) |
+| raporlanan ortalama std_error | 0,0339 |
+
+**Karar: 3T farki sinyaldir.** Varyansin %92'si gercek, %8'i MC
+gurultusu. Gurultu sd'si (0,024) raporlanan `std_error` ile tutarli
+(0,0339 / sqrt(2) = 0,024). 128 deneme yeterli.
+
+**Politika hedefi uzerindeki etki.** `softmax(cand_equity / 0,05)`:
+
+| olcum | 2-ply capa | 3T capa |
+|---|---|---|
+| ortalama entropi | 1,0699 | 1,0218 |
+| kritik deger orani | %23,46 | %20,33 |
+| ortalama marj | 0,0850 | 0,0880 |
+
+Sabit ofset softmax'ta tamamen sadelesir; kalan etki 0,96'lik egim
+(etkin T 0,05 -> 0,052) ve daha keskin marjlardir. Deger kafasi hedefi
+(`dist`, 6 sinif) **degismedi** -- 3T yalnizca politika hedefini ve
+kritiklik maskesini besler.
+
+**Bilinen karistirici (confound):** kritiklik maskesi
+(`|best_equity| >= 0,5`) artik 3T equity ile hesaplaniyor; ofset
+nedeniyle kritik oran %23,46 -> %20,33 dustu (8 264 pozisyon cikti,
+4 575 girdi). Bu, F8-25 tekrarinda 3T'nin politika hedefi etkisinden
+ayri tutulamaz. Sonuc pozitifse kalibrasyon ablasyonu yapilabilir;
+negatifse once bu karistirici elenmelidir.
+
+### 103.115 F8-25 tekrari -- 3T etiketli capa ile baslatildi
+
+`ml/runs/f825/start_td_3t.ps1`: F8-25 (§77) ile **ayni** hiperparametreler
+(pay 0,3, lr 1e-4, 4 000 oyun/iterasyon, 10 iterasyon, `large`, warm start
+`ml/runs/f821/seed0/checkpoint.pt`); tek fark `--anchor-npz`:
+
+    --anchor-npz ml/runs/f850/anchor_3t/anchor_3t.npz
+
+Cikti `ml/runs/f825/td_3t`. Onceki F8-25 kosusu 3 969,5 s (~66 dk)
+surmustu; bu kosu da ~1 saat bekleniyor.
