@@ -112,6 +112,7 @@ harcar. 4-ply'ın iki farklı kullanımı var:
 | Çıkarım araması 2-ply | Değer kafası arama bileşeni olarak eğitilmeli | F8-37 |
 | Veri + kapasite birlikte | 100k+ pozisyon, `xlarge` | `KAGGLE.md` §7 |
 | TD kendi kendine oyun | F8-24/25 nötr; çapa kalitesi sınır | F8-25 |
+| 3T etiketli çapa (TD) | **KAPANDI** — probe iyileşiyor (CE/MAE/egim), ER iyileşmiyor; kontrolden anlamlı kötü | F8-25 3T tekrarı, PHASES §103.116 |
 
 ---
 
