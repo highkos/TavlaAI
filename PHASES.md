@@ -17373,3 +17373,68 @@ zaten kapatmisti; bu kosu ayni sonucu 3T rollout etiketleriyle dogruluyor.
 Karistirici etken (kritiklik maskesi) ayri olculmedi: 3T capanin policy
 hedefi etkisi ile maske etkisi bu kosuda ayrilamiyor. Ancak toplam etki
 negatif oldugu icin ayrisma kosusuna gerek gorulmedi.
+### 103.117 F8-50.46 -- ens5 ppg kapisi (gnubg 2-ply, kupsuz para oyunu)
+
+Bugune kadar olculen **en iyi ppg**. 5'li Kaggle toplulugu (K1 + K2s1 +
+K2s2 + K3 + K4) ilk kez ppg ile olculdu; onceki tum ppg olcumleri P-serisi
+modellerindi.
+
+Kosu: `ml/runs/f850/ppg_ens5/run_ppg_ens5.ps1`, `--path ensemble
+--gnubg-plies 2 --games 4400 --seed 2026 --workers 4`, denetim noktali.
+10:54:06 -> 14:57:52 (~4 sa 4 dk, 2200 cift, 0 bitmeyen oyun).
+
+#### 103.117.1 Olcum
+
+| Model | Yol | Oyun | ppg | %95 GA | SE | Kazanma |
+| --- | --- | --- | --- | --- | --- | --- |
+| **ens5 (K1+K2s1+K2s2+K3+K4)** | ensemble | 4400 | **-0,0386** | [-0,0793; +0,0020] | 0,0207 | 0,483 |
+| P11 (onceki en iyi) | policy | 2000 | -0,1060 | [-0,1660; -0,0460] | 0,0309 | 0,463 |
+| ENS (P8+P9+P10) | ensemble | 2000 | -0,1360 | [-0,1955; -0,0770] | 0,0303 | 0,450 |
+
+Ortalama hamle 55,53; bitmeyen oyun 0. GA sifiri **iceriyor**: gnubg 2-ply
+ile basabas iddia edilemez, ama ust sinir +0,0020 yani ayrimi dislamak da
+mumkun degil.
+
+#### 103.117.2 Eslesmis karsilastirmalar
+
+`ml/f823_ppg_compare.py`, ayni tohum (2026) -> ayni cift indeksleri, ortak
+1000 cift uzerinden eslesmis.
+
+| Karsilastirma | Ortak cift | Fark | %95 GA | SE | Anlamli |
+| --- | --- | --- | --- | --- | --- |
+| ens5 - ENS (P8+P9+P10) | 1000 | **+0,1280** | [+0,0120; +0,2420] | 0,0587 | **evet** |
+| ens5 - P11 | 1000 | +0,0680 | [-0,0420; +0,1740] | 0,0554 | hayir |
+
+Ayni skorlu cift orani 0,467 (ENS'e karsi) ve 0,494 (P11'e karsi).
+
+#### 103.117.3 ER -> ppg cevirisi
+
+ens5 ER 0,002521 vs P11 ER 0,003044 -> kazanc 0,000523. Oyun basina oyuncu
+basi karar 55,53 / 2 = 27,8. Beklenen ppg kazanci 0,000523 x 27,8 =
+**0,0145**. Olculen **+0,0680**. Nokta tahmini beklentinin 4,7 kati ama
+GA [-0,0420; +0,1740] beklentiyi **iceriyor** -> tutarli, ama ppg bu
+buyuklugu ayiramiyor.
+
+#### 103.117.4 Kapinin gucu (dürüstlük notu)
+
+Eslesmis farkin SE'si 0,055 -> kapi ancak **~0,11 ppg** mertebesindeki
+degisimi goruyor (ROADMAP §7: ~0,089 ppg). ens5'in P11'e karsi kazanci
+(+0,068) bu esigin altinda. Yani:
+
+* **Kanitlanan:** ens5, P-serisi toplulugundan anlamli sekilde iyi
+  (+0,128 ppg) ve bugune kadarki en iyi ppg'ye sahip.
+* **Kanitlanmayan:** ens5'in P11'den (ve dolayisiyla P17'den) ppg'de
+  anlamli sekilde iyi oldugu. ER bunu soyluyor (+0,000338), ppg gucu
+  yetmiyor.
+
+**Karar.** ppg kapisi **bagli kalmaya devam ediyor**: olcum yapildi, en iyi
+deger kaydedildi, ama karar aracı ER. Cubeful ppg hala yapilmadi -- bu
+olcum kupsuz para oyunudur (`vs_gnubg.py` kupsuz oynar).
+
+#### 103.117.5 Dosyalar
+
+- `ml/runs/f850/ppg_ens5/run_ppg_ens5.ps1` -- kosu betigi (denetim noktali)
+- `ml/runs/f850/ppg_ens5/ppg_ens5_2ply.json`, `.md` -- olcum
+- `ml/runs/f850/ppg_ens5/ppg_ens5.ckpt.jsonl` -- cift bazli denetim noktasi
+- `ml/runs/f850/ppg_ens5/ppg_compare_ens5_vs_ENS.json`, `.md`
+- `ml/runs/f850/ppg_ens5/ppg_compare_ens5_vs_P11.json`, `.md`

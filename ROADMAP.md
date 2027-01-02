@@ -34,16 +34,19 @@
 | Şampiyon | P4 (ppg ile seçildi) | F8-48 |
 | self-play ER (6811) | 0,002936 (P16f) / 0,002623 (ens6) | F8-50.36 |
 | refv3 ER (1000) | 0,006548 (P16f) / 0,005945 (P12) | F8-50.36 |
-| ppg (2000 oyun, gnubg 2-ply) | −0,1060 (P11, en iyi) … −0,1360 (ENS) | `ppg_*_2ply.md` |
-| Kazanma | %46,3 (P11) | `ppg_P11_2ply.md` |
+| ppg (gnubg 2-ply, küpsüz) | **−0,0386** (ens5, 4400 oyun) … −0,1360 (ENS) | F8-50.46 |
+| Kazanma | %48,3 (ens5) | `ppg_ens5_2ply.md` |
 | gnubg 0-ply statik ER | 0,002708 | F8-37 |
 | gnubg 1-ply ER | 0,001835 | F8-37 |
 | Ağ | `large` 221-512-512-512, 642 567 parametre | `train_report.json` |
 | Küp ER'si (n=2958, hedef 0,02) | **0,0001** (denetimli ağ, uyum %99,7) | F8-50.39 |
 
 **Okuma.** Politikamız gnubg'nin kendi 0-ply ve 1-ply değerlendiricisiyle
-istatistiksel olarak aynı seviyede (F8-37). gnubg 2-ply'a karşı −0,10 ppg
-gerideyiz; bu "ileri-orta insan" bandıdır (f845). Dünya şampiyonu değiliz.
+istatistiksel olarak aynı seviyede (F8-37). gnubg 2-ply'a karşı ens5 ile
+−0,039 ppg gerideyiz (GA [−0,079; +0,002] — sıfırı içeriyor, yani başabaş
+iddia edilemez ama dışlanamaz da). Önceki en iyi −0,1060 (P11) idi; ens5
+ENS'e karşı +0,128 ppg **anlamlı**, P11'e karşı +0,068 ppg anlamsız (kapı
+gücü ~0,11 ppg). Dünya şampiyonu değiliz.
 
 ---
 
@@ -113,6 +116,8 @@ harcar. 4-ply'ın iki farklı kullanımı var:
 | Veri + kapasite birlikte | 100k+ pozisyon, `xlarge` | `KAGGLE.md` §7 |
 | TD kendi kendine oyun | F8-24/25 nötr; çapa kalitesi sınır | F8-25 |
 | 3T etiketli çapa (TD) | **KAPANDI** — probe iyileşiyor (CE/MAE/egim), ER iyileşmiyor; kontrolden anlamlı kötü | F8-25 3T tekrarı, PHASES §103.116 |
+| ppg kapısı (küpsüz) | **ÖLÇÜLDÜ** — ens5 −0,0386 [−0,0793; +0,0020], 4400 oyun; ENS'e karşı +0,128 **anlamlı**, P11'e karşı +0,068 anlamsız (kapı gücü ~0,11 ppg) | F8-50.46, PHASES §103.117 |
+| Cubeful ppg | **AÇIK** — şampiyonluk kapısı; `vs_gnubg.py` küpsüz oynar, küplü ölçüm aracı yok | ROADMAP §5.1 |
 
 ---
 
