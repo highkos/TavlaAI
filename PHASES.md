@@ -17438,3 +17438,135 @@ olcum kupsuz para oyunudur (`vs_gnubg.py` kupsuz oynar).
 - `ml/runs/f850/ppg_ens5/ppg_ens5.ckpt.jsonl` -- cift bazli denetim noktasi
 - `ml/runs/f850/ppg_ens5/ppg_compare_ens5_vs_ENS.json`, `.md`
 - `ml/runs/f850/ppg_ens5/ppg_compare_ens5_vs_P11.json`, `.md`
+
+### 103.118 F8-50.47 -- cubeful ppg olcumu (kup acik para oyunu)
+
+Sampiyonluk kapisi kup acik oyun ister (ROADMAP §5.1); bugune kadarki tum ppg
+olcumleri kupsuzdu (`vs_gnubg.py` kupu kapatir). Bu is icin `ml/cubeful_ppg.py`
+yazildi.
+
+#### 103.118.1 Harness
+
+* Kurallar: para oyunu, kup acik, **beaver yok** (`set beaver 0`), **Jacoby yok**
+  (`set jacoby off`). gnubg varsayilanlari beaver/raccoon ve Jacoby'yi acik
+  tutar; ikisi de kapatilmadan olcum yanli olur.
+* gnubg tarafi: 2-ply **cubeful** (hem hamle hem kup karari).
+* Bizim tarafimiz: hamle `vs_gnubg` yollari (policy/value/search1/ensemble),
+  kup karari `--cube-advisor {net,gnubg}`.
+* Eslesdirilmis zar + renk takasi; GA oyun duzeyinde bootstrap (20 000 yeniden
+  ornek). Denetim noktali (`--checkpoint`), cift bazli.
+
+#### 103.118.2 Kontrol: gnubg vs gnubg
+
+Her iki taraf da gnubg ise ppg **tam 0** cikmali. 20 cift (40 oyun), tohum
+2026: **ppg = 0,0000**. Harness yanli degil.
+
+#### 103.118.3 Kup agi gercek oyunda cok kotu (kok neden)
+
+Ilk smoke testte kup 1 -> 2 -> 4 -> 8 -> 16 -> 32 diye tirmaniyordu (ppg
+-6,25). Arastirma:
+
+* `_cube_vector` ile `cube_net._case_vector` **bit-bit ayni** (maxdiff 0,0) ->
+  konvansiyon hatasi degil.
+* ONNX ciktisi torch checkpoint ile ayni (0,32145277 vs 0,3214527) -> ihrac
+  hatasi degil.
+* Ag kendi korpusunda kusursuz: MAE 0,052, karar uyumu 0,9967.
+* **Gercek oyun pozisyonlarinda** (ens5 self-play, 20 oyun, 557 karar):
+  `noDouble` MAE **0,477**, ciftleme uyumu **423/557 = %76**.
+
+Kok neden: korpus **asiri uyum**. `ml/runs/cube/cube_corpus_ext.json` (2958
+vaka) 1000 referans pozisyondan geliyor; %98'inde beyaz pip > 120 (min 24,
+ortalama 219), `cubeOwner` yalnizca {merkez, kendi} (1479 + 1479, **rakip
+sahipligi hic yok**), `cubeValue` her zaman 1. Gercek oyunlar dusuk-pip yaris
+pozisyonlarina ve rakip-sahipli kube ulasiyor; ag orada tamamen yanlis.
+
+#### 103.118.4 Olcum: `--cube-advisor gnubg`
+
+Iki taraf da gnubg'nin kup analizini kullaninca olculen sey **canli kup
+altinda hamle kalitesi** olur (kup kararlari esit).
+
+Kosu: ens5 (K1+K2s1+K2s2+K3+K4), `--path ensemble --cube-advisor gnubg
+--gnubg-plies 2 --games 4400 --seed 2026 --workers 4`, 2200 cift, 0 bitmeyen
+oyun, ortalama 26,83 ply.
+
+| Olcum | Deger |
+| --- | --- |
+| Oyun | 4400 |
+| **ppg** | **-0,2845** |
+| %95 GA | [-0,5318; -0,0384] |
+| SE | 0,1254 |
+| Kazanma | 0,4786 |
+| Eslesmis fark | -0,5691 [-1,0295; -0,1055] |
+
+**Okuma.** Kupsuz ppg -0,0386 (F8-50.46) iken kup acik oyunda -0,2845.
+Fark iki kaynaktan gelir: (a) gnubg'nin hamlesi cubeful 2-ply, bizimki
+cubeless policy; (b) kup varyansi SE'yi 0,0207 -> 0,1254'e cikarir (6x).
+GA sifiri **icermiyor** -> kup acik oyunda gnubg 2-ply'a karsi anlamli
+gerideyiz. Bu, kupsuz olcumun gizledigi bir acik.
+
+Not: bu olcum kup **karari** kalitesini olcmuyor (iki taraf da gnubg). Kup
+karari icin 103.119 ve `--cube-advisor net` kosusu gerekir.
+
+#### 103.118.5 Dosyalar
+
+- `ml/cubeful_ppg.py` -- cubeful ppg harness (`--cube-advisor {net,gnubg}`)
+- `ml/cubeful_ppg_control.py` -- gnubg vs gnubg kontrol kosusu
+- `ml/runs/f850/cubeful_ens5_gnubgcube.json`, `.jsonl`, `.log` -- olcum
+- `ml/artifacts/cubeful_ens5_gnubgcube.md` -- rapor
+- `ml/runs/f850/cubeful_control.log` -- kontrol (ppg 0,0000)
+
+### 103.119 F8-50.48 -- kup agi gercek oyun korpusuyla yeniden egitildi
+
+#### 103.119.1 Korpus
+
+`ml/cube_corpus_games.py`: ens5 self-play ile para oyunu oynar, **her ply'de**
+oyun-oncesi pozisyonu kaydeder. 200 oyun (200 ply siniri, stride 1) -> 11 118
+pozisyon -> `cube_er.build_cube_corpus` ile 2 sahiplik (merkez + kendi) ->
+**22 236 vaka** (`ml/runs/cube/cube_corpus_games.json`). Artik `cubeOwner`
+{0, +1, -1} ve dusuk-pip yaris pozisyonlari da var.
+
+#### 103.119.2 Etiketleme (10x hizli)
+
+`cube_net.label_cases` her vaka icin **yeni bir gnubg sureci** baslatir
+(~0,34 s/vaka). `ml/cube_label_games.py` iscileri **parca** (chunk) bazinda
+boler ve her parca tek bir kalici `CubeSession` kullanir (~0,03 s/vaka).
+Bolme **oyun bazlidir**: ayni pozisyonun `o0`/`o1` ikizi ayni tarafta kalir,
+farkli oyunlar tamamen ayrilir (sizinti yok).
+
+- `ml/runs/cube/games/labels_train.json` -- 19 010 vaka (oyun 0..169)
+- `ml/runs/cube/games/labels_val.json` -- 3 226 vaka (oyun 170..199)
+- atlanan vaka: 0
+
+#### 103.119.3 Egitim
+
+`ml/cube_train_games.py`: `cube_net.train_cube` yalnizca `labels_train.json`
+uzerinde (12 000 adim, 256-256-128, 155 778 parametre, 2 is parcacigi).
+Raporlanan olcum **tamamen ayri oyunlardan** gelen `labels_val.json` uzerinde.
+
+| Ag | Karar uyumu | Kabul uyumu | Ortalama kup kaybi |
+| --- | --- | --- | --- |
+| Eski (`ml/runs/cube/model.onnx`) | 0,8174 | 0,8360 | 0,0241 |
+| **Yeni (`ml/runs/cube/games/model.onnx`)** | **0,9507** | **0,9730** | **0,0036** |
+
+Ayni ayri-oyun setinde: karar uyumu +0,133, kabul uyumu +0,137, kup kaybi
+6,7x azaldi. Egitim seti icindeki (vaka bazli rastgele bolunmus) valMse
+0,018985 ve karar uyumu 0,9963 -- ama durust sayi yukaridaki tablodur.
+
+#### 103.119.4 Dogrulama: kup tirmanmasi bitti
+
+Yeni agla `--cube-advisor net` smoke testi (200 oyun, tohum 777): ppg -0,02,
+ortalama 28,99 ply, **0 bitmeyen oyun**, kup 32/64'e tirmanmiyor. Eski agla
+ayni kurulumda ppg -6,25 ve kup 32'ye kadar cikiyordu.
+
+Tam olcum (4400 oyun, tohum 2026, `--cube-advisor net`, yeni ag) ayri kosuda
+kaydedilir: `ml/runs/f850/cubeful_ens5_newnet.json`.
+
+#### 103.119.5 Dosyalar
+
+- `ml/cube_corpus_games.py` -- gercek oyun kup korpusu ureteci
+- `ml/cube_label_games.py` -- oyun bazli bolme + kalici oturumlu etiketleme
+- `ml/cube_train_games.py` -- oyun bazli bolme ile egitim + ayri oyun olcumu
+- `ml/runs/cube/cube_corpus_games.json` -- 22 236 vaka
+- `ml/runs/cube/games/labels_train.json`, `labels_val.json`
+- `ml/runs/cube/games/model.onnx`, `checkpoint.pt`, `train_report.json`
+- `ml/runs/cube/games/measure_heldout.json` -- ayri oyun olcumu

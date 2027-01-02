@@ -35,11 +35,13 @@
 | self-play ER (6811) | 0,002936 (P16f) / 0,002623 (ens6) | F8-50.36 |
 | refv3 ER (1000) | 0,006548 (P16f) / 0,005945 (P12) | F8-50.36 |
 | ppg (gnubg 2-ply, küpsüz) | **−0,0386** (ens5, 4400 oyun) … −0,1360 (ENS) | F8-50.46 |
+| ppg (gnubg 2-ply, **küp açık**) | **−0,2845** [−0,5318; −0,0384] (ens5, 4400 oyun, gnubg küp danışmanı) | F8-50.47 |
 | Kazanma | %48,3 (ens5) | `ppg_ens5_2ply.md` |
 | gnubg 0-ply statik ER | 0,002708 | F8-37 |
 | gnubg 1-ply ER | 0,001835 | F8-37 |
 | Ağ | `large` 221-512-512-512, 642 567 parametre | `train_report.json` |
 | Küp ER'si (n=2958, hedef 0,02) | **0,0001** (denetimli ağ, uyum %99,7) | F8-50.39 |
+| Küp ağı, **ayrı oyunlarda** (n=3226) | karar uyumu **0,9507**, kabul 0,9730, küp kaybı 0,0036 (eski ağ: 0,8174 / 0,8360 / 0,0241) | F8-50.48 |
 
 **Okuma.** Politikamız gnubg'nin kendi 0-ply ve 1-ply değerlendiricisiyle
 istatistiksel olarak aynı seviyede (F8-37). gnubg 2-ply'a karşı ens5 ile
@@ -117,7 +119,8 @@ harcar. 4-ply'ın iki farklı kullanımı var:
 | TD kendi kendine oyun | F8-24/25 nötr; çapa kalitesi sınır | F8-25 |
 | 3T etiketli çapa (TD) | **KAPANDI** — probe iyileşiyor (CE/MAE/egim), ER iyileşmiyor; kontrolden anlamlı kötü | F8-25 3T tekrarı, PHASES §103.116 |
 | ppg kapısı (küpsüz) | **ÖLÇÜLDÜ** — ens5 −0,0386 [−0,0793; +0,0020], 4400 oyun; ENS'e karşı +0,128 **anlamlı**, P11'e karşı +0,068 anlamsız (kapı gücü ~0,11 ppg) | F8-50.46, PHASES §103.117 |
-| Cubeful ppg | **AÇIK** — şampiyonluk kapısı; `vs_gnubg.py` küpsüz oynar, küplü ölçüm aracı yok | ROADMAP §5.1 |
+| Cubeful ppg | **ÖLÇÜLDÜ** — `ml/cubeful_ppg.py`; ens5 −0,2845 [−0,5318; −0,0384], 4400 oyun, gnubg küp danışmanı (küp kararı eşit, ölçülen hamle kalitesi). Küpsüz −0,0386'ya göre 7,4x kötü; GA sıfırı içermiyor | F8-50.47, PHASES §103.118 |
+| Küp ağı korpusu | **KAPANDI** — eski korpus aşırı uyumdu (gerçek oyunda MAE 0,477, uyum %76); gerçek oyun korpusuyla (22 236 vaka) yeniden eğitildi, ayrı oyunlarda uyum 0,8174 -> 0,9507 | F8-50.48, PHASES §103.119 |
 
 ---
 
